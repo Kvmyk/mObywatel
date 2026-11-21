@@ -1,0 +1,148 @@
+.tp-toggle, .tp-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375em;
+  padding: .25em .5em;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  font-weight: 600;
+}
+.tp-toggle[aria-pressed="true"] {
+  color: var(--red-dark);
+  background: var(--red-wash);
+  border-color: var(--red);
+}
+.tp-label, #trybProstyHome {display: none}
+
+html.tryb-prosty {
+  font-size: 112.5%;
+  --text-floor: 1rem;
+}
+.tryb-prosty body {font-size: 1rem}
+.tryb-prosty :is(button, input, .tp-help a) {
+  min-width: 48px;
+  min-height: 48px;
+  font-size: max(1rem, 1em);
+}
+.tryb-prosty .tp-label {display: inline}
+.tryb-prosty .top {
+  height: auto;
+  min-height: 52px;
+  flex-wrap: wrap;
+  padding-block: 2px;
+}
+.tryb-prosty :is(.home, .ico, .ib, .send) {
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  justify-content: center;
+  gap: .375em;
+  padding: .25em .5em;
+  border-radius: 10px;
+}
+.tryb-prosty .top :is(.sp, #mailBtn, #bellBtn),
+.tryb-prosty .phone:not(.chatting) :is(.chatonly, #qrBtn, #title, #stackwrap, #alt, #reminders, .composer),
+.tryb-prosty #cam {
+  display: none;
+}
+.tryb-prosty .phone:not(.chatting) {height: auto; min-height: 100dvh}
+.tryb-prosty .phone:not(.chatting) #trybProstyHome {
+  display: grid;
+  gap: .75rem;
+  padding: 0 1rem 2rem;
+  margin-top: calc(var(--histTop, 56px) + 1rem);
+}
+.tryb-prosty .composer .bar {flex-wrap: wrap; justify-content: flex-end}
+.tryb-prosty .composer #prompt {flex: 1 0 100%; min-width: 0}
+.tryb-prosty .composer .send {padding-inline: .75em}
+.tryb-prosty .phone.chatting {min-height: max(100dvh, 26rem)}
+.tryb-prosty .face .reveal {min-height: 48px; min-width: 48px; font-size: 1rem}
+
+#trybProstyHome button, .tp-help a {
+  display: flex;
+  align-items: center;
+  gap: .75em;
+  background: var(--surface);
+  border: 2px solid var(--edge);
+  border-radius: 16px;
+  padding: .75em;
+  min-height: 4.5rem;
+  text-align: left;
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+#trybProstyHome button:first-child {
+  background: var(--red-wash);
+  border-color: var(--red);
+}
+.tp-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 8px;
+  color: var(--red-dark);
+  background: var(--red-wash);
+}
+.tp-icon svg {width: 1.25em; height: 1.25em}
+.tp-help {
+  position: fixed;
+  inset: 0 max(0px,calc((100% - 440px)/2));
+  z-index: 85;
+  background: var(--bg);
+  padding: 1rem;
+  overflow: auto;
+}
+.tp-help header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.tp-help header h2 {margin: 0; font-size: 1.25rem}
+.tp-help header button {
+  padding: .25em .625em;
+  color: var(--red-dark);
+  background: var(--red-wash);
+  border-radius: 10px;
+}
+.tp-help p {color: var(--ink2); margin: .375rem 0 1rem}
+.tp-switch {
+  min-height: 48px;
+  justify-content: space-between;
+  gap: .75em;
+  text-align: left;
+}
+.tp-switch-track {
+  flex: none;
+  display: flex;
+  align-items: center;
+  width: 2.75rem;
+  height: 1.5rem;
+  padding: .15rem;
+  border: 2px solid var(--edge);
+  border-radius: 1rem;
+  color: var(--ink);
+  background: var(--bg);
+}
+.tp-switch-track::before {
+  content: "";
+  width: .875rem;
+  height: .875rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tp-switch[aria-checked="true"] .tp-switch-track {
+  justify-content: flex-end;
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-red);
+}
+@media (max-width:520px) {.tp-help {inset-inline: 0}}

@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="style.css?v=22">
 <link rel="stylesheet" href="asystent.css?v=1">
 <link rel="stylesheet" href="nawigacja.css?v=1">
+<link rel="stylesheet" href="tryb-prosty.css">
 </head>
 <body>
 <div class="phone" id="app">
@@ -42,7 +43,7 @@
     <div class="tiles" id="tiles"></div>
   </section>
 
-  <section class="chat" id="chat" aria-live="polite">
+  <section class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-atomic="false">
     <div class="msgs" id="msgs"></div>
   </section>
 
@@ -112,5 +113,7 @@
 <script src="sprawy.js?v=1"></script>
 <script src="dzis.js?v=1"></script>
 <script src="nawigacja.js?v=1"></script>
+<script src="a11y.js"></script>
+<script src="tryb-prosty.js"></script>
 </body>
 </html>

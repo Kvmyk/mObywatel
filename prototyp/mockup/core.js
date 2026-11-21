@@ -40,22 +40,30 @@ function sylH(d){if(!d.model)return '';const m=(d.more||[])[0];
 function sylBanner(p){if(!p||!p.model||typeof SYLWETKI==='undefined')return '';
  return `<div class="sylban">${SY(p.model,p.kolor,{label:p.model})}${p.nr?`<span class="sylnr">${plateH(p.nr)}</span>`:''}</div>`}
 const PHOTO=`<span class="ph" role="img" aria-label="Zdjęcie: ${OS.imie} ${OS.nazwisko}"></span>`;
-const LIVE='<span class="live" role="button" aria-label="Mój znak mObywatela: powiększ, aby przyjąć dane"></span>';
+const LIVE='<button type="button" class="live" aria-label="Mój znak mObywatela: powiększ, aby przyjąć dane"></button>';
 /* prywatność: po otwarciu aplikacji mDowód pokazuje tylko zdjęcie i imię */
 const PRIV=(full,short)=>`<span class="pvf">${full}</span><span class="pvs">${short}</span>`;
-const REVEAL='<span class="reveal" role="button" tabindex="0" aria-label="Pokaż dane z mDowodu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Pokaż dane</span>';
+const REVEAL='<button type="button" class="reveal" aria-label="Pokaż dane z mDowodu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Pokaż dane</button>';
 function shortName(n){const p=n.split(' ');return p.length>1?p.slice(0,-1).join(' '):n}
-function faceHTML(d){
+function faceHTML(d,actions=false){
  const cells=d.f.map(([k,v])=>`<span><small>${k}</small><b>${v}</b></span>`).join('');
- const ttl=`<span class="ttl">${d.name}</span>`;
- if(d.plate)return `<span class="face">${ttl}${sylH(d)}<span class="ov veh">${plateH(d.plate)}<span class="col"><span class="nm">${d.holder}</span><span class="dl">${cells}</span></span></span></span>`;
- return `<span class="face">${ttl}${d.id==='dowod'?LIVE:''}<span class="ov">${d.photo?PHOTO:''}<span class="col">${d.id==='dowod'?`<span class="nm">${PRIV(d.holder,shortName(d.holder))}</span><span class="dl pv">${cells}</span>${REVEAL}`:`<span class="nm">${d.holder}</span><span class="dl">${cells}</span>`}</span></span></span>`;
+ const Tag=actions?'div':'span',Title=actions?'h3':'span';
+ const ttl=`<${Title} class="ttl">${d.name}</${Title}>`;
+ if(d.plate)return `<${Tag} class="face">${ttl}${sylH(d)}<span class="ov veh">${plateH(d.plate)}<span class="col"><span class="nm">${d.holder}</span><span class="dl">${cells}</span></span></span></${Tag}>`;
+ return `<${Tag} class="face">${ttl}${d.id==='dowod'&&actions?LIVE:''}<span class="ov">${d.photo?PHOTO:''}<span class="col">${d.id==='dowod'?`<span class="nm">${PRIV(d.holder,shortName(d.holder))}</span><span class="dl pv">${cells}</span>${actions?REVEAL:''}`:`<span class="nm">${d.holder}</span><span class="dl">${cells}</span>`}</span></span></${Tag}>`;
 }
 const STACK_ORDER=DOCS.map(d=>d.id).reverse();
 function renderStack(){
  const st=$('#stack');st.innerHTML='';
- STACK_ORDER.map(id=>DOCS.find(d=>d.id===id)).forEach((d,i)=>{const c=document.createElement('button');c.className='card';c.style.backgroundImage=`url(${d.img})`;c.setAttribute('aria-label',d.name);c.style.zIndex=i+1;c.innerHTML=faceHTML(d);
-  c.onclick=()=>{if(app.classList.contains('chatting')){exitChat();return}openDoc(d.id)};st.append(c)});
+ STACK_ORDER.map(id=>DOCS.find(d=>d.id===id)).forEach((d,i)=>{
+  const c=document.createElement('div');
+  c.className='card';
+  c.style.backgroundImage=`url(${d.img})`;
+  c.style.zIndex=i+1;
+  c.innerHTML=faceHTML(d,true)+`<button type="button" class="card-open" aria-label="${d.name}: otwórz szczegóły"></button>`;
+  c.querySelector('.card-open').onclick=()=>openDoc(d.id);
+  st.append(c);
+ });
 }
 renderStack();
 
@@ -65,33 +73,48 @@ function layout(){
  const T=framed?50:Math.max(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0,6);
  const comp=$('#composer').offsetHeight;
  $('#top').style.top=T+'px';
- const titleTop=T+6; $('#title').style.top=titleTop+'px';app.style.setProperty('--histTop',(T+52)+'px');app.style.setProperty('--voiceTop',(T+52)+'px');app.style.setProperty('--qtopPad',(T+6)+'px');app.style.setProperty('--menuTop',(T+56)+'px');
+ const titleTop=T+$('#top').offsetHeight;
+ const title=$('#title');
+ title.style.top=titleTop+'px';
+ const homeTop=titleTop+title.offsetHeight+6;
+ app.style.setProperty('--histTop',titleTop+'px');app.style.setProperty('--voiceTop',titleTop+'px');app.style.setProperty('--qtopPad',(T+6)+'px');app.style.setProperty('--menuTop',homeTop+'px');
  const n=DOCS.length;let cardW=W-32,cardH=cardW/1.5;
  const remH=$('#reminders').offsetHeight;
  const chatting=app.classList.contains('chatting');
- const stackTop=chatting?T+54:T+62;
+ const stackTop=chatting?titleTop+2:homeTop;
  const remTop=H-comp-remH-6;
  const avail=remTop-14-stackTop;
- const k=1+(n-1)*0.25;
- if(!chatting&&cardH*k>avail){cardH=Math.max(120,avail/k);cardW=cardH*1.5}
+ if(!chatting){
+  cardH=Math.min(cardH,Math.max(120,avail/(1+(n-1)*0.25)),Math.max(120,avail-(n-1)*44));
+  cardW=cardH*1.5;
+ }
  $('#stack').style.width=cardW+'px';$('#stack').style.margin='0 auto';
- let off=Math.max(cardH*0.25,Math.min(76,(avail-cardH)/(n-1)));
- const cards=[...document.querySelectorAll('.card')];
+ const off=n>1?Math.max(44,cardH*0.25,Math.min(76,(avail-cardH)/(n-1))):0;
+ const cards=[...$('#stack').children];
  if(chatting){
   const pocket=78;
   $('#stackwrap').style.top=stackTop+'px';$('#stackwrap').style.height=pocket+'px';$('#stackwrap').style.overflow='hidden';
   cards.forEach((c,i)=>{const j=n-1-i;c.style.zIndex=i+1;c.style.top=(j*7)+'px';c.style.transform=`scale(${.975-j*0.025})`;c.style.transformOrigin='50% 0'});
-  const ct=T+52;$('#chat').style.top=ct+'px';$('#chat').style.height=(H-ct-comp+14)+'px';
+  $('#chat').style.top=titleTop+'px';$('#chat').style.height=Math.max(0,H-titleTop-comp)+'px';
  }else{
   $('#stackwrap').style.top=stackTop+'px';$('#stackwrap').style.height=((n-1)*off+cardH)+'px';$('#stackwrap').style.overflow='visible';
-  cards.forEach((c,i)=>{c.style.zIndex=i+1;c.style.top=(i*off)+'px';c.style.transform='none'});
+  cards.forEach((c,i)=>{
+   c.style.top=(i*off)+'px';c.style.transform='none';
+   c.style.setProperty('--card-hit',i===n-1?'100%':off+'px');
+  });
   const ct=T+54+80;$('#chat').style.top=ct+'px';$('#chat').style.height=(H-ct-comp+14)+'px';
  }
- let used=(n-1)*off+cardH;
- if(!chatting&&typeof layoutAlt==='function'&&VARIANT!=='stos')used=layoutAlt(stackTop,avail,W);
+ if(!chatting&&typeof layoutAlt==='function'&&VARIANT!=='stos'){
+  app.style.setProperty('--list-room',Math.max(44,avail)+'px');
+  layoutAlt(stackTop,avail,W);
+ }
  $('#reminders').style.top=remTop+'px';
 }
 window.addEventListener('resize',layout);
+if(typeof ResizeObserver!=='undefined'){
+ const documentLayoutObserver=new ResizeObserver(layout);
+ ['#top','#title','#composer','#reminders'].map($).filter(Boolean).forEach(element=>documentLayoutObserver.observe(element));
+}
 
 /* ---------- przypomnienia ---------- */
 const TILES=OS.tiles;
@@ -107,21 +130,36 @@ function qrSVG(seed=7){
 function rowsH(rows){return rows.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join('')}
 function openDoc(id){
  const d=DOCS.find(x=>x.id===id),det=$('#detail');
+ if(!d||!det)return;
  const top=getComputedStyle($('.status')).display!=='none'?50:6;
- const hero=id==='dowod'&&d.screen
-  ?`<div class="idcard"><div class="crop"><img src="${d.screen}" alt="mDowód: ${OS.imie} ${OS.nazwisko}">${window.LANG&&window.LANG!=='pl'?`<div class="valid idv">${svg('check')}Dokument ważny</div>`:''}</div></div>`
-  :`<div class="bigcard" style="background-image:url(${d.img})">${faceHTML(d)}</div><div class="valid">${svg('check')}Dokument ważny</div><div class="ui"><div class="rows" style="padding-top:2px">${rowsH(d.rows)}</div></div>`;
+ const isDowod=id==='dowod';
+ const visual=isDowod&&d.screen
+  ?`<div class="idcard" aria-hidden="true"><div class="crop"><img src="${d.screen}" alt="">${window.LANG&&window.LANG!=='pl'?`<div class="valid idv">${svg('check')}Dokument ważny</div>`:''}</div></div>`
+  :`<div class="bigcard" style="background-image:url(${d.img})">${faceHTML(d)}</div>`;
+ const fields=isDowod?[
+  ['Imię i nazwisko',OS.moje?.imie_nazwisko||d.holder],
+  ['PESEL',d.f.find(([label])=>label==='PESEL')?.[1]||OS.moje?.pesel],
+  ['Numer dowodu osobistego',d.f.find(([label])=>label==='Dowód osobisty')?.[1]||OS.moje?.nr_dowodu],
+  ['Dowód ważny do',d.f.find(([label])=>label==='Dowód ważny do')?.[1]||d.sub]
+ ]:d.rows;
+ const sign=isDowod&&typeof przyjmijFlow==='function'
+  ?`<div class="actions"><button type="button" class="btn ghost" id="showDocSign">Pokaż mój znak</button></div>`:'';
+ const hero=`${visual}<div class="valid">${svg('check')}Dokument ważny</div>
+  <section class="ui" id="docData" tabindex="-1" aria-label="Dane dokumentu"><div class="rows">${rowsH(fields)}</div>${sign}</section>`;
  const q=id==='dowod'?[['scan','Potwierdź swoje dane','qr'],['id','Dane dowodu','data'],['shield','Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask']]
                      :[['scan','Potwierdź dane','qr'],['doc','Szczegóły','data'],['shield','Zgubiony portfel','lost'],['dots','Zapytaj asystenta','ask']];
- det.innerHTML=`<div style="height:${top}px;flex:none"></div><div class="nav"><button class="back" id="dclose">${svg('back')}Wróć</button><b>${d.name}</b><span></span></div>
+ det.setAttribute('aria-label','Szczegóły dokumentu: '+d.name);
+ det.innerHTML=`<div style="height:${top}px;flex:none"></div><div class="nav"><button class="back" id="dclose" aria-label="Wróć do ekranu głównego">${svg('back')}Wróć</button><b>${d.name}</b><span></span></div>
   <div class="clock" id="dclock"></div>
   <div class="body">${hero}<div class="quick">${q.map(x=>`<button data-a="${x[2]}"><i>${svg(x[0])}</i>${x[1]}</button>`).join('')}</div><div class="qrbox" id="qrbox"></div></div>`;
  tick();det.classList.add('on');
  $('#dclose').onclick=()=>det.classList.remove('on');
+ const showSign=$('#showDocSign');
+ if(showSign)showSign.onclick=()=>przyjmijFlow({});
  det.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{
   const a=b.dataset.a;
   if(a==='qr'){qrFlow({doc:id});return}
-  if(a==='data')$('#qrbox').innerHTML=`<div class="ui"><div class="rows" style="padding-top:4px">${rowsH(d.rows)}</div></div>`;
+  if(a==='data')$('#docData').focus();
   if(a==='pesel'||a==='lost'){det.classList.remove('on');startTopic(a==='pesel'?'Zastrzeż mój PESEL':rodz('Zgubiłam portfel','Zgubiłem portfel'))}
   if(a==='ask'){det.classList.remove('on');startTopic(OS.ask[id]||'Opowiedz mi o tym dokumencie')}
  });
