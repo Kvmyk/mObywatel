@@ -145,11 +145,11 @@ function openDoc(id){
   ['Dowód ważny do',d.f.find(([label])=>label==='Dowód ważny do')?.[1]||d.sub]
  ]:d.rows;
  const sign=isDowod&&typeof przyjmijFlow==='function'
-  ?`<div class="actions"><button type="button" class="btn ghost" id="showDocSign">Pokaż mój znak</button></div>`:'';
+  ?`<div class="actions"><button type="button" class="btn ghost" id="showDocSign">Przyjmij dane</button></div>`:'';
  const hero=`${visual}<div class="valid">${svg('check')}Dokument ważny</div>
   <section class="ui" id="docData" tabindex="-1" aria-label="Dane dokumentu"><div class="rows">${rowsH(fields)}</div>${sign}</section>`;
- const q=id==='dowod'?[['scan','Potwierdź swoje dane','qr'],['id','Dane dowodu','data'],['shield','Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask']]
-                     :[['scan','Potwierdź dane','qr'],['doc','Szczegóły','data'],['shield','Zgubiony portfel','lost'],['dots','Zapytaj asystenta','ask']];
+ const q=id==='dowod'?[['scan','Przekaż swoje dane','qr'],['id','Dane dowodu','data'],['shield','Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask']]
+                     :[['scan','Przekaż swoje dane','qr'],['doc','Szczegóły','data'],['shield','Zgubiony portfel','lost'],['dots','Zapytaj asystenta','ask']];
  det.setAttribute('aria-label','Szczegóły dokumentu: '+d.name);
  det.innerHTML=`<div style="height:${top}px;flex:none"></div><div class="nav"><button class="back" id="dclose" aria-label="Wróć do ekranu głównego">${svg('back')}Wróć</button><b>${d.name}</b><span></span></div>
   <div class="clock" id="dclock"></div>
@@ -172,7 +172,7 @@ const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function el(h){const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild}
 function end(){requestAnimationFrame(()=>msgs.scrollTo({top:msgs.scrollHeight,behavior:FAST||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}))}
 function clearEmpty(){const e=msgs.querySelector('.empty');if(e)e.remove()}
-function addUser(t){clearEmpty();msgs.append(el(`<div class="msg user" data-t="0">${esc(t)}</div>`));end();touch('user',t)}
+function addUser(t){zakonczCofanie();clearEmpty();msgs.append(el(`<div class="msg user" data-t="0">${esc(t)}</div>`));end();touch('user',t)}
 async function say(t){clearEmpty();const ty=el('<div class="typing"><i></i><i></i><i></i></div>');msgs.append(ty);end();await sleep(Math.min(1100,400+t.replace(/<[^>]+>/g,'').length*6));ty.remove();msgs.append(el(`<div class="msg bot">${t}</div>`));end();touch('bot',plain(t))}
 function hd(icon,title){return `<div class="hd"><div class="ic">${svg(icon)}</div><div class="tt">${title}</div></div>`}
 const srcH=s=>s?`<div class="src">${svg('db')}${s}</div>`:'';
@@ -182,10 +182,24 @@ function info({icon='doc',title,source,rows=[],body='',flag='',note='',tone='',p
  if(tone==='ok'&&window.Stan&&Stan.zRezultatu)try{Stan.zRezultatu({icon,title,source,rows,note,sprawa})}catch(e){console.warn('Stan:',e)}
  return card(`<div class="ui ${tone}"${tl?' data-t="0"':''}>${hd(icon,title)}${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${flag?`<div class="flag">${flag}</div>`:''}${note?`<div class="note">${note}</div>`:''}${srcH(source)}</div>`);
 }
-const result=o=>info({icon:'check',tone:'ok',...o});
-/* Karta potwierdzenia pokazuje streszczenie i warunki. Resztę danych można rozwinąć.
-   Po sukcesie jest 10 s na „Cofnij” (gdy podano cofnij). Pola dodatkowe są opcjonalne:
-   streszczenie, skutek, decyduje, oplata, odwracalne (true/false), cofnij (funkcja), labelAnuluj. */
+let cofanieWyniku=null, przyciskCofnij=null;
+async function result(o){
+ const decyzja=cofanieWyniku;
+ const c=await info({icon:'check',tone:'ok',...o});
+ const cofnij=o.cofnij||decyzja?.cofnij;
+ if(cofnij){
+  const tytul=decyzja?.title||o.title;
+  const b=el('<button type="button" class="btn ghost">Cofnij</button>');
+  pokazCofnij({tekst:o.title,cofnij:async()=>{
+   await decyzja?.wykonanie;
+   await cofnij();
+   while(c.nextElementSibling&&!c.nextElementSibling.matches('.msg.user'))c.nextElementSibling.remove();
+   c.replaceChildren(el('<p role="status">Cofnięto: '+esc(tytul)+'</p>'));
+  }});
+  przyciskCofnij=b;b.onclick=$('#undoB').onclick;c.append(b);
+ }
+ return c;
+}
 const ANULUJ_ZA={'Zastrzeż':'Nie zastrzegaj','Zablokuj':'Nie blokuj','Zapłać':'Nie płać','Wyślij':'Nie wysyłaj','Podpisz':'Nie podpisuj','Złóż':'Nie składaj','Potwierdź':'Nie potwierdzaj','Przedłuż':'Nie przedłużaj','Odblokuj':'Nie odblokowuj','Unieważnij':'Nie unieważniaj','Zgłoś':'Nie zgłaszaj','Zapisz':'Nie zapisuj','Zmień':'Nie zmieniaj','Przygotuj':'Nie przygotowuj','Zamów':'Nie zamawiaj','Zarezerwuj':'Nie rezerwuj'};
 const nazwaAnulowania=l=>ANULUJ_ZA[String(l||'').split(' ')[0]]||'Nie, wróć';
 let szczegolyPotwierdzenia=0;
@@ -214,30 +228,42 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
   toggle.firstChild.textContent=T_(open?'Ukryj szczegóły':'Pokaż szczegóły');
  };
  ok.onclick=()=>act(async()=>{
-  actions.remove();await faceid();c.classList.add('done');
+  zakonczCofanie();actions.remove();await faceid();c.classList.add('done');
   c.querySelector('.cc-sum').insertAdjacentHTML('afterend',`<p class="cc-status" role="status">${T_('Potwierdzone')}</p>`);
   window.__sprawaNowa=null;
-  const wykonanie=then?.();
-  const id=window.__sprawaNowa;
-  if(cofnij)pokazCofnij({tekst:'Zrobione: '+String(title||label)+'.',cofnij:async()=>{
-   await wykonanie;await cofnij();
-   if(id&&window.Stan?.sprawa(id))window.Stan.usunSprawe(id);
-  }});
+  const decyzja={title,cofnij:cofnij&& (async()=>{
+   await cofnij();
+   if(decyzja.id&&window.Stan?.sprawa(decyzja.id))Stan.usunSprawe(decyzja.id);
+  })};
+  cofanieWyniku=decyzja;
+  try{decyzja.wykonanie=then?.();decyzja.id=window.__sprawaNowa}
+  finally{cofanieWyniku=null}
+
  });
- no.onclick=()=>act(()=>{actions.remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
+ no.onclick=()=>act(()=>{zakonczCofanie();actions.remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
 }
-/* pasek „Cofnij” po udanej czynności: 10 s, potem znika */
 let cofnijT=null;
-function ukryjCofnij(){clearTimeout(cofnijT);cofnijT=null;const u=$('#undo');if(u)u.hidden=true}
-function pokazCofnij({tekst='Zrobione.',cofnij,sek=10}){
+function ukryjCofnij(){clearTimeout(cofnijT);cofnijT=null;$('#undo').hidden=true}
+function zakonczCofanie(){ukryjCofnij();przyciskCofnij?.remove();przyciskCofnij=null}
+function pokazCofnij({tekst='Zrobione.',cofnij}){
  const u=$('#undo');if(!u||typeof cofnij!=='function')return;
- clearTimeout(cofnijT);
+ zakonczCofanie();
+ const sek=document.querySelector('.tryb-prosty')?20:10;
  $('#undoT').textContent=tekst;u.style.setProperty('--sek',sek+'s');
  u.hidden=false;u.classList.remove('run');void u.offsetWidth;u.classList.add('run');
- $('#undoB').onclick=()=>{ukryjCofnij();act(async()=>{
-  try{await cofnij()}catch(e){console.warn('cofnij:',e)}
- })};
- cofnijT=setTimeout(ukryjCofnij,sek*1000);
+ let pozostalo=sek*1000,start=null;
+ function zegar(){
+  if(u.hidden)return;
+  const pauza=u.matches(':hover, :focus-within');
+  u.querySelector('.u-bar').style.animationPlayState=pauza?'paused':'running';
+  if(pauza&&start!==null){clearTimeout(cofnijT);pozostalo-=performance.now()-start;start=null}
+  if(!pauza&&start===null){start=performance.now();cofnijT=setTimeout(ukryjCofnij,pozostalo)}
+ }
+ u.onmouseenter=u.onmouseleave=zegar;
+ $('#undoB').onfocus=zegar;
+ $('#undoB').onblur=()=>queueMicrotask(zegar);
+ $('#undoB').onclick=()=>{zakonczCofanie();act(cofnij)};
+ zegar();
 }
 function chips(opts,noT){
  const row=el('<div class="chips"></div>');if(noT)row.dataset.t='0';

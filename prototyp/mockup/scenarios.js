@@ -18,7 +18,11 @@ const nrSpr=p=>p+'/'+ROK_BIEZ+'/'+(100+Math.floor(Math.random()*900))+' '+(100+M
 /* Moje sprawy (stan.js, ux1); bez stan.js nic się nie dzieje */
 function zapiszSprawe(o){try{window.Stan&&window.Stan.dodajSprawe(Object.assign({status:'w-toku',kategoria:'inne'},o))}catch(e){console.warn('Stan:',e)}}
 function cofnietaSprawa(id,tytul){zapiszSprawe({id,tytul,status:'zakonczona',nastepnyKrok:'Cofnięte. Nic nie zostało wysłane.'})}
-const przypomnienie=(kiedy,o)=>{result({title:'Przypomnienie ustawione',rows:[['Kiedy',kiedy]]});if(o)zapiszSprawe(Object.assign({status:'do-zalatwienia'},o))};
+const przypomnienie=(kiedy,o)=>{
+ const id=o?.id||idSpr('przyp');
+ zapiszSprawe({status:'do-zalatwienia',tytul:'Przypomnienie: '+kiedy,...o,id});
+ return result({title:'Przypomnienie ustawione',sprawa:false,rows:[['Kiedy',kiedy]],cofnij:()=>window.Stan?.usunSprawe(id)});
+};
 
 const S={
  /* ---------- zgubiony portfel ---------- */
@@ -184,7 +188,7 @@ const S={
   const dane=odbior?.wynik?.dane;
   if(odbior?.ok&&dane?.Kierowca&&dane.Pojazd&&!/^brak/i.test(dane.Pojazd))return pokaz(dane);
   await say('Brakuje danych kierowcy lub pojazdu. Pokaż znak ponownie albo wypróbuj scenariusz na przykładowych danych.');
-  chips([{label:'Pokaż znak ponownie',go:S.stl2},{label:'Użyj danych przykładowych',go:()=>pokaz({Kierowca:'Piotr Nowak',Pojazd:'Skoda Octavia, WPI 22R31',OC:'PZU'},true)}]);
+  chips([{label:'Przyjmij dane',go:S.stl2},{label:'Użyj danych przykładowych',go:()=>pokaz({Kierowca:'Piotr Nowak',Pojazd:'Skoda Octavia, WPI 22R31',OC:'PZU'},true)}]);
  },
  async stl3(sprawca,poszkodowany){
   await say('Co się stało? Wybierz albo opisz własnymi słowami.');
@@ -286,9 +290,9 @@ const S={
    return;
   }
   await say('Oto, co czeka na Ciebie:');
-  const go={mail:'Otwórz',car:'Sprawdź',coin:'Zapłać',id:'Złóż wniosek'};
+  const go={mail:'Otwórz',car:'Sprawdź',id:'Złóż wniosek'};
   const c=await card(`<div class="ui list">${hd('bell','Do załatwienia')}
-   ${TILES.map((x,i)=>`<button class="it" data-i="${i}"><span class="pip"></span><span class="x"><b>${x.h}</b><small>${x.d}</small></span><span class="go">${go[x.i]||'Pokaż'}</span></button>`).join('')}${srcH('Skrzynka, ePłatności, CEPiK, stan na '+today())}</div>`);
+   ${TILES.map((x,i)=>`<button class="it" data-i="${i}"><span class="pip"></span><span class="x"><b>${x.h}</b><small>${x.d}</small></span><span class="go">${x.dane?.kwotaKr?'Zapłać '+x.dane.kwotaKr:go[x.i]||'Otwórz'}</span></button>`).join('')}${srcH('Skrzynka, ePłatności, CEPiK, stan na '+today())}</div>`);
   c.querySelectorAll('.it').forEach(b=>b.onclick=()=>act(()=>{const x=TILES[+b.dataset.i];addUser(x.h);S[x.k]()}));
  },
  /* ---------- pisma z urzędu ---------- */
@@ -303,17 +307,13 @@ const S={
    chips((n&&n>3?[{label:'Przypomnij '+dKr(n-3),go:()=>przypomnienie(dPlus(n-3)+', 9:00')}]:[]).concat([{label:'Dziękuję'}]));
    return;
   }
-  await say('W Twoich plikach są: '+d.pliki+'. Przygotować odpowiedź z załącznikami?');
-  chips([{label:'Przygotuj odpowiedź',go:async()=>{
-   await info({icon:'doc',title:'Szkic odpowiedzi',body:d.szkic});
    const id=idSpr('pismo');
    await confirmCard({icon:'mail',title:'Wysyłka przez e-Doręczenia',source:'Do: '+d.nadawca,rows:[['Załączniki',d.zalaczniki],['Podpis','podpis zaufany']],label:'Podpisz i wyślij',
-    streszczenie:'Wyślesz odpowiedź z załącznikami do: '+d.nadawca+'.',
+    streszczenie:'<strong>Szkic odpowiedzi</strong><br><span style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">'+d.szkic+'</span>',body:d.szkic,
     skutek:'Urząd dostanie pismo od razu, a Ty dowód doręczenia. Termin będzie dotrzymany.',
     decyduje:d.nadawca,oplata:'bezpłatnie',odwracalne:false,
     then:()=>{result({title:'Pismo doręczone',source:'e-Doręczenia, dowód otrzymania',rows:[['Dowód otrzymania','godz. '+now()],['Sprawa','w Moich sprawach']]});
      zapiszSprawe({id,tytul:'Odpowiedź: '+d.tytul,status:'w-toku',numer:nrSpr('ED'),nastepnyKrok:'Czekasz na odpowiedź urzędu',kategoria:'podatki'})}});
-  }},{label:'Później'}]);
  },
  /* ---------- pojazdy ---------- */
  async oc(dane){
@@ -376,7 +376,7 @@ const S={
  },
  async docShow(id){
   const d=DOCS.find(x=>x.id===id)||DOCS[0];
-  const c=await card(`<div class="ui"><div style="padding:12px 12px 0"><div class="bigcard" style="background-image:url(${d.img});box-shadow:none">${faceHTML(d)}</div></div><div class="rows" style="padding-top:6px">${rowsH(d.rows)}</div><div class="actions"><button class="btn primary">Potwierdź swoje dane</button></div></div>`);
+  const c=await card(`<div class="ui"><div style="padding:12px 12px 0"><div class="bigcard" style="background-image:url(${d.img});box-shadow:none">${faceHTML(d)}</div></div><div class="rows" style="padding-top:6px">${rowsH(d.rows)}</div><div class="actions"><button class="btn primary">Przekaż swoje dane</button></div></div>`);
   c.querySelector('.btn').onclick=()=>typeof qrFlow==='function'&&qrFlow({doc:id});
  },
  async dowodWaz(){

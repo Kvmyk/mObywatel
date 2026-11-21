@@ -65,7 +65,7 @@
   async function dateForm(title, label, submit, extra = '', initial = iso(), earliest = '') {
     const c = await info({title, icon: 'clock', body: `<form class="az-form">
       <label>${label}<input type="date" name="data" ${earliest ? `min="${earliest}"` : ''} max="${iso()}" value="${initial}" required></label>
-      ${extra}<button class="btn primary">Dalej</button></form>`});
+      ${extra}<button class="btn primary">${title === 'Zameldowanie' ? 'Zapisz sprawę' : 'Dalej'}</button></form>`});
     const form = c.querySelector('form');
     form.onsubmit = e => {
       e.preventDefault();
@@ -89,7 +89,6 @@
     const poprzedniTermin = read('zameldowanieTermin', null);
     const poprzedniePrzypomnienie = read('zameldowaniePrzypomnienie', null);
     const poprzedniaSprawa = window.Stan?.sprawa?.('zameldowanie') ?? read('zameldowanie', null);
-    let cofnieto = false;
     await info({
       title: 'Co przygotować do zameldowania', icon: 'doc', source,
       body: checklist([
@@ -100,43 +99,34 @@
         'W urzędzie: formularz zgłoszenia i dowód osobisty lub paszport.'
       ])
     });
-    await confirmCard({
-      title:'Zapisz zameldowanie do spraw', icon:'id', source,
-      rows:[['30. dzień od zamieszkania', displayDate(termin)], ['Opłata za zameldowanie','bezpłatnie']],
-      streszczenie:'Zapiszesz sprawę zameldowania w aplikacji.',
-      skutek:'W aplikacji pojawi się termin i następny krok.',
-      decyduje:'Urząd gminy', oplata:'bezpłatnie', odwracalne:true,
-      label:'Zapisz sprawę',
-      cofnij:() => {
-        cofnieto = true;
-        save('zameldowanieTermin', poprzedniTermin);
-        save('zameldowaniePrzypomnienie', poprzedniePrzypomnienie);
-        if (!window.Stan) save('zameldowanie', poprzedniaSprawa);
-        else if (poprzedniaSprawa) window.Stan.dodajSprawe(poprzedniaSprawa);
-        else window.Stan.usunSprawe?.('zameldowanie');
-        window.Dzis?.seed();
-        return say('Cofnięto zapis zameldowania w Moich sprawach.');
-      },
-      then:async () => {
-        save('zameldowanieTermin', termin);
-        addCase('zameldowanie', 'Zameldowanie', termin, next, 'Mieszkanie');
-        remindMeldunek(termin);
-        await result({
-          title:'Zameldowanie zapisane', sprawa:false, rows:[['Następny krok',next]],
-          body:link(meldunek, 'Otwórz usługę na gov.pl', 'az-link')
-        });
-        if (daysLeft(termin) < 0) return;
-        const data = daysLeft(termin) > 5 ? addDays(termin, -5) : iso();
-        await say(`Ustawić przypomnienie w aplikacji na ${displayDate(data)}?`);
-        chips([{label:'Ustaw przypomnienie', go:() => {
-          if (cofnieto) return;
-          save('zameldowaniePrzypomnienie', {termin, data});
-          window.Stan?.aktualizujSprawe?.('zameldowanie', {przypomnienie:data});
-          remindMeldunek(termin);
-          return result({title:'Przypomnienie zapisane', sprawa:false, rows:[['Data', displayDate(data)]]});
-        }}, {label:'Pomiń'}]);
-      }
+    const cofnij = () => {
+      save('zameldowanieTermin', poprzedniTermin);
+      save('zameldowaniePrzypomnienie', poprzedniePrzypomnienie);
+      if (!window.Stan) save('zameldowanie', poprzedniaSprawa);
+      else if (poprzedniaSprawa) window.Stan.dodajSprawe(poprzedniaSprawa);
+      else window.Stan.usunSprawe?.('zameldowanie');
+      window.Dzis?.seed();
+    };
+    save('zameldowanieTermin', termin);
+    addCase('zameldowanie', 'Zameldowanie', termin, next, 'Mieszkanie');
+    remindMeldunek(termin);
+    await result({
+      title:'Zameldowanie zapisane', cofnij, sprawa:false, rows:[['Następny krok',next]],
+      body:link(meldunek, 'Otwórz usługę na gov.pl', 'az-link')
     });
+    if (daysLeft(termin) < 0) return;
+    const dzien = daysLeft(termin) > 5 ? addDays(termin, -5) : iso();
+    chips([{label:'Ustaw przypomnienie na '+displayDate(dzien), go:() => {
+      const przed = window.Stan?.sprawa('zameldowanie')?.przypomnienie;
+      save('zameldowaniePrzypomnienie', {termin, data:dzien});
+      window.Stan?.aktualizujSprawe?.('zameldowanie', {przypomnienie:dzien});
+      remindMeldunek(termin);
+      return result({title:'Przypomnienie zapisane', sprawa:false, cofnij:()=>{
+        save('zameldowaniePrzypomnienie', poprzedniePrzypomnienie);
+        window.Stan?.aktualizujSprawe('zameldowanie',{przypomnienie:przed});
+        remindMeldunek(termin);
+      }, rows:[['Data', displayDate(dzien)]]});
+    }}, {label:'Pomiń'}]);
   }
   const rejTitle = 'Rejestracja auta po zakupie';
   const pccStep = 'Złóż PCC-3 i zapłać podatek, jeśli jest należny';
@@ -151,6 +141,7 @@
     if (previous?.data === data && previous.steps?.join() === steps.join()) {
       index = Math.max(index, previous.index);
     }
+    const previousCase = window.Stan?.sprawa('rejestracjaAuta') || read('rejestracjaAuta', null);
     const step = steps[index];
     const done = !step;
     save('rejestracjaPostep', {data, steps, index});
@@ -162,8 +153,14 @@
       if (i >= 0) TILES.splice(i, 1);
       updateSummary();
     }
-    const c = await info({
-      icon:'car', title:'Postęp rejestracji',
+    const c = await result({
+      icon:'car', title:'Postęp rejestracji', sprawa:false, cofnij:()=>{
+        save('rejestracjaPostep', previous);
+        if (!window.Stan) save('rejestracjaAuta', previousCase);
+        else if (previousCase) window.Stan.dodajSprawe(previousCase);
+        else window.Stan.usunSprawe('rejestracjaAuta');
+        window.Dzis?.seed();
+      },
       body:`<ol class="az-steps">${steps.map((s, i) => `<li class="${i < index ? 'done' : ''}"${i === index ? ' aria-current="step"' : ''}>${s}${i < index ? ' <span>· Gotowe</span>' : ''}</li>`).join('')}</ol>
         ${done ? '<p>Rejestracja zakończona w Twojej liście spraw.</p>' : `<p><strong>Następny krok:</strong> ${step}</p><button class="btn primary az-step-done">Oznacz krok jako wykonany</button>`}`
     });

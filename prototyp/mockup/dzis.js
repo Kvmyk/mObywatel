@@ -30,11 +30,13 @@
   if(k==='oc')return /leasing/i.test(t.dane?.uwaga||'')?{rodzaj:'otworz',etykieta:'Sprawdź OC'}:{rodzaj:'oc',etykieta:'Przedłuż OC'};
   if(k==='badanie')return {rodzaj:'badanie',etykieta:'Sprawdź badanie'};
   if(k==='punkty')return {rodzaj:'punkty',etykieta:'Sprawdź punkty'};
-  if(k==='pay')return t.dane?{rodzaj:'zaplac',etykieta:'Zapłać'}:{rodzaj:'jakZaplacic',etykieta:'Jak zapłacić'};
+  if(k==='pay')return t.dane?{rodzaj:'zaplac',etykieta:'Zapłać '+(t.dane.kwotaKr||t.dane.kwota||kwota(t))}:{rodzaj:'jakZaplacic',etykieta:'Jak zapłacić'};
   if(k==='letter'&&!t.dane?.informacyjne)return {rodzaj:'odpowiedz',etykieta:'Odpowiedz'};
+  if(k==='recepty')return {rodzaj:'recepty',etykieta:'Pokaż recepty'};
+  if(k==='letter'&&/decyzj/i.test(t.dane?.tytul||t.h))return {rodzaj:'otworz',etykieta:'Przeczytaj decyzję'};
   if(t.i==='mail')return {rodzaj:'otworz',etykieta:'Otwórz'};
   if(k==='renew')return {rodzaj:'wniosek-dowod',etykieta:'Złóż wniosek'};
-  return {rodzaj:'otworz',etykieta:'Zapytaj'};
+  return {rodzaj:'otworz',etykieta:'Otwórz'};
  }
  const kwota=t=>{const m=String(t.d).match(/(\d[\d\s]*(?:,\d{2})?)\s*zł/);return m?m[1].trim()+' zł':''};
  function seed(){
@@ -86,7 +88,7 @@
      rows:[['Pojazd',(s.dotyczy||'').replace(/^Pojazd:\s*/,'')||'z portfela'],['Ubezpieczyciel teraz',ub||'z CEPiK'],['Nowy okres','12 miesięcy po końcu obecnej umowy']],
      decyduje:'ubezpieczyciel (potwierdzi zlecenie)',oplata:'kwotę zobaczysz w ofercie, przed płatnością',odwracalne:true,
      label:'Przedłuż OC',labelAnuluj:'Nie przedłużaj',
-     cofnij:()=>{przywroc(s);return say('Cofnąłem zlecenie. OC dalej czeka na Twoją decyzję.')},
+     cofnij:()=>przywroc(s),
      then:()=>result({title:'Zlecenie przedłużenia OC wysłane',source:'CEPiK, UFG, godz. '+now(),
       rows:[['Numer zlecenia',numer],['Teraz','ubezpieczyciel potwierdzi zlecenie i prześle ofertę'],['Termin',kon||'bez terminu']],
       sprawa:{id:s.id,status:'w-toku',numer,nastepnyKrok:'Poczekaj na ofertę ubezpieczyciela i potwierdź ją.',cofnijKlucz:'przywroc',nastepnyKrokPrzed:s.nastepnyKrok}})});
@@ -110,18 +112,8 @@
   jakZaplacic(s){
    startTopic(s.akcja.q||'Jak zapłacić',()=>say('Tego nie zapłacę w tej aplikacji. Użyj rachunku i tytułu płatności z dokumentu albo aplikacji instytucji, która wystawiła należność. Mogę Ci przypomnieć o terminie.'));
   },
-  odpowiedz(s){
-   startTopic(s.akcja.q||'Odpowiedz na pismo',async()=>{
-    await say('Mogę przygotować szkic odpowiedzi z Twoich plików. Najpierw potrzebuję Twojej zgody na ich odczyt.');
-    await confirmCard({icon:'mail',title:'Odpowiedź na pismo',source:'e-Doręczenia, stan na '+stanNa(),
-     streszczenie:'Przygotuję szkic odpowiedzi z Twoich plików. Nic nie wyślę bez Twojej zgody.',
-     skutek:s.termin?'Termin na odpowiedź mija '+Stan.pl(s.termin)+'. Po terminie urząd może rozstrzygnąć sprawę bez Twoich wyjaśnień.':'',
-     rows:[['Pismo',s.tytul],['Z czego skorzystam','pliki w aplikacji: faktury i umowy'],['Wysyłka','dopiero po Twoim podpisie']],
-     decyduje:'urząd, który wysłał pismo',oplata:'bezpłatnie',odwracalne:true,
-     label:'Przygotuj szkic',labelAnuluj:'Nie przygotowuj',
-     then:()=>{if(typeof S!=='undefined'&&S.letter)return S.letter();return say('Szkic odpowiedzi przygotuję po wybraniu załączników.')}});
-   });
-  },
+  odpowiedz(s){startTopic(s.akcja.q||'Odpowiedz na pismo',()=>S.letter())},
+  recepty(s){startTopic(s.tytul,()=>S.recepty())},
   'wniosek-dowod'(s){startTopic(s.akcja.q||'Złóż wniosek o dowód',()=>{if(typeof S!=='undefined'&&S.renew)return S.renew('waznosc');return say('Wniosek o dowód złożysz tutaj, a odciski palców oddasz w urzędzie.')})},
   punkty(s){startTopic(s.akcja.q||'Punkty karne',()=>{if(typeof S!=='undefined'&&S.punkty)return S.punkty();return route(s.akcja.q)})},
   badanie(s){startTopic(s.akcja.q||'Badanie techniczne',()=>{if(typeof S!=='undefined'&&S.badanie)return S.badanie();return route(s.akcja.q)})},
