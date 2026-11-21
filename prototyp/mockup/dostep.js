@@ -99,7 +99,9 @@
           store({...current, cofniete:[...new Set([...(current.cofniete || []), btn.dataset.consent])]});
           btn.disabled = true;
           btn.nextElementSibling.textContent = 'Zgoda cofnięta';
-          el.querySelector('.dostep-feedback').textContent = 'Zgoda została cofnięta w prototypie.';
+          const status = el.querySelector('.dostep-feedback');
+          status.textContent = 'Zgoda została cofnięta w prototypie.';
+          window.AppFocus?.target(status);
         };
       });
     }
