@@ -270,6 +270,7 @@ const S={
  async letter(dane){
   const d=dane||daneKafla('letter');
   if(!d){await say('W skrzynce nie masz nowych pism z urzędów.');return}
+  window.ZRODLO_ODP=d.nadawca+', skrzynka e-Doręczeń';
   await info({icon:'mail',title:d.tytul,source:d.nadawca+(d.odebrane?', odebrane '+d.odebrane:''),body:d.tresc+(d.dni&&!d.informacyjne?' Termin: <b>7 dni od odebrania, czyli do '+dPlus(d.dni)+'</b>.':'')});
   if(d.informacyjne){
    await say(d.odwolanie||'To informacja. Nic nie musisz robić.');
@@ -445,6 +446,7 @@ const S={
 const norm=t=>t.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'');
 function route(t){
  if(pending){const p=pending;pending=null;return p(t)}
+ window.ZRODLO_ODP=null;
  const n=norm(t);
  const ekran=id=>typeof window.otworzEkran==='function'&&window.Ekrany&&window.Ekrany[id]?(window.otworzEkran(id),say('Otworzyłem ekran „'+window.Ekrany[id].tytul+'”.')):null;
  if(/pokaz.*(dowod|mdowod)/.test(n))return S.docShow('dowod');
@@ -480,6 +482,16 @@ function route(t){
  if(/do zalatwienia|co mam|zaleg|przypomn|sprawy|powiadom/.test(n))return S.todo();
  return S.fallback();
 }
+
+/* źródło odpowiedzi: asystent-info.js pokazuje je pod wiadomością asystenta (rejestr albo urząd i data danych) */
+const ZRODLA={portfel:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',zastrzez:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',reszty:'gov.pl',
+ znaleziony:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',uniewaznij:'Rejestr Dowodów Osobistych',cards:'Zastrzegam.pl, banki',pesel:'Rejestr Zastrzeżeń PESEL',peselOdblokuj:'Rejestr Zastrzeżeń PESEL',
+ renew:'Rejestr Dowodów Osobistych, gov.pl',dowodWaz:'Rejestr Dowodów Osobistych',stluczka:'CEPiK, mStłuczka',stl2:'CEPiK, rejestr PESEL',stl3:'mStłuczka',
+ auto:'CEPiK (Historia pojazdu), UFG',auto2:'CEPiK (Historia pojazdu), UFG',dziecko:'Rejestr PESEL, USC, ZUS',dz2:'Rejestr PESEL, USC',todo:'Skrzynka, ePłatności, CEPiK',
+ oc:'UFG, CEPiK',badanie:'CEPiK',pay:'ePłatności',sms:'Lista Ostrzeżeń CERT Polska',sms2:'Lista Ostrzeżeń CERT Polska',cert:'CERT Polska',punkty:'CEPiK',kdr:'Emp@tia',
+ emerytura:'ZUS',recepty:'Internetowe Konto Pacjenta',receptyMamy:'Internetowe Konto Pacjenta',legitymacja:'mObywatel',glosowanie:'Centralny Rejestr Wyborców',
+ wyjazd:'Rejestr Dokumentów Paszportowych, gov.pl (Polak za granicą)',msz:'gov.pl (Polak za granicą)'};
+Object.keys(S).forEach(k=>{const f=S[k];if(typeof f!=='function')return;S[k]=function(...a){if(ZRODLA[k])window.ZRODLO_ODP=ZRODLA[k];return f.apply(this,a)}});
 
 /* kafelki niosą dane danej osoby: S.pay_2 wywołuje S.pay(dane kafelka 2); core.js woła S[x.k]() bez argumentów */
 TILES.forEach((x,i)=>{if(!x.dane||x.k0||typeof S[x.k]!=='function')return;const k=x.k,key=k+'_'+i;x.k0=k;S[key]=()=>S[k](x.dane);x.k=key});
