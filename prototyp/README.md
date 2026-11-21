@@ -111,6 +111,49 @@ Zastrzeżenia, zanim zaczniesz:
 - Przy `PROVIDER=zgodny` przez wskazane API idzie tylko rozmowa z asystentem. Głos i tłumaczenie rozmowy dalej korzystają z OpenAI,
   jeśli podasz `OPENAI_API_KEY`, a bez tego klucza są wyłączone.
 
+### Gotowy zestaw: PLLuM odpowiada z kart gov.pl, Bielik wywołuje narzędzia
+
+Podział ról odpowiada temu, co każdy model robi najlepiej:
+
+- **Bielik 11B v3.1** prowadzi rozmowę i wywołuje narzędzia. Ta wersja ma wywoływanie funkcji, ustrukturyzowane wyjście i tryb rozumowania, a w zadaniach z narzędziami sprawdzano ją na τ²-bench ([Cyfronet AGH, 10.11.2026](https://www.cyfronet.pl/pl/news/2026/premiera-bielika-3-1); model: [speakleash/Bielik-11B-v3.1-Instruct](https://huggingface.co/speakleash/Bielik-11B-v3.1-Instruct), licencja Apache 2.0).
+- **PLLuM** odpowiada na pytania „jak to załatwić” wyłącznie na podstawie kart usług z gov.pl (RAG), tak jak oficjalny Wirtualny asystent w mObywatelu ([gov.pl, 30.12.2025](https://www.gov.pl/web/cyfryzacja/nowa-usluga-w-mobywatelu-wirtualny-asystent-ulatwi-korzystanie-z-uslug-publicznych); model: [CYFRAGOVPL/PLLuM-12B-chat-2512](https://huggingface.co/CYFRAGOVPL/PLLuM-12B-chat-2512)).
+  Gdy Bielik wywoła narzędzie `karta_uslugi`, serwer znajduje karty w lokalnej bazie wiedzy, PLLuM streszcza je w kilku zdaniach, a Bielik dostaje to streszczenie razem z kartami (`serwer/dane.py`, `serwer/agent.py`: `odpowiedz_z_wiedzy`).
+
+```bash
+# 1. Bielik: rozmowa i narzędzia (vLLM, port 8000). Parser wywołań narzędzi dobierz według karty modelu i dokumentacji vLLM.
+vllm serve speakleash/Bielik-11B-v3.1-Instruct --port 8000 --enable-auto-tool-choice --tool-call-parser <parser>
+# 2. PLLuM: odpowiedzi z kart gov.pl (bez narzędzi, port 8001)
+vllm serve CYFRAGOVPL/PLLuM-12B-chat-2512 --port 8001
+
+# 3. Serwer prototypu
+export PROVIDER=zgodny
+export OPENAI_BASE_URL="http://127.0.0.1:8000/v1"
+export MODEL="speakleash/Bielik-11B-v3.1-Instruct"
+export WIEDZA_MODEL="CYFRAGOVPL/PLLuM-12B-chat-2512"
+export WIEDZA_BASE_URL="http://127.0.0.1:8001/v1"   # bez tej zmiennej PLLuM jest szukany pod adresem z OPENAI_BASE_URL
+python3 serwer/server.py
+```
+
+| Zmienna | Domyślnie | Opis |
+|---|---|---|
+| `WIEDZA_MODEL` | (brak) | model, który streszcza karty gov.pl dla głównego modelu; bez tej zmiennej główny model czyta karty sam |
+| `WIEDZA_BASE_URL`, `WIEDZA_API_KEY` | `OPENAI_BASE_URL`, `MODEL_API_KEY` | adres i klucz API zgodnego z OpenAI dla `WIEDZA_MODEL` |
+| `ANONIMIZUJ` | `1` przy `PROVIDER=zgodny` | zamiana danych osobowych na znaczniki przed wysłaniem do modelu (patrz niżej) |
+
+Co widać w aplikacji: `/api/health` zwraca `model_pl` i `wiedza_model_pl` („Bielik”, „PLLuM”), a pasek nad rozmową i podpis pod każdą odpowiedzią pokazują
+„Odpowiada: Bielik (odpowiedzi z gov.pl: PLLuM)” (`mockup/asystent-info.js`). Etykieta jest też wymogiem przejrzystości: od 2.08.2026 art. 50 AI Act
+wymaga, żeby od pierwszej rozmowy było jasne, że odpowiada AI ([Komisja Europejska, FAQ](https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act)).
+
+### Anonimizacja danych osobowych przed modelem
+
+Przy `PROVIDER=zgodny` (domyślnie `ANONIMIZUJ=1`) serwer, zanim wyśle rozmowę do modelu, zamienia numery PESEL, numery dowodów, kont bankowych,
+telefonów i adresy e-mail na znaczniki (`[PESEL_1]`, `[DOWOD_1]`…). Po odpowiedzi wstawia prawdziwe wartości z powrotem, także w argumentach
+wywołań narzędzi, więc rejestry dostają prawdziwy PESEL, a model go nie widzi (`serwer/agent.py`: `anonimizuj`, `przywroc`). Tak samo robi
+ukraiński asystent Diia.AI: model pracuje na znacznikach, a dane wstawia z powrotem bezpieczny backend
+([Interoperable Europe, opis Diia.AI](https://interoperable-europe.ec.europa.eu/collection/public-sector-tech-watch/diiaai-ukraines-national-ai-agent-government-services)).
+Ograniczenia: wzorce łapią numery w typowym zapisie. Imion, nazwisk i adresów serwer nie maskuje, bo asystent musi ich używać. Dziennik `serwer/agent.log`
+zapisuje rozmowę w postaci sprzed anonimizacji.
+
 ## Bezpieczeństwo i prywatność
 
 - Serwer nie ma logowania ani limitów. Każdy, kto dostanie się do jego adresu, korzysta z Twoich kluczy API.
