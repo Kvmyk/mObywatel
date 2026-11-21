@@ -15,10 +15,6 @@
  const tryb=()=>window.AGENT_TRYB||(app.dataset.agent==='1'?'ai':'demo');
  /* polski model z /api/health (model_pl) albo z nazwy modelu */
  function modelPl(){const i=window.AGENT_INFO||{};if(i.model_pl)return i.model_pl;const m=String(i.model||'').toLowerCase();return /bielik/.test(m)?'Bielik':/pllum/.test(m)?'PLLuM':''}
- function opisModelu(){const i=window.AGENT_INFO||{},pl=modelPl();
-  if(tryb()!=='ai')return '';
-  if(pl)return pl+(i.wiedza_model_pl&&i.wiedza_model_pl!==pl?' (odpowiedzi z gov.pl: '+i.wiedza_model_pl+')':'');
-  return i.model?String(i.model):'model językowy'}
 
  /* ---------- jeden nagłówek rozmowy ---------- */
  const bar=document.createElement('div');bar.className='ai-bar';
@@ -110,9 +106,9 @@
   if(!(n instanceof HTMLElement))return;
   const msgs=n.matches('.msg.bot')?[n]:[...n.querySelectorAll?n.querySelectorAll('.msg.bot'):[]];
   msgs.forEach(m=>{if(m.querySelector('.ai-src'))return;
-   const zr=window.ZRODLO_ODP,m2=opisModelu();
+   const zr=window.ZRODLO_ODP;
    const d=document.createElement('span');d.className='ai-src';
-   d.textContent=(tryb()==='ai'?'Asystent AI'+(m2?' · odpowiada: '+m2:''):'Asystent AI (demo)')+' · źródło: '+(zr||'informacje z gov.pl i info.mobywatel.gov.pl')+' · stan na '+dzis();
+   d.textContent='Źródło: '+(zr||'gov.pl i info.mobywatel.gov.pl');
    m.append(d)});
   const karty=n.matches('.ui')?[n]:[...n.querySelectorAll?n.querySelectorAll('.ui'):[]];
   karty.forEach(k=>{const s=k.querySelector('.src');if(!s||s.dataset.data)return;s.dataset.data='1';

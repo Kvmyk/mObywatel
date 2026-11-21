@@ -1,6 +1,5 @@
 /* ---------- zakładka Sprawy: Moje sprawy + Katalog spraw; zakładka Skrzynka ----------
-   window.KatalogSpraw: tablica {kategoria,tytul,opis,s,q?}; s to klucz scenariusza w S (scenarios.js).
-   Pozycje, których S[s] nie istnieje, są ukryte (część scenariuszy dopisują inne zespoły). */
+   window.KatalogSpraw: tablica {kategoria,tytul,opis,s,q?,slowa?}; s wskazuje scenariusz lub ekran. */
 (function(){
  const h=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const plain=t=>String(t||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -9,26 +8,51 @@
   {kategoria:'Utracone dokumenty i dowód',tytul:'Zgubiony portfel',opis:'Zastrzeż dokumenty, zablokuj dowód, dowiedz się o kartach',s:'portfel',q:'Zgubiony portfel'},
   {kategoria:'Utracone dokumenty i dowód',tytul:'Zastrzeż PESEL',opis:'Banki sprawdzą zastrzeżenie przed kredytem',s:'pesel',q:'Zastrzeż mój PESEL'},
   {kategoria:'Utracone dokumenty i dowód',tytul:'Znaleziony portfel',opis:'Odblokuj dowód i cofnij zastrzeżenie',s:'znaleziony',q:'Znalazł się mój portfel'},
-  {kategoria:'Utracone dokumenty i dowód',tytul:'Nowy dowód osobisty',opis:'Wniosek online, odciski palców w urzędzie',s:'renew',q:'Chcę nowy dowód osobisty'},
-  {kategoria:'Utracone dokumenty i dowód',tytul:'Kiedy mój dowód traci ważność',opis:'Sprawdź datę i ustaw przypomnienie',s:'dowodWaz',q:'Kiedy mój dowód traci ważność?'},
-  {kategoria:'Auto i jazda',tytul:'Używane auto: sprawdzenie i kupno',opis:'Historia pojazdu, OC, PCC i umowa',s:'auto',q:'Kupuję używane auto'},
-  {kategoria:'Auto i jazda',tytul:'Rejestracja auta',opis:'Co zrobić po kupnie i w jakim terminie',s:'rejestracjaAuta',q:'Chcę zarejestrować auto'},
-  {kategoria:'Auto i jazda',tytul:'OC: kiedy się kończy',opis:'Sprawdź polisę i ustaw przypomnienie',s:'oc',q:'Kiedy kończy się moje OC?'},
-  {kategoria:'Auto i jazda',tytul:'Badanie techniczne',opis:'Termin badania i przypomnienie',s:'badanie',q:'Kiedy mam badanie techniczne auta?'},
+  {kategoria:'Utracone dokumenty i dowód',tytul:'Nowy dowód osobisty',opis:'Wniosek online, odciski palców w urzędzie',s:'renew',q:'Chcę nowy dowód osobisty',slowa:'dowud wymiana'},
+  {kategoria:'Utracone dokumenty i dowód',tytul:'Kiedy mój dowód traci ważność',opis:'Sprawdź datę i ustaw przypomnienie',s:'dowodWaz',q:'Kiedy mój dowód traci ważność?',slowa:'dowud wygasa'},
+  {kategoria:'Auto i jazda',tytul:'Używane auto: sprawdzenie i kupno',opis:'Historia pojazdu, OC, PCC i umowa',s:'auto',q:'Kupuję używane auto',slowa:'samochód zakup'},
+  {kategoria:'Auto i jazda',tytul:'Rejestracja auta',opis:'Co zrobić po kupnie i w jakim terminie',s:'rejestracjaAuta',q:'Chcę zarejestrować auto',slowa:'przerejestrowanie samochód'},
+  {kategoria:'Auto i jazda',tytul:'OC: kiedy się kończy',opis:'Sprawdź polisę i ustaw przypomnienie',s:'oc',q:'Kiedy kończy się moje OC?',slowa:'ubezpieczenie samochód'},
+  {kategoria:'Auto i jazda',tytul:'Badanie techniczne',opis:'Termin badania i przypomnienie',s:'badanie',q:'Kiedy mam badanie techniczne auta?',slowa:'przegląd samochód'},
   {kategoria:'Auto i jazda',tytul:'Punkty karne',opis:'Ile masz punktów i kiedy wygasną',s:'punkty',q:'Ile mam punktów karnych?'},
-  {kategoria:'Auto i jazda',tytul:'Stłuczka drogowa',opis:'Oświadczenie bez druku, zgłoszenie szkody',s:'stluczka',q:'Stłuczka drogowa'},
+  {kategoria:'Auto i jazda',tytul:'Stłuczka drogowa',opis:'Oświadczenie bez druku, zgłoszenie szkody',s:'stluczka',q:'Stłuczka drogowa',slowa:'kolizja wypadek'},
   {kategoria:'Dziecko i rodzina',tytul:'Urodziło się dziecko',opis:'Zgłoszenie do USC, PESEL, odpis aktu',s:'dziecko',q:'Urodziło nam się dziecko'},
-  {kategoria:'Dziecko i rodzina',tytul:'Wniosek o 800 plus',opis:'Złóż wniosek albo wznów świadczenie',s:'wznow800',q:'Wznów 800 plus'},
+  {kategoria:'Dziecko i rodzina',tytul:'Wniosek o 800 plus',opis:'Złóż wniosek albo wznów świadczenie',s:'wznow800',q:'Wznów 800 plus',slowa:'500 osiemset'},
   {kategoria:'Dziecko i rodzina',tytul:'Karta Dużej Rodziny',opis:'Ulgi i partnerzy w okolicy',s:'kdr',q:'Gdzie mogę użyć Karty Dużej Rodziny?'},
-  {kategoria:'Przeprowadzka',tytul:'Zameldowanie',opis:'Zameldowanie na pobyt stały lub czasowy',s:'zameldowanie',q:'Chcę się zameldować'},
-  {kategoria:'Płatności i pisma z urzędu',tytul:'Podatek od nieruchomości',opis:'Sprawdź należność i zapłać',s:'pay',q:'Chcę zapłacić podatek od nieruchomości'},
+  {kategoria:'Przeprowadzka',tytul:'Zameldowanie',opis:'Zameldowanie na pobyt stały lub czasowy',s:'zameldowanie',q:'Chcę się zameldować',slowa:'meldunek zameldowac zameldownie'},
+  {kategoria:'Płatności i pisma z urzędu',tytul:'Podatek od nieruchomości',opis:'Sprawdź należność i zapłać',s:'pay',q:'Chcę zapłacić podatek od nieruchomości',platnosc:/^Podatek/},
+  {kategoria:'Płatności i pisma z urzędu',tytul:'Mandat do zapłaty',opis:'Sprawdź kwotę i termin',s:'mandat',q:'Chcę zapłacić mandat',platnosc:/^Mandat/,slowa:'mandad grzywna'},
   {kategoria:'Płatności i pisma z urzędu',tytul:'Pismo z urzędu',opis:'Przeczytaj, zobacz termin, przygotuj odpowiedź',s:'letter',q:'Co jest w piśmie z urzędu?'},
   {kategoria:'Płatności i pisma z urzędu',tytul:'Co mam do załatwienia',opis:'Wszystkie terminy w jednym miejscu',s:'todo',q:'Co mam do załatwienia?'},
-  {kategoria:'Oszustwa i podejrzane wiadomości',tytul:'Podejrzany SMS lub e-mail',opis:'Sprawdzę wiadomość i zgłoszę ją do CERT Polska',s:'sms',q:'Dostałem dziwnego SMS-a'}
+  {kategoria:'Oszustwa i podejrzane wiadomości',tytul:'Podejrzany SMS lub e-mail',opis:'Sprawdzę wiadomość i zgłoszę ją do CERT Polska',s:'sms',q:'Dostałem dziwnego SMS-a',slowa:'phishing oszustwo'},
+  {kategoria:'Zdrowie',tytul:'Recepty',opis:'Kody do apteki i terminy ważności',s:'recepty',q:'Jakie mam recepty?',slowa:'recepta erecepta recepra leki'},
+  {kategoria:'Świadczenia',tytul:'Emerytura',opis:'Prognoza z ZUS i termin złożenia wniosku',s:'emerytura',q:'Jak sprawdzić prognozę emerytury?',slowa:'emerytura emeryture'},
+  {kategoria:'Podróże',tytul:'Wyjazd do Egiptu i paszport',opis:'Sprawdź wymagania i paszporty dzieci',s:'wyjazd',q:'Czy potrzebuję paszportu do Egiptu?',slowa:'podróż wakacje pasport paszpot'},
+  {kategoria:'Wybory',tytul:'Głosowanie',opis:'Sprawdź, gdzie głosować i jak zmienić obwód',s:'glosowanie',q:'Gdzie mogę głosować?',slowa:'głos rejestr wyborców głosowac'},
+  {kategoria:'Dziecko i rodzina',tytul:'Pomoc bliskiej osobie',opis:'Upoważnienia do wybranych spraw',s:'bliscy',slowa:'upoważnienie pełnomocnictwo pomóc recepta'}
  ];
- const dostepne=()=>window.KatalogSpraw.filter(x=>typeof S!=='undefined'&&S&&typeof S[x.s]==='function');
+ const dostepne=()=>window.KatalogSpraw.filter(x=>x.s==='bliscy'?window.Ekrany?.bliscy:typeof S[x.platnosc?'pay':x.s]==='function');
+ const danePlatnosci=x=>TILES.find(t=>(t.k0||t.k)==='pay'&&x.platnosc.test(t.dane?.tytul))?.dane;
+ function pasujeDoOsoby(x){
+  if(x.platnosc)return !!danePlatnosci(x);
+  switch(x.s){
+   case 'auto': case 'rejestracjaAuta': case 'oc': case 'badanie': case 'stluczka': return !!POJ();
+   case 'punkty': return !!DOC('pj')?.punkty;
+   case 'wznow800': return OS.id==='marta'||!!OS.dzieci?.length;
+   case 'kdr': return !!DOC('kdr');
+   case 'recepty': case 'emerytura': case 'letter': return !!daneKafla(x.s);
+   default: return true;
+  }
+ }
  function otworzSprawe(x){
-  startTopic(typeof x.q==='function'?x.q():(x.q||x.tytul),()=>S[x.s]());
+  if(x.s==='bliscy'){window.otworzEkran('bliscy');return}
+  startTopic(typeof x.q==='function'?x.q():(x.q||x.tytul),()=>{
+   if(!x.platnosc)return S[x.s]();
+   const d=danePlatnosci(x);
+   if(d)return S.pay(d);
+   window.ZRODLO_ODP='ePłatności';
+   return say('Nie widzę tej należności w ePłatnościach.');
+  });
  }
 
  /* ---------- Katalog ---------- */
@@ -40,13 +64,19 @@
   return [...grupy].map(([k,l])=>`<section class="kat" aria-labelledby="k-${h(Stan.slug(k))}"><h2 class="kat-h" id="k-${h(Stan.slug(k))}">${h(k)}</h2>${listaKatalogu(l)}</section>`).join('');
  }
  function katalogH(zapytanie,pozycje){
-  const q=plain(zapytanie).trim();
-  if(q){
-   const pasujace=pozycje.filter(x=>plain(x.tytul+' '+x.opis+' '+x.kategoria).includes(q));
+  const slowa=t=>plain(t).match(/[\p{L}\p{N}]+/gu)||[];
+  const q=slowa(zapytanie).filter(w=>!['a','i','o','w','z','ze','na','do','od','po'].includes(w));
+  const dlaOsoby=pozycje.filter(pasujeDoOsoby);
+  if(zapytanie.trim()){
+   const T_=window.T||(s=>s);
+   const pasujace=dlaOsoby.filter(x=>{
+    const hasla=slowa([x.tytul,T_(x.tytul),x.opis,x.kategoria,x.slowa].join(' '));
+    return q.some(w=>hasla.some(haslo=>haslo.startsWith(w)));
+   });
    return pasujace.length?grupyKatalogu(pasujace):`<p class="spr-pusto">Nie ma takiej sprawy w katalogu.</p><button type="button" class="btn primary spr-pytaj" data-q="${h(zapytanie)}">Zapytaj asystenta</button>`;
   }
-  const glowne=POPULARNE.map(s=>pozycje.find(x=>x.s===s)).filter(Boolean);
-  const reszta=pozycje.filter(x=>!POPULARNE.includes(x.s));
+  const glowne=POPULARNE.map(s=>dlaOsoby.find(x=>x.s===s)).filter(Boolean);
+  const reszta=pozycje.filter(x=>!glowne.includes(x));
   return (glowne.length?listaKatalogu(glowne):'')+(reszta.length?`<details class="kat-wszystkie"><summary>Wszystkie sprawy</summary>${grupyKatalogu(reszta)}</details>`:'');
  }
  function renderKatalog(box){

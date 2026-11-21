@@ -33,7 +33,6 @@ const S={
   });
  },
  async zastrzez(){
-  await say('Zastrzegę dowód w bankach i zablokuję go na 14 dni. Jeśli portfel się znajdzie, odblokujesz go tutaj.');
   const id='blokada-dowodu',T='Zastrzeżenie i blokada dowodu';
   const przed={zastrz:OFF.zastrz,zab:OFF.zab},plakietka=window.Stan?.status('dowod'),sprawa=window.Stan?.sprawa(id);
   await confirmCard({icon:'shield',title:T,source:'System Dokumenty Zastrzeżone (ZBP), Rejestr Dowodów Osobistych',rows:[['Dowód osobisty',OS.moje.nr_dowodu],['Zastrzeżenie','w bankach'],['Blokada','do '+dPlus(14)]],
@@ -145,7 +144,6 @@ const S={
  async renew(arg){
   const d=(arg&&typeof arg==='object'?arg:null)||daneKafla('renew')||{urzad:OS.urzad,powod:'kończy się ważność'};
   const pw=arg==='utrata'?'utrata dowodu':(d.powod||'kończy się ważność'),urz=d.urzad||OS.urzad;
-  await say('Wniosek wyślę stąd, ale w ciągu 30 dni musisz pójść do urzędu na odciski palców. Dowód odbierzesz tam osobiście.');
   const id=idSpr('dowod'),T='Wniosek o dowód osobisty';
   await confirmCard({icon:'id',title:T,source:'Rejestr PESEL, Rejestr Dowodów Osobistych',
    rows:[[rodz('Wnioskodawczyni','Wnioskodawca'),imieNazw()],['Powód',pw],['Zdjęcie','z aparatu, urząd może poprosić o inne'],['Urząd',urz],['Wizyta w urzędzie','do '+dPlus(30)+', odciski palców i podpis'],['Opłata','bezpłatnie']],
@@ -343,9 +341,9 @@ const S={
   if(!d){await say('Nie widzę teraz żadnych płatności do zrobienia.');return}
   const id=idSpr('platnosc');
   await confirmCard({icon:'coin',title:d.tytul,source:'ePłatności, '+d.organ,rows:[['Za',d.rata],['Kwota',d.kwota],['Termin',dPlus(d.dni)],['Płatność',d.metoda]],note:d.uwaga||'',label:'Zapłać '+d.kwotaKr,
-   streszczenie:'Zapłacisz '+d.kwotaKr+' dla: '+d.organ+'.',
+   streszczenie:imieNazw()+' · Zapłacisz '+d.kwotaKr+' dla: '+d.organ+'.',
    skutek:'Pieniądze zejdą z konta od razu. Potwierdzenie zapłaty zostanie w Moich sprawach.',
-   decyduje:d.decyduje||d.organ,oplata:'bez prowizji',odwracalne:false,
+   oplata:'bez prowizji',odwracalne:false,
    then:()=>{const nr=nrSpr('EP');result({title:'Zapłacono',source:'ePłatności',rows:[['Kwota',d.kwota],['Potwierdzenie',nr],['Prowizja','brak']]});
     zapiszSprawe({id,tytul:d.tytul+': zapłacono',status:'zakonczona',numer:nr,kategoria:'platnosci'})}});
  },

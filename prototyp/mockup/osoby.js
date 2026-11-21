@@ -25,7 +25,7 @@ const OSOBY={
      tresc:'Urząd prosi o faktury, które potwierdzają ulgę termomodernizacyjną z zeznania PIT-37 za '+(ROK_BIEZ-1)+' r. za dom przy ul. Kwiatowej 12.',
      pliki:'3 faktury za docieplenie z '+(ROK_BIEZ-1)+' r.',zalaczniki:'3 faktury (PDF)',
      szkic:'W odpowiedzi na wezwanie z dnia '+dPlus(-3)+' przekazuję faktury za termomodernizację domu przy ul. Kwiatowej 12, objęte ulgą w zeznaniu PIT-37 za '+(ROK_BIEZ-1)+' r.<br><br>Załączniki: FV '+(ROK_BIEZ-1)+'/03/118, FV '+(ROK_BIEZ-1)+'/04/022, FV '+(ROK_BIEZ-1)+'/05/301.'}},
-   {i:'car',h:'Koniec okresu OC Toyoty',d:zaDni(11)+', '+dKr(11),k:'oc',u:1,termin:dIso(11),s:'Warta, WX 4521K, umowa zwykle przedłuża się sama, jeśli jej nie wypowiesz',q:'Kiedy kończy się OC Toyoty i co mam zrobić?',
+   {i:'car',h:'Koniec okresu OC Toyoty',d:zaDni(11)+', '+dKr(11),k:'oc',u:1,termin:dIso(11),s:'Warta, umowa zwykle przedłuża się sama, jeśli jej nie wypowiesz',q:'Kiedy kończy się OC Toyoty i co mam zrobić?',
     dane:{pojazd:'Toyota Corolla',nr:'WX 4521K',kolor:'srebrny',ubezp:'Warta',dni:11}},
    {i:'coin',h:'Podatek od nieruchomości',d:'210 zł do '+dKr(25),k:'pay',termin:dIso(25),s:'Ostatnia rata za '+ROK_BIEZ+', Urząd m.st. Warszawy',q:'Chcę zapłacić podatek od nieruchomości',
     dane:{tytul:'Podatek od nieruchomości',rata:'ostatnia rata za '+ROK_BIEZ,kwota:'210,00 zł',kwotaKr:'210 zł',dni:25,organ:'Urząd m.st. Warszawy',metoda:'Apple Pay'}}
@@ -53,7 +53,7 @@ const OSOBY={
      tresc:'Urząd prosi o wyjaśnienie różnicy w podatku naliczonym w pliku JPK_V7M za '+MIES_POPRZ+' i o kopie 2 faktur zakupowych od firmy Bud-Mat z Wieliczki.',
      pliki:'2 faktury zakupowe od Bud-Mat',zalaczniki:'2 faktury (PDF)',
      szkic:'W odpowiedzi na pismo w sprawie JPK_V7M za '+MIES_POPRZ+' wyjaśniam, że różnica wynika z faktury korygującej od Bud-Mat. Przekazuję kopie obu faktur.<br><br>Załączniki: FV 412/'+ROK_BIEZ+', FK 18/'+ROK_BIEZ+'.'}},
-   {i:'car',h:'Koniec okresu OC Transportera',d:zaDni(16)+', '+dKr(16),k:'oc',u:1,termin:dIso(16),s:'Allianz, KR 2M884, auto w leasingu, OC uzgodnij z VW Leasing',q:'Kończy się OC Transportera, co mam zrobić?',
+   {i:'car',h:'Koniec okresu OC Transportera',d:zaDni(16)+', '+dKr(16),k:'oc',u:1,termin:dIso(16),s:'Allianz, auto w leasingu, OC uzgodnij z VW Leasing',q:'Kończy się OC Transportera, co mam zrobić?',
     dane:{pojazd:'Volkswagen Transporter',nr:'KR 2M884',kolor:'biały',ubezp:'Allianz',dni:16,
      uwaga:'Transporter jest w leasingu. OC zwykle zawiera leasingodawca (VW Leasing). Zapytaj go o przedłużenie, zanim kupisz polisę sam.'}},
    {i:'coin',h:'Składki ZUS za '+MIES_POPRZ,d:'1 926,76 zł do '+dKr(9),k:'pay',termin:dIso(9),s:'Składki społeczne i zdrowotna, mikrorachunek składkowy',q:'Ile mam do zapłaty w ZUS i kiedy?',
@@ -82,7 +82,7 @@ const OSOBY={
   tiles:[
    {i:'id',h:'Dowód traci ważność',d:dKr(48)+', '+zaDni(48),k:'renew',u:1,termin:dIso(48),s:'Wniosek złożysz tutaj, potem odciski palców w urzędzie do 30 dni',q:'Mój dowód traci ważność, co mam zrobić?',
     dane:{urzad:'Urząd Miasta Lublin',powod:'kończy się ważność'}},
-   {i:'car',h:'Badanie techniczne Pandy',d:'Do '+dKr(21)+', '+zaDni(21),k:'badanie',u:1,termin:dIso(21),s:'LU 5521P, dowolna stacja kontroli pojazdów',q:'Kiedy mam badanie techniczne auta?',
+   {i:'car',h:'Badanie techniczne Pandy',d:'Do '+dKr(21)+', '+zaDni(21),k:'badanie',u:1,termin:dIso(21),s:'Dowolna stacja kontroli pojazdów',q:'Kiedy mam badanie techniczne auta?',
     dane:{pojazd:'Fiat Panda',nr:'LU 5521P',kolor:'czerwony',dni:21,lpg:false}},
    {i:'coin',h:'Podatek od nieruchomości',d:'164 zł do '+dKr(25),k:'pay',termin:dIso(25),s:'Ostatnia rata za '+ROK_BIEZ+', Urząd Miasta Lublin, BLIK',q:'Chcę zapłacić podatek od nieruchomości',
     dane:{tytul:'Podatek od nieruchomości',rata:'ostatnia rata za '+ROK_BIEZ,kwota:'164,00 zł',kwotaKr:'164 zł',dni:25,organ:'Urząd Miasta Lublin',metoda:'BLIK'}},
