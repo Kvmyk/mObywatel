@@ -10,7 +10,7 @@
   width: 100%;
   min-height: 2.75rem;
   padding: 0.55rem 0.7rem;
-  border: 0.0625rem solid var(--hair);
+  border: 0.0625rem solid var(--edge);
   border-radius: 0.65rem;
   background: var(--surface);
   color: var(--ink);
@@ -45,7 +45,7 @@
   padding: 0.7rem 0.95rem;
   border-radius: 0.7rem;
   background: var(--red);
-  color: white;
+  color: var(--on-red);
   text-decoration: none;
   font-weight: 600;
 }
@@ -66,7 +66,7 @@
   background: var(--bg);
   color: var(--ink);
 }
-.dostep-fallback::backdrop { background: var(--bg); }
+.dostep-fallback::backdrop { background: var(--scrim); }
 @media (min-width: 32.5625rem) {
   .dostep-fallback {
     margin: auto;
@@ -74,7 +74,6 @@
     height: min(52.75rem, 100dvh);
     border-radius: 3.375rem;
   }
-  .dostep-fallback::backdrop { background: rgb(0 0 0 / 35%); }
 }
 .dostep-fallback .qtop {
   position: sticky;
@@ -114,7 +113,7 @@
 }
 .dostep-actions button, .qwydluz {
   padding: 0.45rem 0.7rem;
-  border: 0.0625rem solid var(--hair);
+  border: 0.0625rem solid var(--edge);
   border-radius: 0.65rem;
   background: var(--surface);
   min-height: 2.75rem;
@@ -126,3 +125,7 @@
 .qcode { margin: 0.3rem 0; }
 .qcode strong { letter-spacing: 0.1em; }
 .qwydluz { align-self: center; }
+
+@media (prefers-color-scheme:dark) {
+  .dostep-actions button, .qwydluz { background: var(--muted-surface); }
+}

@@ -3,6 +3,7 @@
   --red:#c01033; --red-dark:#9e0a27; --red-wash:#fdecef;
   --ok:#236b2b; --ok-wash:#e9f5ea; --warn:#854e00; --warn-wash:#fff3df;
   --on-red:#fff; --edge:#727785; --muted-surface:#e9ebf0; --focus:#19539e; --text-floor:.875rem;
+  --scrim:rgb(15 20 35 / 32%);
   --ease:cubic-bezier(.22,.9,.24,1);
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;
 }
@@ -636,7 +637,20 @@ button, .strip, .face .live, .face .reveal {min-width:44px;min-height:44px}
 .card .face{z-index:1}
 .face .live{left:min(89.2cqw,calc(100% - 24px));top:max(9.9cqw,24px)}
 #app.ukryte .face .reveal{white-space:normal;text-align:left}
-.face .nm,.face .ttl,.face .dl,.strip .st,.gcard .gt{background:rgb(13 22 39 / 88%);border-radius:4px;padding-inline:3px}
+/* Przyciemnienie jest częścią awersu i nie zasłania zdjęcia ani znaku. */
+.face:has(>.ttl){
+  border-radius:inherit;
+  background:linear-gradient(rgb(14 18 29 / 60%) 0 23%,
+                             rgb(14 18 29 / 23%) 47%,
+                             rgb(14 18 29 / 58%) 65% 100%);
+}
+.card .face::after,.ccard .face::after,.vcard .face::after{opacity:.4}
+.face .nm,.face .ttl{text-shadow:0 1px 3px rgb(0 0 0 / 65%)}
+.strip,.gcard{position:relative;isolation:isolate}
+.strip::before,.gcard::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:linear-gradient(100deg,rgb(14 18 29 / 66%) 0 72%,rgb(14 18 29 / 42%));
+}
 .face .ttl{right:auto;max-width:73%}
 .phone:not([data-v="stos"]) .stackwrap,.phone.chatting :is(.stackwrap,.alt,.title,.reminders),
 .phone:not(.chatting) .chat,.phone:not(.voicing) .voice,.phone.voicing .composer,
@@ -679,11 +693,12 @@ button, .strip, .face .live, .face .reveal {min-width:44px;min-height:44px}
     --red:#ff8da1; --red-dark:#ffafbd; --red-wash:#3b232b; --on-red:#291219;
     --ok:#8ee1a9; --ok-wash:#1c392c; --warn:#ffd284; --warn-wash:#3e3020;
     --edge:#9099ad; --muted-surface:#333946; --focus:#93d3ff;
+    --scrim:rgb(5 7 10 / 72%);
   }
   body{background:#0e1014}
   .phone{box-shadow:0 0 0 10px #22242a,0 0 0 11px #3a3d46}
   .homebar{background:var(--ink2)}
-  :is(.hmenu,.lmenu,.todo) .scrim{background:rgb(5 7 10 / 72%)}
+  :is(.hmenu,.lmenu,.todo) .scrim{background:var(--scrim)}
   .auth .box{background:#21242b}
   .qbtn.ghost,.tx-close,.qclose{background:var(--muted-surface)}
   .qrx.dark .qclose{background:#333946}

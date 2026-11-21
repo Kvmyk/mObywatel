@@ -95,6 +95,7 @@ html.tryb-prosty {
   inset: 0 max(0px,calc((100% - 440px)/2));
   z-index: 85;
   background: var(--bg);
+  color: var(--ink);
   padding: 1rem;
   overflow: auto;
 }
@@ -111,6 +112,7 @@ html.tryb-prosty {
   padding: .25em .625em;
   color: var(--red-dark);
   background: var(--red-wash);
+  border: 1px solid var(--red);
   border-radius: 10px;
 }
 .tp-help p {color: var(--ink2); margin: .375rem 0 1rem}
@@ -146,3 +148,7 @@ html.tryb-prosty {
   color: var(--on-red);
 }
 @media (max-width:520px) {.tp-help {inset-inline: 0}}
+
+@media (prefers-color-scheme:dark) {
+  .tp-help a {background: var(--muted-surface);}
+}
