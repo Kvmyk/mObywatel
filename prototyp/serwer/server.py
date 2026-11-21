@@ -137,8 +137,12 @@ class H(SimpleHTTPRequestHandler):
             if zablokowane(): return self.js(dict(agent=True, stt=True, tts=False, provider='brak', model='brak', blokada=True))
             prov = agent.PROVIDER
             glos = bool(k('openai') or k('elevenlabs'))
+            model = agent.OPENAI_MODEL if prov == 'openai' else agent.ZGODNY_MODEL if prov == 'zgodny' else (agent._model_ok or agent.MODELE[0])
+            # model_pl, wiedza_model_pl: aplikacja pokazuje „Odpowiada: Bielik / PLLuM”; anonimizacja: dane osobowe zamieniane na znaczniki przed modelem
             return self.js(dict(agent=bool(k(prov)), stt=glos, tts=bool(k('openai') or el_ok('tts')), provider=prov,
-                                glos=dict(stt='elevenlabs' if el_ok('stt') else 'openai', tts='elevenlabs' if el_ok('tts') else 'openai'), model=agent.OPENAI_MODEL if prov == 'openai' else agent.ZGODNY_MODEL if prov == 'zgodny' else (agent._model_ok or agent.MODELE[0])))
+                                glos=dict(stt='elevenlabs' if el_ok('stt') else 'openai', tts='elevenlabs' if el_ok('tts') else 'openai'), model=model,
+                                model_pl=agent.model_pl(model), wiedza_model=agent.WIEDZA_MODEL or None, wiedza_model_pl=agent.model_pl(agent.WIEDZA_MODEL),
+                                anonimizacja=bool(agent.ANONIMIZUJ and prov == 'zgodny')))
         if p in ('/api/i18n', '/api/i18n.js'):
             from urllib.parse import parse_qs
             lang = (parse_qs(urlparse(self.path).query).get('lang') or ['pl'])[0]

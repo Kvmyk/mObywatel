@@ -158,12 +158,32 @@ function multi(opts,next,noT){
  const n=el('<button class="next">Dalej</button>');n.onclick=()=>{if(!sel.size)return;act(()=>{row.remove();const a=opts.filter(o=>sel.has(o));addUser(a.join(', '));next(a)})};row.append(n);
  msgs.append(row);end();
 }
-function faceid(){inflight++;return new Promise(r=>{const f=$('#faceid');f.classList.add('on');setTimeout(()=>f.classList.add('done'),FAST?5:900);setTimeout(()=>{f.classList.remove('on','done');r();settle()},FAST?10:1450)})}
+/* potwierdzenie biometrią z drugą drogą (WCAG 2.2, 3.3.8): zawsze można użyć PIN-u; ?faceid=blad pokazuje nieudane rozpoznanie.
+   Zwraca Promise<true>; z opcją {anuluj:true} pokazuje też „Anuluj” i wtedy może zwrócić false. */
+function faceid(opt={}){inflight++;return new Promise(r=>{
+ const f=$('#faceid');let fx=f.querySelector('.fx');if(!fx){fx=document.createElement('div');fx.className='fx';f.append(fx)}
+ f.setAttribute('role','alertdialog');f.setAttribute('aria-label','Potwierdzenie tożsamości');f.setAttribute('aria-hidden','false');
+ let blad=/faceid=blad/.test(location.search)||!!window.FACEID_BLAD,koniec=false;const T=[];
+ const czysc=()=>{T.forEach(clearTimeout);T.length=0};
+ const zakoncz=ok=>{if(koniec)return;koniec=true;czysc();f.classList.remove('on','done','fail','pin');f.setAttribute('aria-hidden','true');fx.innerHTML='';r(ok);settle()};
+ const przyciski=()=>`<button type="button" class="btn ghost" data-a="pin">Użyj PIN-u</button>${opt.anuluj?'<button type="button" class="btn ghost" data-a="x">Anuluj</button>':''}`;
+ const podepnij=()=>{const p=fx.querySelector('[data-a="pin"]');if(p)p.onclick=pin;const x=fx.querySelector('[data-a="x"]');if(x)x.onclick=()=>zakoncz(false);const s=fx.querySelector('[data-a="znow"]');if(s)s.onclick=skan};
+ const sukces=()=>{f.classList.remove('fail','pin');f.classList.add('done');fx.innerHTML='<p class="fxs" role="status">Potwierdzone</p>';T.push(setTimeout(()=>zakoncz(true),FAST?5:550))};
+ function skan(){czysc();f.classList.remove('fail','done','pin');fx.innerHTML=`<p class="fxs" role="status">Spójrz na telefon</p>${FAST?'':przyciski()}`;podepnij();
+  T.push(setTimeout(()=>{if(blad){blad=false;f.classList.add('fail');fx.innerHTML=`<p class="fxs" role="alert">Nie rozpoznano twarzy</p><button type="button" class="btn primary" data-a="znow">Spróbuj ponownie</button>${przyciski()}`;podepnij();fx.querySelector('[data-a="znow"]').focus()}else sukces()},FAST?5:1300))}
+ function pin(){czysc();f.classList.remove('fail','done');f.classList.add('pin');
+  fx.innerHTML=`<form class="pinf" novalidate><label for="pinIn">Wpisz PIN do mObywatela</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-describedby="pinH"><small id="pinH">W pokazie zadziała dowolny PIN z co najmniej 4 cyfr.</small><button type="submit" class="btn primary">Potwierdź</button>${opt.anuluj?'<button type="button" class="btn ghost" data-a="x">Anuluj</button>':''}</form>`;
+  podepnij();const fm=fx.querySelector('form'),inp=fx.querySelector('#pinIn');inp.focus();
+  fm.onsubmit=e=>{e.preventDefault();if(/^\d{4,8}$/.test(inp.value))sukces();else{let er=fm.querySelector('.err');if(!er){er=document.createElement('small');er.className='err';er.setAttribute('role','alert');inp.after(er)}er.textContent='PIN ma od 4 do 8 cyfr.';inp.setAttribute('aria-invalid','true');inp.focus()}}}
+ f.classList.add('on');skan();
+})}
 let pending=null;
 
 function emptyState(box=VIS.el){
  if(box.children.length)return;
- const e=el(`<div class="empty"><h2>W czym mogę pomóc, ${OS.wolacz}?</h2><p>Załatwię sprawę urzędową, sprawdzę dane w rejestrach i pokażę dokument. Zanim cokolwiek wyślę, poproszę o potwierdzenie.</p><div class="sugg"></div></div>`);
+ // AI Act art. 50: od pierwszej rozmowy mówimy wprost, że to asystent AI i że może się mylić
+ const e=el(`<div class="empty"><h2>W czym mogę pomóc, ${OS.wolacz}?</h2><p>Jestem asystentem AI. Sprawdzę Twoje dokumenty i terminy, wyjaśnię pismo i przygotuję wniosek. Mogę się pomylić, dlatego pod odpowiedzią pokazuję źródło. Zanim cokolwiek wyślę, poproszę o potwierdzenie.</p><button type="button" class="ai-more">Co potrafię, a czego nie</button><div class="sugg"></div></div>`);
+ const mo=e.querySelector('.ai-more');if(window.AsystentInfo)mo.onclick=()=>window.AsystentInfo.pokazInfo();else mo.hidden=true;
  OS.sugg
   .forEach(([a,b])=>{const x=el(`<button><span>${a}<small>${b}</small></span>${svg('chev')}</button>`);x.onclick=()=>send(a);e.querySelector('.sugg').append(x)});
  box.append(e);

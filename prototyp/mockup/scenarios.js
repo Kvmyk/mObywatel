@@ -1,29 +1,59 @@
-/* tryb skryptowy (bez serwera): zastrzec = w bankach (SDZ), zablokować = zawieszenie e-dowodu na 14 dni, unieważnić = na stałe */
-const OFF={zastrz:false,zab:false,uniew:false};
-const dPlus=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('pl-PL',{day:'2-digit',month:'2-digit',year:'numeric'})};
+/* tryb skryptowy (bez serwera): zastrzec = w bankach (SDZ), zablokować = zawieszenie e-dowodu na 14 dni, unieważnić = na stałe.
+   Wszystkie dane (imię, urząd, kwoty, pojazdy, terminy, punkty) bierzemy z bieżącej osoby (OS, osoby.js), terminy liczymy od dzisiaj (dPlus).
+   Karty potwierdzenia dostają pola v2 (streszczenie, skutek, decyduje, oplata, odwracalne, cofnij), a złożona sprawa trafia do window.Stan (Moje sprawy). */
+const OFF={zastrz:false,zab:false,uniew:false,pesel:false};
+const DOC=id=>DOCS.find(d=>d.id===id);
+const POJ=()=>DOC('auto');
+const imieNazw=()=>OS.imie+' '+OS.nazwisko;
+const maskPesel=p=>p.slice(0,6)+'•••'+p.slice(9);
+/* dane kafelka danej osoby dla scenariusza k (pierwszy pasujący) */
+function daneKafla(k,n){const t=TILES.filter(x=>(x.k0||x.k)===k&&x.dane);if(n&&t.length>1){const m=t.find(x=>norm(x.dane.tytul||'').split(/\s+/).some(w=>w.length>=3&&n.includes(w.slice(0,5))));if(m)return m.dane}return t.length?t[0].dane:null}
+/* dd.mm.rrrr -> RRRR-MM-DD */
+const isoZ=s=>{const m=/(\d{2})\.(\d{2})\.(\d{4})/.exec(s||'');return m?m[3]+'-'+m[2]+'-'+m[1]:''};
+const dniDo=s=>{const i=isoZ(s);if(!i)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(i+'T00:00:00')-t)/864e5)};
+let SEQ=0;
+const idSpr=p=>p+'-'+OS.id+'-'+Date.now().toString(36)+(++SEQ);
+const nrSpr=p=>p+'/'+ROK_BIEZ+'/'+(100+Math.floor(Math.random()*900))+' '+(100+Math.floor(Math.random()*900));
+/* Moje sprawy (stan.js, ux1); bez stan.js nic się nie dzieje */
+function zapiszSprawe(o){try{window.Stan&&window.Stan.dodajSprawe(Object.assign({status:'w-toku',kategoria:'inne'},o))}catch(e){console.warn('Stan:',e)}}
+function cofnietaSprawa(id,tytul){zapiszSprawe({id,tytul,status:'zakonczona',nastepnyKrok:'Cofnięte. Nic nie zostało wysłane.'})}
+const przypomnienie=(kiedy,o)=>{result({title:'Przypomnienie ustawione',rows:[['Kiedy',kiedy]]});if(o)zapiszSprawe(Object.assign({status:'do-zalatwienia'},o))};
+
 const S={
+ /* ---------- zgubiony portfel ---------- */
  async portfel(){
   await say('Przykro mi. Najpierw zadbajmy, żeby nikt nie użył Twoich dokumentów. Co było w portfelu?');
-  multi(['Dowód osobisty','Prawo jazdy','Karty płatnicze','Karta Dużej Rodziny'],async sel=>{
-   const dowod=sel.includes('Dowód osobisty'),pj=sel.includes('Prawo jazdy'),kdr=sel.includes('Karta Dużej Rodziny'),cards=sel.includes('Karty płatnicze');
-   S.reszta={pj,kdr,cards};
-   if(!dowod){await S.reszty();await S.koniec();return}
+  const opcje=['Dowód osobisty'].concat(DOC('pj')?['Prawo jazdy']:[],['Karty płatnicze'],DOC('kdr')?['Karta Dużej Rodziny']:[],DOC('leg')?['Legitymacja studencka']:[],DOC('emeryt')?['Legitymacja emeryta']:[]);
+  multi(opcje,async sel=>{
+   const has=x=>sel.includes(x);
+   S.reszta={pj:has('Prawo jazdy'),kdr:has('Karta Dużej Rodziny'),cards:has('Karty płatnicze'),leg:has('Legitymacja studencka'),emeryt:has('Legitymacja emeryta')};
+   if(!has('Dowód osobisty')){await S.reszty();await S.koniec();return}
    await S.zastrzez();
   });
  },
  async zastrzez(){
   await say('Zastrzegę dowód w bankach i zablokuję go na 14 dni. Jeśli portfel się znajdzie, odblokujesz go tutaj.');
-  await confirmCard({icon:'shield',title:'Zastrzeżenie i blokada dowodu',source:'System Dokumenty Zastrzeżone (ZBP), Rejestr Dowodów Osobistych',rows:[['Dowód osobisty','ABC 123456'],['Zastrzeżenie','w bankach'],['Blokada','do '+dPlus(14)]],note:'Banki i operatorzy od razu zobaczą, że dowód jest zastrzeżony. Zastrzeżenie i blokadę cofniesz tutaj. Jeśli w ciągu 14 dni nie odblokujesz dowodu, zostanie unieważniony.',label:'Zastrzeż i zablokuj',then:async()=>{
-   OFF.zastrz=true;OFF.zab=true;
-   await result({title:'Dowód zastrzeżony i zablokowany',source:'godz. '+now(),rows:[['Zastrzeżenie','w bankach'],['Blokada','do '+dPlus(14)]]});
-   await S.reszty();
-   await S.koniec();
-  }});
+  const id=idSpr('zastrz'),T='Zastrzeżenie i blokada dowodu';
+  await confirmCard({icon:'shield',title:T,source:'System Dokumenty Zastrzeżone (ZBP), Rejestr Dowodów Osobistych',rows:[['Dowód osobisty',OS.moje.nr_dowodu],['Zastrzeżenie','w bankach'],['Blokada','do '+dPlus(14)]],
+   note:'Jeśli w ciągu 14 dni nie odblokujesz dowodu, zostanie unieważniony.',label:'Zastrzeż i zablokuj',
+   streszczenie:'Banki zobaczą, że Twój dowód jest zastrzeżony, a sam dowód będzie zablokowany na 14 dni.',
+   skutek:'Nikt nie weźmie na niego kredytu ani nie założy konta. Ty też nie użyjesz tego dowodu, dopóki go nie odblokujesz.',
+   decyduje:'System Dokumenty Zastrzeżone i Rejestr Dowodów Osobistych',oplata:'bezpłatnie',odwracalne:true,
+   cofnij:()=>{OFF.zastrz=false;OFF.zab=false;cofnietaSprawa(id,T)},
+   then:async()=>{
+    OFF.zastrz=true;OFF.zab=true;
+    await result({title:'Dowód zastrzeżony i zablokowany',source:'godz. '+now(),rows:[['Zastrzeżenie','w bankach'],['Blokada','do '+dPlus(14)]]});
+    zapiszSprawe({id,tytul:T,status:'w-toku',termin:dIso(14),nastepnyKrok:'Jeśli portfel się znajdzie, odblokuj dowód. Bez tego po 14 dniach zostanie unieważniony.',kategoria:'dokumenty'});
+    await S.reszty();
+    await S.koniec();
+   }});
  },
  async reszty(){
   const r=S.reszta||{};S.reszta=null;
   if(r.pj)await say('Prawa jazdy nie zastrzeżesz w aplikacji. Utratę zgłosisz razem z wnioskiem o wtórnik przez ePUAP albo w wydziale komunikacji, opłata 100 zł.');
   if(r.kdr)await say('Karta Dużej Rodziny w telefonie działa dalej. Duplikat karty plastikowej zamówisz w gminie za 16 zł.');
+  if(r.leg)await say('mLegitymacja w telefonie działa dalej. Zgubioną plastikową legitymację zgłoś w dziekanacie, tam zamówisz duplikat.');
+  if(r.emeryt)await say('Legitymacja emeryta w telefonie działa dalej. Duplikat plastikowej zamówisz w ZUS.');
   if(r.cards)await S.cards();
  },
  async koniec(){
@@ -36,67 +66,135 @@ const S={
   await say('Blokada nie zastrzega PESEL. Chcesz zastrzec go osobno?');
   chips([{label:'Zastrzeż PESEL',go:()=>S.pesel(S.koniec2)},{label:'Unieważnij dowód na stałe',go:S.uniewaznij},{label:'Na razie wystarczy',go:S.koniec2}]);
  },
- async koniec2(){await say('Gotowe. Jeśli portfel się nie znajdzie, unieważnię dowód i złożysz wniosek o nowy. Jeśli się znajdzie, napisz „znalazłam portfel”.')},
+ async koniec2(){await say('Gotowe. Jeśli portfel się nie znajdzie, unieważnię dowód i złożysz wniosek o nowy. Jeśli się znajdzie, napisz „'+rodz('znalazłam','znalazłem')+' portfel”.')},
  async uniewaznij(){
   await say('Unieważnię dowód na stałe. Tego nie da się cofnąć, a PESEL zastrzeże się wtedy sam.');
-  await confirmCard({icon:'shield',title:'Unieważnienie dowodu',source:'Rejestr Dowodów Osobistych',rows:[['Dowód osobisty','ABC 123456'],['Unieważnienie','na stałe']],note:'Unieważnienia nie da się cofnąć, nawet gdy dokument się znajdzie. Twój PESEL zostanie zastrzeżony automatycznie. Zaświadczenie o utracie przyjdzie do skrzynki e-Doręczeń, ważne do 2 miesięcy, ale nie jest dokumentem tożsamości.',label:'Unieważnij',then:async()=>{
-   OFF.uniew=true;OFF.zab=false;
-   await result({title:'Dowód unieważniony',source:'Rejestr Dowodów Osobistych, godz. '+now(),rows:[['Dowód osobisty','unieważniony'],['PESEL','zastrzeżony z urzędu']]});
-   await say('Jeśli ktoś go ukradł, zgłoś kradzież na policji.');
-   await S.koniec();
-  }});
+  await confirmCard({icon:'shield',title:'Unieważnienie dowodu',source:'Rejestr Dowodów Osobistych',rows:[['Dowód osobisty',OS.moje.nr_dowodu],['Unieważnienie','na stałe']],
+   note:'Zaświadczenie o utracie przyjdzie do skrzynki e-Doręczeń. Jest ważne do 2 miesięcy, ale nie jest dokumentem tożsamości.',label:'Unieważnij',
+   streszczenie:'Twój dowód przestanie działać na zawsze, nawet jeśli się znajdzie.',
+   skutek:'PESEL zastrzeże się automatycznie. Żeby mieć dowód, złożysz wniosek o nowy.',
+   decyduje:'Rejestr Dowodów Osobistych (urząd gminy)',oplata:'bezpłatnie',odwracalne:false,
+   then:async()=>{
+    OFF.uniew=true;OFF.zab=false;
+    await result({title:'Dowód unieważniony',source:'Rejestr Dowodów Osobistych, godz. '+now(),rows:[['Dowód osobisty','unieważniony'],['PESEL','zastrzeżony z urzędu']]});
+    zapiszSprawe({id:idSpr('uniew'),tytul:'Unieważnienie dowodu',status:'zakonczona',nastepnyKrok:'Złóż wniosek o nowy dowód',kategoria:'dokumenty'});
+    await say('Jeśli ktoś go ukradł, zgłoś kradzież na policji.');
+    await S.koniec();
+   }});
  },
  async znaleziony(){
   if(OFF.uniew){await say('Ten dowód jest już unieważniony i nie da się go przywrócić. Oddaj go w dowolnym urzędzie gminy. Nowy wniosek złożysz tutaj.');chips([{label:'Wniosek o nowy dowód',go:()=>S.renew('utrata')}]);return}
   if(!OFF.zastrz&&!OFF.zab){await say('Świetnie. Dowód nie był zastrzeżony ani zablokowany, więc nic nie trzeba cofać.');return}
-  await confirmCard({icon:'shield',title:'Odblokowanie dowodu',source:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',rows:[['Dowód osobisty','ABC 123456']].concat(OFF.zastrz?[['Zastrzeżenie w bankach','cofnę']]:[]).concat(OFF.zab?[['Blokada','cofnę']]:[]),note:'Cofniesz tylko zastrzeżenie zrobione w aplikacji. Zastrzeżenie z banku cofniesz w banku.',label:'Odblokuj dowód',then:async()=>{
-   OFF.zastrz=false;OFF.zab=false;
-   await result({title:'Dowód odblokowany',source:'godz. '+now(),rows:[['Dowód osobisty','ważny, możesz go używać']]});
-  }});
+  await confirmCard({icon:'shield',title:'Odblokowanie dowodu',source:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',rows:[['Dowód osobisty',OS.moje.nr_dowodu]].concat(OFF.zastrz?[['Zastrzeżenie w bankach','cofnę']]:[]).concat(OFF.zab?[['Blokada','cofnę']]:[]),
+   note:'Cofniesz tylko zastrzeżenie zrobione w aplikacji. Zastrzeżenie z banku cofniesz w banku.',label:'Odblokuj dowód',
+   streszczenie:'Twój dowód znowu będzie działał w banku i w urzędzie.',skutek:'Banki przestaną widzieć zastrzeżenie.',
+   decyduje:'System Dokumenty Zastrzeżone i Rejestr Dowodów Osobistych',oplata:'bezpłatnie',odwracalne:true,
+   cofnij:()=>{OFF.zastrz=true;OFF.zab=true},
+   then:async()=>{
+    OFF.zastrz=false;OFF.zab=false;
+    await result({title:'Dowód odblokowany',source:'godz. '+now(),rows:[['Dowód osobisty','ważny, możesz go używać']]});
+    zapiszSprawe({id:idSpr('odblok'),tytul:'Odblokowanie dowodu',status:'zakonczona',kategoria:'dokumenty'});
+   }});
  },
  async cards(after){await say((after?'Zostały karty płatnicze. ':'')+'Kart nie zastrzegę za Ciebie, zrobi to bank. Najszybciej w aplikacji banku albo pod numerem <b>+48 828 828 828</b>, jeśli Twój bank jest w systemie Zastrzegam.pl. Zastrzeżonej karty nie da się odblokować, bank wyda nową.')},
  async pesel(next){
   if(OFF.uniew){await say('Twój PESEL jest już zastrzeżony z urzędu, bo dowód został unieważniony.');return}
-  await confirmCard({icon:'shield',title:'Zastrzeżenie numeru PESEL',source:'Rejestr Zastrzeżeń PESEL',rows:[['PESEL','910714•••65'],['Od','teraz'],['Do','do odwołania']],note:'Bank czy firma pożyczkowa muszą sprawdzić zastrzeżenie przed udzieleniem kredytu. Do lekarza, apteki czy urzędu pójdziesz jak dotąd. Czasowe odblokowanie zrobisz tutaj w kilka sekund.',label:'Zastrzeż PESEL',then:async()=>{await result({title:'PESEL zastrzeżony',source:'Rejestr Zastrzeżeń PESEL',rows:[['Status','zastrzeżony od '+now()],['Historia sprawdzeń','zobaczysz tutaj, kto i kiedy sprawdzał']]});if(typeof next==='function')await next()}});
+  const id=idSpr('pesel'),T='Zastrzeżenie numeru PESEL';
+  await confirmCard({icon:'shield',title:T,source:'Rejestr Zastrzeżeń PESEL',rows:[['PESEL',maskPesel(OS.moje.pesel)],['Od','teraz'],['Do','do odwołania']],
+   note:'Do lekarza, apteki czy urzędu pójdziesz jak dotąd.',label:'Zastrzeż PESEL',
+   streszczenie:'Bank ani firma pożyczkowa nie dadzą nikomu kredytu na Twój PESEL.',
+   skutek:'Przed kredytem musisz sam'+rodz('a','')+' na chwilę cofnąć zastrzeżenie. Zrobisz to tutaj w kilka sekund.',
+   decyduje:'Rejestr Zastrzeżeń PESEL',oplata:'bezpłatnie',odwracalne:true,
+   cofnij:()=>{OFF.pesel=false;cofnietaSprawa(id,T)},
+   then:async()=>{
+    OFF.pesel=true;
+    await result({title:'PESEL zastrzeżony',source:'Rejestr Zastrzeżeń PESEL',rows:[['Status','zastrzeżony od '+now()],['Historia sprawdzeń','zobaczysz tutaj, kto i kiedy sprawdzał']]});
+    zapiszSprawe({id,tytul:T,status:'zakonczona',nastepnyKrok:'Przed kredytem cofnij zastrzeżenie na kilka dni',kategoria:'bezpieczenstwo'});
+    if(typeof next==='function')await next();
+   }});
  },
- async renew(powod){
-  const pw=powod==='utrata'?'utrata dowodu':'kończy się ważność';
+ async peselOdblokuj(){
+  await say('Na ile dni mam cofnąć zastrzeżenie PESEL? Potem zastrzeże się znowu samo.');
+  const dalej=async n=>{
+   const id=idSpr('peselodb'),T='Czasowe cofnięcie zastrzeżenia PESEL';
+   await confirmCard({icon:'shield',title:T,source:'Rejestr Zastrzeżeń PESEL',rows:[['PESEL',maskPesel(OS.moje.pesel)],['Od','teraz'],['Do',dPlus(n)+', '+now()]],
+    label:'Cofnij zastrzeżenie na '+(n===1?'1 dzień':n+' dni'),
+    streszczenie:'Bank będzie mógł sprawdzić Twój PESEL i udzielić kredytu do '+dPlus(n)+'.',
+    skutek:'W tym czasie kredyt na Twój PESEL może wziąć każdy, kto ma Twoje dane. Po '+dPlus(n)+' PESEL zastrzeże się sam.',
+    decyduje:'Rejestr Zastrzeżeń PESEL',oplata:'bezpłatnie',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
+    then:async()=>{
+     await result({title:'Zastrzeżenie cofnięte czasowo',source:'Rejestr Zastrzeżeń PESEL, godz. '+now(),rows:[['Do',dPlus(n)],['Potem','PESEL zastrzeże się sam']]});
+     zapiszSprawe({id,tytul:T,status:'w-toku',termin:dIso(n),nastepnyKrok:'PESEL zastrzeże się znowu sam '+dPlus(n),kategoria:'bezpieczenstwo'});
+    }});
+  };
+  chips([{label:'Na 1 dzień',go:()=>dalej(1)},{label:'Na 3 dni',go:()=>dalej(3)},{label:'Na tydzień',go:()=>dalej(7)}]);
+ },
+ /* ---------- nowy dowód ---------- */
+ async renew(arg){
+  const d=(arg&&typeof arg==='object'?arg:null)||daneKafla('renew')||{urzad:OS.urzad,powod:'kończy się ważność'};
+  const pw=arg==='utrata'?'utrata dowodu':(d.powod||'kończy się ważność'),urz=d.urzad||OS.urzad;
   await say('Wniosek wyślę stąd, ale w ciągu 30 dni musisz pójść do urzędu na odciski palców. Dowód odbierzesz tam osobiście.');
-  await confirmCard({icon:'id',title:'Wniosek o dowód osobisty',source:'Rejestr PESEL, Rejestr Dowodów Osobistych',rows:[['Wnioskodawczyni','Marta Kowalska'],['Powód',pw],['Zdjęcie','z aparatu, urząd może poprosić o inne'],['Urząd','Urząd Dzielnicy Mokotów'],['Wizyta w urzędzie','do '+dPlus(30)+', odciski palców i podpis'],['Opłata','bezpłatnie']],label:'Podpisz i wyślij',then:async()=>{
-   await result({title:'Wniosek złożony',source:'Twoje sprawy',rows:[['Numer wniosku','DO/2026/104 552'],['Teraz','idź do urzędu do '+dPlus(30).slice(0,5)+', odciski palców i podpis'],['Gotowy','do 30 dni od wizyty'],['Odbiór','osobiście w tym samym urzędzie']]});
-   await say('Przypomnieć Ci o wizycie w urzędzie?');
-   chips([{label:'Przypomnij o wizycie',go:()=>result({title:'Przypomnienie ustawione',rows:[['Kiedy',dPlus(23)+', 9:00']]})},{label:'Na razie nie'}]);
-  }});
+  const id=idSpr('dowod'),T='Wniosek o dowód osobisty';
+  await confirmCard({icon:'id',title:T,source:'Rejestr PESEL, Rejestr Dowodów Osobistych',
+   rows:[[rodz('Wnioskodawczyni','Wnioskodawca'),imieNazw()],['Powód',pw],['Zdjęcie','z aparatu, urząd może poprosić o inne'],['Urząd',urz],['Wizyta w urzędzie','do '+dPlus(30)+', odciski palców i podpis'],['Opłata','bezpłatnie']],
+   label:'Podpisz i wyślij',
+   streszczenie:'Wyślesz wniosek o nowy dowód do: '+urz+'.',
+   skutek:'Masz 30 dni na wizytę w urzędzie (odciski palców i podpis). Dowód będzie gotowy do 30 dni od wizyty.',
+   decyduje:urz,oplata:'bezpłatnie',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
+   then:async()=>{
+    const nr=nrSpr('DO');
+    await result({title:'Wniosek złożony',source:'Moje sprawy',rows:[['Numer wniosku',nr],['Teraz','idź do urzędu do '+dKr(30)+', odciski palców i podpis'],['Gotowy','do 30 dni od wizyty'],['Odbiór','osobiście w tym samym urzędzie']]});
+    zapiszSprawe({id,tytul:T,status:'w-toku',numer:nr,termin:dIso(30),nastepnyKrok:'Idź do urzędu ('+urz+') na odciski palców i podpis',kategoria:'dokumenty'});
+    await say('Przypomnieć Ci o wizycie w urzędzie?');
+    chips([{label:'Przypomnij '+dKr(23)+', 9:00',go:()=>przypomnienie(dPlus(23)+', 9:00')},{label:'Na razie nie'}]);
+   }});
  },
+ /* ---------- stłuczka ---------- */
  async stluczka(){
+  if(!POJ()){await say('Nie masz pojazdu w Moich pojazdach. mStłuczka działa, gdy auto jest zarejestrowane w Polsce i widać je w aplikacji. Jeśli prowadzisz cudze auto, spiszcie oświadczenie na papierze albo wezwij policję: <b>112</b>.');return}
   await say('Najpierw najważniejsze: czy ktoś jest ranny?');
   chips([{label:'Tak',go:()=>info({icon:'alert',tone:'warn',title:'Zadzwoń pod 112',body:'Przy rannych nie spisujemy oświadczenia. Zadbaj o bezpieczeństwo, włącz światła awaryjne i ustaw trójkąt.'})},
    {label:'Nie, nikt nie jest ranny',go:S.stl2}]);
  },
  async stl2(){
+  const a=POJ(),moj=a.model+', '+a.plate+', OC '+(OS.moje.oc||'').split(',')[0];
+  const miejsce={marta:'ul. Puławska 145, Warszawa',jan:'ul. Kamieńskiego 11, Kraków',ewa:'ul. Zana 38, Lublin',kacper:'ul. Grunwaldzka 141, Gdańsk'}[OS.id]||'parking, '+OS.miasto;
+  S.miejsce=miejsce;
   await say('Dobrze. mStłuczka zadziała, jeśli oboje macie mObywatela, oba auta mają polską rejestrację i zgadzacie się, kto zawinił. Pokażę Twój znak, a drugi kierowca zeskanuje go w swoim mObywatelu i przekaże Ci swoje dane.');
-  await sleep(500);przyjmijFlow({cel:'mstluczka'}).then(async()=>{
+  await sleep(500);
+  const p=typeof przyjmijFlow==='function'?przyjmijFlow({cel:'mstluczka'}):Promise.resolve({ok:true});
+  p.then(async()=>{
    await say('Mam dane obu stron z CEPiK i rejestru PESEL.');
-   await info({icon:'car',title:'Uczestnicy zdarzenia',source:'CEPiK, rejestr PESEL, lokalizacja: ul. Puławska 145, Warszawa',rows:[['Ty','Toyota Corolla, WX 4521K, OC Warta'],['Drugi kierowca','Piotr Nowak, Skoda Octavia, WPI 22R31, OC PZU']]});
+   await info({icon:'car',title:'Uczestnicy zdarzenia',source:'CEPiK, rejestr PESEL, lokalizacja: '+miejsce,rows:[['Ty',moj],['Drugi kierowca','Piotr Nowak, Skoda Octavia, WPI 22R31, OC PZU']]});
    await say('Kto spowodował zdarzenie?');
-   chips([{label:'Drugi kierowca',go:()=>S.stl3('Piotr Nowak, WPI 22R31',true)},{label:'Ja',go:()=>S.stl3('Marta Kowalska, WX 4521K',false)},{label:'Nie jesteśmy zgodni',go:()=>say('Wtedy mStłuczka nie zadziała. Wezwij policję pod numer <b>112</b>. Dane obu pojazdów mam zapisane, przekażę je funkcjonariuszom.')}]);
+   chips([{label:'Drugi kierowca',go:()=>S.stl3('Piotr Nowak, WPI 22R31',true)},{label:'Ja',go:()=>S.stl3(imieNazw()+', '+a.plate,false)},{label:'Nie jesteśmy zgodni',go:()=>say('Wtedy mStłuczka nie zadziała. Wezwij policję pod numer <b>112</b>. Dane obu pojazdów mam zapisane, przekażę je funkcjonariuszom.')}]);
   });
  },
- async stl3(sprawca,poszkodowana){
+ async stl3(sprawca,poszkodowany){
   await say('Co się stało? Wybierz albo opisz własnymi słowami.');
   const fin=async opis=>{await say('Dodaj zdjęcia uszkodzeń, dołączę je do oświadczenia.');
    chips([{label:'Dodaj 3 zdjęcia',say:'📷 3 zdjęcia',go:async()=>{
-    await confirmCard({icon:'doc',title:'Oświadczenie o zdarzeniu drogowym',source:'mStłuczka, CEPiK, rejestr PESEL',rows:[['Data',today()+', '+now()],['Miejsce','ul. Puławska 145, Warszawa'],['Sprawca',sprawca],['Okoliczności',opis],['Zdjęcia','3'],['Potwierdzenie','obie strony w mObywatelu']],note:'Dostaniecie oboje PDF z pieczęcią elektroniczną ministra cyfryzacji.',label:'Potwierdź oświadczenie',then:async()=>{
-     await result({title:'Oświadczenie potwierdzone',source:'Zapisane w mStłuczce',rows:[['Numer','mS/2026/88 410'],['PDF','u obu kierowców']]});
-     if(!poszkodowana){await say('Szkodę zgłosi drugi kierowca do Twojego ubezpieczyciela. Oświadczenie już ma.');return}
-     await say('Zgłosić szkodę do ubezpieczyciela sprawcy? Przekażę oświadczenie i zdjęcia.');
-     chips([{label:'Zgłoś szkodę',go:()=>result({title:'Szkoda zgłoszona',source:'Przekazane do ubezpieczyciela',rows:[['Numer szkody','2026/11/553 017'],['Dalej','ubezpieczyciel potwierdzi i zacznie likwidację w 7 dni'],['Wypłata','zwykle do 30 dni']]})},{label:'Nie teraz'}]);
-    }});
+    await confirmCard({icon:'doc',title:'Oświadczenie o zdarzeniu drogowym',source:'mStłuczka, CEPiK, rejestr PESEL',
+     rows:[['Data',today()+', '+now()],['Miejsce',S.miejsce||OS.miasto],['Sprawca',sprawca],['Okoliczności',opis],['Zdjęcia','3'],['Potwierdzenie','obie strony w mObywatelu']],
+     note:'Dostaniecie oboje PDF z pieczęcią elektroniczną ministra cyfryzacji.',label:'Potwierdź oświadczenie',
+     streszczenie:'Potwierdzasz wspólne oświadczenie o stłuczce, takie samo jak papierowe.',
+     skutek:'Na tej podstawie ubezpieczyciel sprawcy wypłaci odszkodowanie. Drugi kierowca też musi potwierdzić.',
+     decyduje:'ubezpieczyciel sprawcy',oplata:'bezpłatnie',odwracalne:false,
+     then:async()=>{
+      const nr=nrSpr('mS');
+      await result({title:'Oświadczenie potwierdzone',source:'Zapisane w mStłuczce',rows:[['Numer',nr],['PDF','u obu kierowców']]});
+      zapiszSprawe({id:idSpr('stl'),tytul:'Oświadczenie o stłuczce',status:'zakonczona',numer:nr,kategoria:'pojazdy'});
+      if(!poszkodowany){await say('Szkodę zgłosi drugi kierowca do Twojego ubezpieczyciela. Oświadczenie już ma.');return}
+      await say('Zgłosić szkodę do ubezpieczyciela sprawcy? Przekażę oświadczenie i zdjęcia.');
+      chips([{label:'Zgłoś szkodę',go:async()=>{const ns=nrSpr('SZ');await result({title:'Szkoda zgłoszona',source:'Przekazane do ubezpieczyciela',rows:[['Numer szkody',ns],['Dalej','ubezpieczyciel potwierdzi i zacznie likwidację w 7 dni'],['Wypłata','zwykle do 30 dni']]});
+       zapiszSprawe({id:idSpr('szkoda'),tytul:'Szkoda z OC sprawcy',status:'w-toku',numer:ns,termin:dIso(30),nastepnyKrok:'Ubezpieczyciel odezwie się w ciągu 7 dni',kategoria:'pojazdy'})}},{label:'Nie teraz'}]);
+     }});
    }}]);
   };
   chips(['Cofał z miejsca parkingowego','Nie zachował odstępu','Wymusił pierwszeństwo'].map(o=>({label:o,go:()=>fin(o)})));
   pending=t=>fin(t);
  },
+ /* ---------- używane auto ---------- */
  async auto(){
   await say('Sprawdzę historię auta, OC i badania. Potrzebuję numeru rejestracyjnego, VIN i daty pierwszej rejestracji. Najprościej zrób zdjęcie dowodu rejestracyjnego.');
   chips([{label:'Zrób zdjęcie dowodu rejestracyjnego',say:'📷 zdjęcie dowodu rejestracyjnego',go:S.auto2},{label:'WE 4K221',go:S.autoNr}]);
@@ -108,51 +206,123 @@ const S={
  },
  async auto2(){
   await say('Odczytałem: <b>WE 4K221</b>, VIN WVWZZZAUZKW118204, pierwsza rejestracja 14.03.2019. Sprawdzam historię pojazdu i bazę UFG.');
-  await info({icon:'car',title:'Volkswagen Golf 1.5 TSI, 2019',source:'Historia pojazdu (CEPiK), UFG',rows:[['Właściciele','3, ostatnia zmiana 08.2026'],['OC','ważne do 02.2027'],['Badanie techniczne','ważne do 05.2027'],['Szkoda istotna','1 (2022), zgłosił ubezpieczyciel'],['Kradzież, wyrejestrowanie','brak']],flag:'Przebieg się nie zgadza: w 2024 r. 112 300 km, w 2025 r. 87 400 km. Możliwe cofnięcie licznika.'});
+  await info({icon:'car',title:'Volkswagen Golf 1.5 TSI, 2019',source:'Historia pojazdu (CEPiK), UFG, stan na '+today(),rows:[['Właściciele','3, ostatnia zmiana '+dPlus(-95).slice(3)],['OC','ważne do '+dPlus(100).slice(3)],['Badanie techniczne','ważne do '+dPlus(190).slice(3)],['Szkoda istotna','1 (2022), zgłosił ubezpieczyciel'],['Kradzież, wyrejestrowanie','brak']],
+   flag:'Przebieg się nie zgadza: w '+(ROK_BIEZ-2)+' r. 112 300 km, w '+(ROK_BIEZ-1)+' r. 87 400 km. Możliwe cofnięcie licznika.'});
   await say('Zapytaj sprzedającego o różnicę w przebiegu. Coś jeszcze?');
   chips([{label:'Ile zapłacę PCC?',go:()=>say('Podatek PCC to 2% wartości rynkowej auta. Przy wartości 62 000 zł wyjdzie <b>1 240 zł</b>, płatne w 14 dni od umowy. Nie płacisz go, gdy kupujesz od firmy na fakturę. PCC-3 złożę tutaj, w e-Urzędzie Skarbowym.')},
-   {label:'Przygotuj umowę kupna-sprzedaży',go:async()=>{await say('Przygotuję umowę. Podpiszecie ją oboje w mObywatelu, podpisem zaufanym albo osobistym. Potem złożysz tutaj PCC-3, a auto zarejestrujesz w wydziale komunikacji w ciągu 30 dni. Tablice i dowód rejestracyjny odbierzesz w urzędzie.');
-    await confirmCard({icon:'doc',title:'Umowa kupna-sprzedaży pojazdu',source:'CEPiK, rejestr PESEL',rows:[['Pojazd','VW Golf, WE 4K221'],['Sprzedający','Marek Zieliński'],['Kupująca','Marta Kowalska'],['Cena','62 000 zł'],['Podpis','podpis zaufany lub osobisty, Twój i sprzedającego']],label:'Wyślij do podpisu',then:()=>result({title:'Umowa wysłana do sprzedającego',source:'Czeka na podpis sprzedającego',rows:[['Dalej','PCC-3 w 14 dni, tutaj'],['Rejestracja','w wydziale komunikacji w 30 dni']]})})}}]);
+   {label:'Przygotuj umowę kupna-sprzedaży',go:async()=>{await say('Przygotuję umowę. Podpiszecie ją oboje w mObywatelu, podpisem zaufanym albo osobistym. Potem złożysz tutaj PCC-3, a auto zarejestrujesz w wydziale komunikacji w ciągu 30 dni.');
+    const id=idSpr('umowa'),T='Zakup auta: VW Golf, WE 4K221';
+    await confirmCard({icon:'doc',title:'Umowa kupna-sprzedaży pojazdu',source:'CEPiK, rejestr PESEL',rows:[['Pojazd','VW Golf, WE 4K221'],['Sprzedający','Marek Zieliński'],[rodz('Kupująca','Kupujący'),imieNazw()],['Cena','62 000 zł'],['Podpis','podpis zaufany lub osobisty, Twój i sprzedającego']],
+     label:'Wyślij do podpisu',
+     streszczenie:'Wyślesz sprzedającemu umowę do podpisu. Umowa zacznie obowiązywać, gdy oboje podpiszecie.',
+     skutek:'Po podpisie masz 14 dni na PCC-3 (1 240 zł) i 30 dni na rejestrację auta.',
+     decyduje:'Ty i sprzedający (umowa cywilna)',oplata:'bezpłatnie, potem PCC 2%',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
+     then:async()=>{
+      await result({title:'Umowa wysłana do sprzedającego',source:'Czeka na podpis sprzedającego',rows:[['Dalej','PCC-3 w 14 dni, tutaj'],['Rejestracja','w wydziale komunikacji w 30 dni']]});
+      zapiszSprawe({id,tytul:T,status:'w-toku',termin:dIso(14),nastepnyKrok:'Czeka na podpis sprzedającego. Potem PCC-3 w 14 dni i rejestracja w 30 dni',kategoria:'pojazdy'});
+      if(typeof S.rejestracjaAuta==='function')chips([{label:'Zarejestruj auto',go:()=>S.rejestracjaAuta()},{label:'Później'}]);
+     }});
+   }}]);
  },
+ /* ---------- narodziny dziecka ---------- */
  async dziecko(){
   await say('Gratulacje! Na zgłoszenie urodzenia masz 21 dni od wystawienia karty urodzenia. Zrobimy to teraz. Jak dziecko będzie miało na imię?');
-  chips([{label:'Helena',go:()=>S.dz2('Helena')},{label:'Ignacy',go:()=>S.dz2('Ignacy')},{label:'Wpiszę sama',go:async()=>{await say('Napisz imię poniżej. Najwyżej dwa imiona, w pełnej formie, nie zdrobnienie.');pending=t=>S.dz2(t.trim());input.focus()}}]);
+  chips([{label:'Helena',go:()=>S.dz2('Helena')},{label:'Ignacy',go:()=>S.dz2('Ignacy')},{label:rodz('Wpiszę sama','Wpiszę sam'),go:async()=>{await say('Napisz imię poniżej. Najwyżej dwa imiona, w pełnej formie, nie zdrobnienie.');pending=t=>S.dz2(t.trim());input.focus()}}]);
   pending=t=>S.dz2(t.trim());
  },
  async dz2(name){
   const nm=name.charAt(0).toUpperCase()+name.slice(1),fem=/a$/i.test(nm);
+  const nz=OS.nazwisko.replace(/(sk|ck|dzk)(a|i)$/,(m,a)=>a+(fem?'a':'i'));
   await say('Sprawdź dane. Szpital przekazuje kartę urodzenia prosto do USC.');
-  await confirmCard({icon:'baby',title:'Zgłoszenie urodzenia dziecka',source:'Rejestr PESEL, USC',rows:[['Dziecko',nm+' '+(fem?'Kowalska':'Kowalski')],['Data urodzenia','16.10.2026'],['Miejsce','Szpital Bielański, Warszawa'],['Drugi rodzic','Tomasz Kowalski'],['Zameldowanie','ul. Kwiatowa 12, Warszawa'],['Odpis aktu','elektronicznie, do skrzynki'],['Termin','21 dni od wystawienia karty urodzenia'],['Opłata','bezpłatnie']],label:'Podpisz i wyślij',then:async()=>{
-   await result({title:'Zgłoszenie wysłane do USC',source:'Twoje sprawy',rows:[['Status','zgłoszenie wysłane do USC'],['PESEL i akt','zwykle następnego dnia roboczego'],['Odpis skrócony aktu','bezpłatnie, do Twojej skrzynki'],['Ubezpieczenie zdrowotne','zgłosi pracodawca (ZUS ZCNA), przekaż mu PESEL dziecka w ciągu 7 dni']]});
-   await say('Mogę też złożyć wniosek o 800+ i o Kartę Dużej Rodziny dla '+(fem?'córki':'syna')+'.');
-   chips([{label:'Złóż wniosek o 800+',go:()=>confirmCard({icon:'coin',title:'Wniosek o świadczenie 800+',source:'ZUS, rejestr PESEL',rows:[['Dziecko',nm],['Kwota','800 zł miesięcznie'],['Od kiedy','od dnia urodzenia, jeśli wyślesz w ciągu 3 miesięcy'],['Okres','do 31.05.2027, potem nowy wniosek od 1 lutego'],['Konto do wypłaty','PL •• 4412']],label:'Wyślij do ZUS',then:()=>result({title:'Wniosek wysłany do ZUS',rows:[['Odpowiedź','na Twoje konto w eZUS, zwykle w ciągu miesiąca'],['Wypłata','z wyrównaniem od dnia urodzenia']]})})},
-    {label:'Karta Dużej Rodziny',go:()=>confirmCard({icon:'doc',title:'Wniosek o Kartę Dużej Rodziny',source:'Emp@tia, Urząd m.st. Warszawy',rows:[['Dla',nm],['Rodzaj','karta w mObywatelu'],['Karty dzieci w Twoim mObywatelu','tak'],['Opłata','bezpłatnie']],label:'Podpisz i wyślij',then:()=>result({title:'Wniosek wysłany do gminy',source:'Emp@tia',rows:[['Karta dziecka','w portfelu po przyznaniu przez gminę'],['Karta plastikowa','odbiór w urzędzie, dostaniesz SMS']]})})}]);
-  }});
+  const szpital=OS.id==='marta'?'Szpital Bielański, Warszawa':'szpital, '+OS.miasto;
+  await confirmCard({icon:'baby',title:'Zgłoszenie urodzenia dziecka',source:'Rejestr PESEL, USC',rows:[['Dziecko',nm+' '+nz],['Data urodzenia',dPlus(-5)],['Miejsce',szpital],['Drugi rodzic',OS.partner||'uzupełnisz w USC'],['Zameldowanie',OS.moje.adres],['Odpis aktu','elektronicznie, do skrzynki'],['Termin','do '+dPlus(16)],['Opłata','bezpłatnie']],
+   label:'Podpisz i wyślij',
+   streszczenie:'Zgłosisz urodzenie dziecka do urzędu stanu cywilnego.',
+   skutek:'USC sporządzi akt urodzenia i nada PESEL, zwykle następnego dnia roboczego.',
+   decyduje:'Urząd Stanu Cywilnego, '+OS.miasto,oplata:'bezpłatnie',odwracalne:false,
+   then:async()=>{
+    const nr=nrSpr('USC');
+    await result({title:'Zgłoszenie wysłane do USC',source:'Moje sprawy',rows:[['Status','zgłoszenie wysłane do USC'],['PESEL i akt','zwykle następnego dnia roboczego'],['Odpis skrócony aktu','bezpłatnie, do Twojej skrzynki'],['Ubezpieczenie zdrowotne','zgłosi pracodawca (ZUS ZCNA), przekaż mu PESEL dziecka w ciągu 7 dni']]});
+    zapiszSprawe({id:idSpr('usc'),tytul:'Zgłoszenie urodzenia: '+nm,status:'w-toku',numer:nr,termin:dIso(1),nastepnyKrok:'Czekasz na PESEL i akt urodzenia',kategoria:'rodzina'});
+    await say('Mogę też złożyć wniosek o 800+'+(DOC('kdr')?' i o Kartę Dużej Rodziny dla '+(fem?'córki':'syna'):'')+'.');
+    const do800='31.05.'+(new Date().getMonth()>=5?ROK_BIEZ+1:ROK_BIEZ);
+    chips([{label:'Złóż wniosek o 800+',go:()=>{const id=idSpr('800'),T='Wniosek o 800+: '+nm;confirmCard({icon:'coin',title:'Wniosek o świadczenie 800+',source:'ZUS, rejestr PESEL',rows:[['Dziecko',nm],['Kwota','800 zł miesięcznie'],['Od kiedy','od dnia urodzenia, jeśli wyślesz w ciągu 3 miesięcy'],['Okres','do '+do800+', potem nowy wniosek od 1 lutego'],['Konto do wypłaty','PL •• 4412']],label:'Wyślij do ZUS',
+      streszczenie:'Wyślesz do ZUS wniosek o 800 zł miesięcznie na '+nm+'.',skutek:'Decyzję wyda ZUS, zwykle w ciągu miesiąca. Pieniądze przyjdą z wyrównaniem od dnia urodzenia.',
+      decyduje:'ZUS',oplata:'bezpłatnie',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
+      then:()=>{result({title:'Wniosek wysłany do ZUS',rows:[['Odpowiedź','na Twoje konto w eZUS, zwykle w ciągu miesiąca'],['Wypłata','z wyrównaniem od dnia urodzenia']]});
+       zapiszSprawe({id,tytul:T,status:'w-toku',numer:nrSpr('800'),termin:dIso(30),nastepnyKrok:'Czekasz na decyzję ZUS',kategoria:'rodzina'})}})}}]
+     .concat(DOC('kdr')?[{label:'Karta Dużej Rodziny',go:()=>{const id=idSpr('kdr'),T='Karta Dużej Rodziny: '+nm;confirmCard({icon:'doc',title:'Wniosek o Kartę Dużej Rodziny',source:'Emp@tia, '+OS.urzad,rows:[['Dla',nm],['Rodzaj','karta w mObywatelu'],['Karty dzieci w Twoim mObywatelu','tak'],['Opłata','bezpłatnie']],label:'Podpisz i wyślij',
+      streszczenie:'Wyślesz do gminy wniosek o Kartę Dużej Rodziny dla '+nm+'.',skutek:'Gmina przyzna kartę, a ta pojawi się w Twoim portfelu.',
+      decyduje:'gmina ('+OS.urzad+')',oplata:'bezpłatnie',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
+      then:()=>{result({title:'Wniosek wysłany do gminy',source:'Emp@tia',rows:[['Karta dziecka','w portfelu po przyznaniu przez gminę'],['Karta plastikowa','odbiór w urzędzie, dostaniesz SMS']]});
+       zapiszSprawe({id,tytul:T,status:'w-toku',termin:dIso(30),nastepnyKrok:'Czekasz na decyzję gminy',kategoria:'rodzina'})}})}}]:[]));
+   }});
  },
+ /* ---------- lista spraw: zawsze z kafelków bieżącej osoby ---------- */
  async todo(){
   await say('Oto, co czeka na Ciebie:');
+  const go={mail:'Otwórz',car:'Sprawdź',coin:'Zapłać',id:'Złóż wniosek'};
   const c=await card(`<div class="ui list">${hd('bell','Do załatwienia')}
-   <button class="it" data-k="letter"><span class="pip"></span><span class="x"><b>Pismo z Urzędu Skarbowego</b><small>Odpowiedź do 26.10</small></span><span class="go">Otwórz</span></button>
-   <button class="it" data-k="oc"><span class="pip"></span><span class="x"><b>Koniec okresu OC Toyoty 29.10</b><small>Za 11 dni</small></span><span class="go">Sprawdź</span></button>
-   <button class="it" data-k="pay"><span class="pip"></span><span class="x"><b>Podatek od nieruchomości</b><small>210 zł do 16.11</small></span><span class="go">Zapłać</span></button>${srcH('Skrzynka, ePłatności, CEPiK')}</div>`);
-  c.querySelectorAll('.it').forEach(b=>b.onclick=()=>act(()=>{addUser(b.querySelector('b').textContent);S[b.dataset.k]()}));
+   ${TILES.map((x,i)=>`<button class="it" data-i="${i}"><span class="pip"></span><span class="x"><b>${x.h}</b><small>${x.d}</small></span><span class="go">${go[x.i]||'Pokaż'}</span></button>`).join('')}${srcH('Skrzynka, ePłatności, CEPiK, stan na '+today())}</div>`);
+  c.querySelectorAll('.it').forEach(b=>b.onclick=()=>act(()=>{const x=TILES[+b.dataset.i];addUser(x.h);S[x.k]()}));
  },
- async letter(){
-  await info({icon:'mail',title:'Wezwanie do złożenia wyjaśnień',source:'e-Doręczenia, Urząd Skarbowy Warszawa-Mokotów, odebrane 17.10',body:'Urząd prosi o udokumentowanie ulgi termomodernizacyjnej z zeznania PIT-37 za 2025 r. za dom jednorodzinny przy ul. Kwiatowej 12. Wymagane są faktury za materiały i usługi. Termin: <b>7 dni</b> od odebrania. 24.10 to sobota, więc masz czas do poniedziałku 26.10.'});
-  await say('W Twoich plikach są 3 faktury za docieplenie z 2025 r. Przygotować odpowiedź z załącznikami?');
+ /* ---------- pisma z urzędu ---------- */
+ async letter(dane){
+  const d=dane||daneKafla('letter');
+  if(!d){await say('W skrzynce nie masz nowych pism z urzędów.');return}
+  window.ZRODLO_ODP=d.nadawca+', skrzynka e-Doręczeń';
+  await info({icon:'mail',title:d.tytul,source:d.nadawca+(d.odebrane?', odebrane '+d.odebrane:''),body:d.tresc+(d.dni&&!d.informacyjne?' Termin: <b>7 dni od odebrania, czyli do '+dPlus(d.dni)+'</b>.':'')});
+  if(d.informacyjne){
+   await say(d.odwolanie||'To informacja. Nic nie musisz robić.');
+   const n=dniDo((/do (\d{2}\.\d{2}\.\d{4})/.exec(d.odwolanie||'')||[])[1]);
+   chips((n&&n>3?[{label:'Przypomnij '+dKr(n-3),go:()=>przypomnienie(dPlus(n-3)+', 9:00')}]:[]).concat([{label:'Dziękuję'}]));
+   return;
+  }
+  await say('W Twoich plikach są: '+d.pliki+'. Przygotować odpowiedź z załącznikami?');
   chips([{label:'Przygotuj odpowiedź',go:async()=>{
-   await info({icon:'doc',title:'Szkic odpowiedzi',body:'W odpowiedzi na wezwanie z dnia 16.10.2026 przekazuję faktury dokumentujące wydatki na termomodernizację domu jednorodzinnego przy ul. Kwiatowej 12, objęte ulgą w zeznaniu PIT-37 za 2025 r.<br><br>Załączniki: FV 2025/03/118, FV 2025/04/022, FV 2025/05/301.'});
-   await confirmCard({icon:'mail',title:'Wysyłka przez e-Doręczenia',source:'Do: US Warszawa-Mokotów',rows:[['Załączniki','3 faktury (PDF)'],['Podpis','podpis zaufany']],label:'Podpisz i wyślij',then:()=>result({title:'Pismo doręczone',source:'e-Doręczenia, dowód otrzymania',rows:[['Dowód otrzymania','godz. '+now()],['Sprawa','w Twoich sprawach']]})});
+   await info({icon:'doc',title:'Szkic odpowiedzi',body:d.szkic});
+   const id=idSpr('pismo');
+   await confirmCard({icon:'mail',title:'Wysyłka przez e-Doręczenia',source:'Do: '+d.nadawca,rows:[['Załączniki',d.zalaczniki],['Podpis','podpis zaufany']],label:'Podpisz i wyślij',
+    streszczenie:'Wyślesz odpowiedź z załącznikami do: '+d.nadawca+'.',
+    skutek:'Urząd dostanie pismo od razu, a Ty dowód doręczenia. Termin będzie dotrzymany.',
+    decyduje:d.nadawca,oplata:'bezpłatnie',odwracalne:false,
+    then:()=>{result({title:'Pismo doręczone',source:'e-Doręczenia, dowód otrzymania',rows:[['Dowód otrzymania','godz. '+now()],['Sprawa','w Moich sprawach']]});
+     zapiszSprawe({id,tytul:'Odpowiedź: '+d.tytul,status:'w-toku',numer:nrSpr('ED'),nastepnyKrok:'Czekasz na odpowiedź urzędu',kategoria:'podatki'})}});
   }},{label:'Później'}]);
  },
- async oc(){
-  await info({icon:'car',title:'OC: Toyota Corolla, WX 4521K',source:'UFG, CEPiK',rows:[['Ubezpieczyciel','Warta'],['Koniec okresu','29.10.2026']],note:'Umowa OC zwykle przedłuża się sama na kolejny rok, jeśli jej nie wypowiesz. Sprawdź to u ubezpieczyciela.'});
+ /* ---------- pojazdy ---------- */
+ async oc(dane){
+  const d=dane||daneKafla('oc');
+  if(!d){const a=POJ();if(!a){await say('Nie masz pojazdu w Moich pojazdach.');return}await info({icon:'car',title:'OC: '+a.model+', '+a.plate,source:'UFG, CEPiK, stan na '+today(),rows:[['OC',(a.rows.find(r=>r[0]==='OC')||['',''])[1]]]});return}
+  await info({icon:'car',title:'OC: '+d.pojazd+', '+d.nr,source:'UFG, CEPiK, stan na '+today(),pojazd:{model:d.pojazd,kolor:d.kolor,nr:d.nr},rows:[['Ubezpieczyciel',d.ubezp],['Koniec okresu',dPlus(d.dni)+' ('+zaDni(d.dni)+')']],
+   note:d.uwaga||'Umowa OC zwykle przedłuża się sama na kolejny rok, jeśli jej nie wypowiesz. Sprawdź to u ubezpieczyciela.'});
   await say('Przypomnieć Ci kilka dni przed terminem?');
-  chips([{label:'Przypomnij 25.10',go:()=>result({title:'Przypomnienie ustawione',rows:[['Kiedy','25.10.2026, 9:00']]})},{label:'Nie trzeba'}]);
+  chips([{label:'Przypomnij '+dKr(Math.max(1,d.dni-4)),go:()=>przypomnienie(dPlus(Math.max(1,d.dni-4))+', 9:00',{id:idSpr('oc'),tytul:'OC: '+d.pojazd+', '+d.nr,termin:dIso(d.dni),nastepnyKrok:'Sprawdź, czy umowa się przedłużyła',kategoria:'pojazdy'})},{label:'Nie trzeba'}]);
  },
- async pay(){
-  await confirmCard({icon:'coin',title:'Podatek od nieruchomości',source:'ePłatności, Urząd m.st. Warszawy',rows:[['Rata','IV, 2026'],['Kwota','210,00 zł'],['Termin','16.11.2026'],['Płatność','Apple Pay']],label:'Zapłać 210 zł',then:()=>result({title:'Zapłacono',source:'ePłatności',rows:[['Kwota','210,00 zł'],['Potwierdzenie','EP/2026/7 214 088'],['Prowizja','brak']]})});
+ async badanie(dane){
+  let d=dane||daneKafla('badanie');
+  if(!d){const a=POJ();if(!a){await say('Nie masz pojazdu w Moich pojazdach.');return}
+   const r=(a.rows.find(x=>x[0]==='Badanie techniczne')||['',''])[1];d={pojazd:a.model,nr:a.plate,kolor:a.kolor,dni:dniDo(r)||0}}
+  /* opłata za okresowe badanie samochodu osobowego: 98 zł, z instalacją gazową 161 zł (rozporządzenie w sprawie opłat za badania techniczne pojazdów) */
+  await info({icon:'car',title:'Badanie techniczne: '+d.pojazd+', '+d.nr,source:'CEPiK, stan na '+today(),pojazd:{model:d.pojazd,kolor:d.kolor,nr:d.nr},
+   rows:[['Ważne do',dPlus(d.dni)+' ('+zaDni(d.dni)+')'],['Gdzie','dowolna stacja kontroli pojazdów (SKP) w Polsce, bez zapisów'],['Opłata',d.lpg?'161 zł (auto z instalacją gazową)':'98 zł (samochód osobowy)'],['Czas','zwykle około 30 minut']],
+   note:'Wynik stacja wpisze do CEPiK, zobaczysz go tutaj. Bez ważnego badania policja może zatrzymać dowód rejestracyjny.'});
+  await say('Przypomnieć Ci tydzień przed terminem?');
+  chips([{label:'Przypomnij '+dKr(Math.max(1,d.dni-7))+', 9:00',go:()=>przypomnienie(dPlus(Math.max(1,d.dni-7))+', 9:00',{id:idSpr('badanie'),tytul:'Badanie techniczne: '+d.pojazd,termin:dIso(d.dni),nastepnyKrok:'Jedź do dowolnej stacji kontroli pojazdów, opłata '+(d.lpg?'161':'98')+' zł',kategoria:'pojazdy'})},{label:'Nie trzeba'}]);
  },
+ /* ---------- płatności ---------- */
+ async pay(dane,n){
+  const d=dane||daneKafla('pay',n);
+  if(!d){await say('Nie widzę teraz żadnych płatności do zrobienia.');return}
+  const id=idSpr('platnosc');
+  await confirmCard({icon:'coin',title:d.tytul,source:'ePłatności, '+d.organ,rows:[['Za',d.rata],['Kwota',d.kwota],['Termin',dPlus(d.dni)],['Płatność',d.metoda]],note:d.uwaga||'',label:'Zapłać '+d.kwotaKr,
+   streszczenie:'Zapłacisz '+d.kwotaKr+' dla: '+d.organ+'.',
+   skutek:'Pieniądze zejdą z konta od razu. Potwierdzenie zapłaty zostanie w Moich sprawach.',
+   decyduje:d.decyduje||d.organ,oplata:'bez prowizji',odwracalne:false,
+   then:()=>{const nr=nrSpr('EP');result({title:'Zapłacono',source:'ePłatności',rows:[['Kwota',d.kwota],['Potwierdzenie',nr],['Prowizja','brak']]});
+    zapiszSprawe({id,tytul:d.tytul+': zapłacono',status:'zakonczona',numer:nr,kategoria:'platnosci'})}});
+ },
+ /* ---------- podejrzany SMS ---------- */
  async sms(){
   await say('Wklej treść albo zrzut ekranu wiadomości.');
   chips([{label:'Wklej z SMS-a',say:'„Poczta: paczka zatrzymana z powodu braku opłaty 1,20 zł. Opłać: poczta-dostawa24.top/pl”',go:S.sms2}]);
@@ -160,49 +330,171 @@ const S={
  },
  async sms2(){
   await info({icon:'alert',tone:'warn',title:'To oszustwo (phishing)',source:'Lista Ostrzeżeń CERT Polska',rows:[['Domena','poczta-dostawa24.top'],['Zarejestrowana','3 dni temu'],['Na Liście Ostrzeżeń','tak, od wczoraj'],['Wzorzec','fałszywa dopłata do przesyłki']]});
-  await say('Nie otwieraj linku. Czy podałaś na tej stronie dane karty albo logowania do banku?');
-  chips([{label:'Nie, tylko przeczytałam',go:S.cert},{label:'Tak, podałam dane karty',go:async()=>{await S.cards();await S.cert()}}]);
+  await say('Nie otwieraj linku. Czy '+rodz('podałaś','podałeś')+' na tej stronie dane karty albo logowania do banku?');
+  chips([{label:rodz('Nie, tylko przeczytałam','Nie, tylko przeczytałem'),go:S.cert},{label:rodz('Tak, podałam dane karty','Tak, podałem dane karty'),go:async()=>{await S.cards();await S.cert()}}]);
  },
  async cert(){
-  await confirmCard({icon:'shield',title:'Zgłoszenie do CERT Polska',source:'Bezpiecznie w sieci',rows:[['Kategoria','Złośliwa strona internetowa'],['Adres','poczta-dostawa24.top'],['Skąd','link z SMS-a']],label:'Wyślij zgłoszenie',then:async()=>{await result({title:'Zgłoszenie wysłane',source:'Bezpiecznie w sieci',rows:[['Status','przekazane do CERT Polska'],['SMS','prześlij go jeszcze na bezpłatny numer 8080']]});await say('Zgłosiłem stronę do CERT Polska. Prześlij jeszcze tego SMS-a na bezpłatny numer <b>8080</b>, wtedy operatorzy szybciej zablokują nadawcę.')}});
+  await confirmCard({icon:'shield',title:'Zgłoszenie do CERT Polska',source:'Bezpiecznie w sieci',rows:[['Kategoria','Złośliwa strona internetowa'],['Adres','poczta-dostawa24.top'],['Skąd','link z SMS-a']],label:'Wyślij zgłoszenie',
+   streszczenie:'Zgłosisz fałszywą stronę do CERT Polska.',skutek:'CERT sprawdzi stronę i może dodać ją do Listy Ostrzeżeń, wtedy operatorzy ją zablokują.',
+   decyduje:'CERT Polska',oplata:'bezpłatnie',odwracalne:false,
+   then:async()=>{await result({title:'Zgłoszenie wysłane',source:'Bezpiecznie w sieci',rows:[['Status','przekazane do CERT Polska'],['SMS','prześlij go jeszcze na bezpłatny numer 8080']]});
+    zapiszSprawe({id:idSpr('cert'),tytul:'Zgłoszenie oszustwa do CERT',status:'zakonczona',kategoria:'bezpieczenstwo'});
+    await say('Zgłosiłem stronę do CERT Polska. Prześlij jeszcze tego SMS-a na bezpłatny numer <b>8080</b>, wtedy operatorzy szybciej zablokują nadawcę.')}});
  },
+ /* ---------- kierowca ---------- */
  async punkty(){
-  await info({icon:'clock',title:'Punkty karne: 5',source:'CEPiK',rows:[['Wykroczenie','prędkość +21–25 km/h, 12.05.2026'],['Wygasają','12.05.2027'],['Limit','24 pkt']],note:'Punkty wygasają po roku od opłacenia mandatu.'});
+  const pj=DOC('pj'),p=pj&&pj.punkty;
+  if(!p){await say('Nie masz prawa jazdy w mObywatelu, więc nie widzę punktów karnych.');return}
+  if(!p.ile){await info({icon:'clock',tone:'ok',title:'Nie masz punktów karnych',source:'CEPiK, stan na '+today(),rows:[['Limit',p.limit+' pkt']]});return}
+  await info({icon:'clock',title:'Punkty karne: '+p.ile+' z '+p.limit,source:'CEPiK, stan na '+today(),rows:[['Ostatnie wykroczenie',p.wykroczenie],['Wygasają',p.wygasaja],['Limit',p.limit+' pkt'+(p.limitDo?' do '+p.limitDo:'')]],
+   note:(p.proba?p.proba+' ':'')+'Punkty wygasają po roku od opłacenia mandatu.'});
  },
  async docShow(id){
   const d=DOCS.find(x=>x.id===id)||DOCS[0];
   const c=await card(`<div class="ui"><div style="padding:12px 12px 0"><div class="bigcard" style="background-image:url(${d.img});box-shadow:none">${faceHTML(d)}</div></div><div class="rows" style="padding-top:6px">${rowsH(d.rows)}</div><div class="actions"><button class="btn primary">Potwierdź swoje dane</button></div></div>`);
-  c.querySelector('.btn').onclick=()=>qrFlow({doc:id});
+  c.querySelector('.btn').onclick=()=>typeof qrFlow==='function'&&qrFlow({doc:id});
  },
- async dowodWaz(){await say('Twój dowód jest ważny do <b>20.05.2031</b>. To e-dowód z warstwą elektroniczną. Na nowy wniosek masz jeszcze czas, przypomnę Ci o nim wcześniej.');chips([{label:'Przypomnij w marcu 2031',go:()=>result({title:'Przypomnienie ustawione',rows:[['Kiedy','20.03.2031, 9:00']]})},{label:'Nie trzeba'}])},
- async kdr(){await say('Z Kartą Dużej Rodziny masz ulgę 37% na pociągi (49% na bilet miesięczny), bezpłatny wstęp do parków narodowych i zniżki u partnerów. Pokazać partnerów w Twojej okolicy?');chips([{label:'Pokaż w okolicy',go:()=>info({icon:'doc',title:'Partnerzy KDR w pobliżu',source:'Wyszukiwarka partnerów KDR (empatia.gov.pl)',rows:[['Muzeum w okolicy','zniżka na bilet rodzinny'],['Basen miejski','zniżka na wejście'],['Orlen','8 gr/l, paliwa premium 10 gr/l']]})}])},
- async fallback(){await say('Tego w tej wersji jeszcze nie załatwię. Najbliżej pasuje:');chips([{label:'Co mam do załatwienia?',go:S.todo},{label:'Zgubiłam portfel',go:S.portfel},{label:'Kupuję używane auto',go:S.auto}])}
+ async dowodWaz(){
+  const d=DOC('dowod'),n=d.waznyDni!=null?d.waznyDni:dniDo(d.wazny);
+  if(n!=null&&n<=90){
+   await say('Twój dowód traci ważność <b>'+d.wazny+'</b>, czyli '+zaDni(n)+'. Wniosek o nowy złożysz tutaj, a potem pójdziesz do urzędu na odciski palców. Nowy dowód jest bezpłatny.');
+   chips([{label:'Złóż wniosek o nowy dowód',go:()=>S.renew()},{label:'Przypomnij za tydzień',go:()=>przypomnienie(dPlus(7)+', 9:00')}]);
+   return;
+  }
+  const przyp=(()=>{const i=isoZ(d.wazny);if(!i)return null;const t=new Date(i+'T09:00:00');t.setMonth(t.getMonth()-2);return t.toLocaleDateString('pl-PL',{day:'2-digit',month:'2-digit',year:'numeric'})})();
+  await say('Twój dowód jest ważny do <b>'+d.wazny+'</b>. Na nowy wniosek masz jeszcze czas, przypomnę Ci o nim wcześniej.');
+  chips((przyp?[{label:'Przypomnij '+przyp,go:()=>przypomnienie(przyp+', 9:00')}]:[]).concat([{label:'Nie trzeba'}]));
+ },
+ async kdr(){
+  if(!DOC('kdr')){await say('Nie masz Karty Dużej Rodziny. Dostaje ją rodzina z co najmniej trojgiem dzieci. Wniosek składa się w gminie albo przez Emp@tię.');return}
+  await say('Z Kartą Dużej Rodziny masz ulgę 37% na pociągi (49% na bilet miesięczny), bezpłatny wstęp do parków narodowych i zniżki u partnerów. Pokazać partnerów w Twojej okolicy?');
+  chips([{label:'Pokaż w okolicy',go:()=>info({icon:'doc',title:'Partnerzy KDR w pobliżu: '+OS.miasto,source:'Wyszukiwarka partnerów KDR (empatia.gov.pl)',rows:[['Muzeum w okolicy','zniżka na bilet rodzinny'],['Basen miejski','zniżka na wejście'],['Stacje paliw partnera','zniżka na litrze paliwa']]})}]);
+ },
+ /* ---------- emerytura, recepty, legitymacja emeryta ---------- */
+ async emerytura(dane){
+  const d=dane||daneKafla('emerytura');
+  if(!d){await say('Prognozę emerytury pokazuje ZUS w informacji o stanie konta, na Twoim koncie w eZUS. Wniosek o emeryturę składa się w ZUS najwcześniej 30 dni przed osiągnięciem wieku emerytalnego.');return}
+  await info({icon:'coin',title:'Informacja z ZUS o emeryturze',source:'ZUS, '+d.stan,rows:[['Wiek emerytalny',d.wiek],['Wniosek złożysz od',d.wniosekOd],['Prognoza',d.prognoza]],note:'To prognoza, a nie decyzja. Dokładną kwotę ZUS wyliczy dopiero po złożeniu wniosku.'});
+  await say('Przypomnieć Ci o złożeniu wniosku, gdy przyjdzie czas?');
+  chips([{label:'Przypomnij '+d.wniosekOd,go:()=>przypomnienie(d.wniosekOd+', 9:00',{id:idSpr('emer'),tytul:'Wniosek o emeryturę',termin:isoZ(d.wniosekOd),nastepnyKrok:'Złóż wniosek w ZUS (eZUS albo placówka)',kategoria:'zus'})},{label:'Nie trzeba'}]);
+ },
+ async recepty(dane){
+  const d=dane||daneKafla('recepty');
+  if(!d){await say('Nie widzę teraz Twoich recept. Recepty od lekarza pojawią się tutaj same. Jeśli chcesz sprawdzić recepty bliskiej osoby, potrzebujesz jej upoważnienia.');
+   if(OS.podopieczni)chips([{label:'Recepty mamy',go:()=>S.receptyMamy()}]);return}
+  const senior=+(OS.moje.data_urodzenia||'').slice(6)<=ROK_BIEZ-65;
+  await info({icon:'doc',title:'Twoje recepty ('+d.lista.length+')',source:'Internetowe Konto Pacjenta, stan na '+today(),
+   rows:d.lista.map(r=>[r.lek,'kod <b>'+r.kod+'</b>, ważna do '+r.wazna+(senior&&r.s?', bezpłatna (65+)':'')]),
+   note:'W aptece podaj PESEL i 4-cyfrowy kod albo pokaż ten ekran. Nie trzeba niczego drukować.'});
+  const pierwsza=d.lista.map(r=>dniDo(r.wazna)).filter(x=>x!=null).sort((a,b)=>a-b)[0];
+  if(pierwsza!=null&&pierwsza<=14){await say('Pierwsza recepta traci ważność '+zaDni(pierwsza)+'. Przypomnieć Ci?');
+   chips([{label:'Przypomnij jutro, 9:00',go:()=>przypomnienie(dPlus(1)+', 9:00')},{label:'Nie trzeba'}])}
+ },
+ async receptyMamy(){
+  if(window.Bliscy&&typeof window.Bliscy.wCzacie==='function')return window.Bliscy.wCzacie('recepty');
+  await say('Recepty innej osoby zobaczysz tylko z jej upoważnieniem. Upoważnienie daje się w Internetowym Koncie Pacjenta albo w przychodni.');
+ },
+ async legitymacja(){
+  const d=DOC('emeryt')||DOC('leg');if(!d){await say('Nie masz legitymacji w mObywatelu.');return}
+  if(d.id==='emeryt')await say('Legitymacją emeryta potwierdzisz, że masz prawo do ulg, na przykład 37% zniżki na 2 przejazdy pociągiem w roku. Pokażesz ją w telefonie zamiast plastikowej.');
+  else await say('Z mLegitymacją masz 51% zniżki na pociągi i komunikację miejską w wielu miastach. Pokażesz ją konduktorowi w telefonie, także bez internetu.');
+  await S.docShow(d.id);
+ },
+ /* ---------- wybory ---------- */
+ async glosowanie(dane){
+  const d=dane||daneKafla('glosowanie')||{miasto:OS.miasto,organ:'wójt, burmistrz albo prezydent miasta'};
+  if(!d.zameldowany){await say('Głosujesz tam, gdzie jesteś wpisan'+rodz('a','y')+' do rejestru wyborców. Zwykle to adres zameldowania. Twój obwód sprawdzisz na stronie gminy albo w PKW.');return}
+  await say('Teraz głosujesz w miejscowości '+d.zameldowany+', bo tam masz zameldowanie na pobyt stały. Jeśli na stałe mieszkasz w mieście '+d.miasto+', możesz się tam wpisać do rejestru wyborców. Zameldowanie się nie zmieni.');
+  const id=idSpr('wybory'),T='Wpis do rejestru wyborców: '+d.miasto;
+  await confirmCard({icon:'doc',title:'Wniosek o wpisanie do rejestru wyborców',source:'Centralny Rejestr Wyborców',rows:[['Gmina',d.miasto],['Adres zamieszkania',OS.moje.adres],['Podstawa','stałe zamieszkanie bez zameldowania'],['Decyzja','w ciągu 3 dni']],
+   label:'Podpisz i wyślij',
+   streszczenie:'Poprosisz o wpisanie do rejestru wyborców w mieście '+d.miasto+'.',
+   skutek:'Będziesz głosować w mieście '+d.miasto+' we wszystkich wyborach. W miejscowości '+d.zameldowany+' zostaniesz skreślon'+rodz('a','y')+' z rejestru.',
+   decyduje:d.organ,oplata:'bezpłatnie',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
+   then:()=>{const nr=nrSpr('CRW');result({title:'Wniosek wysłany',source:'Centralny Rejestr Wyborców',rows:[['Numer',nr],['Decyzja','do '+dPlus(3)+', przyjdzie do skrzynki']]});
+    zapiszSprawe({id,tytul:T,status:'w-toku',numer:nr,termin:dIso(3),nastepnyKrok:'Czekasz na decyzję: '+d.organ,kategoria:'wybory'})}});
+ },
+ /* ---------- wyjazd za granicę z dziećmi ---------- */
+ async wyjazd(){
+  await say('Do Egiptu każdy, także dziecko, potrzebuje paszportu ważnego co najmniej 6 miesięcy od dnia wjazdu. Dowód osobisty nie wystarczy. Wizę turystyczną kupisz po przylocie albo wcześniej przez internet.');
+  const dz=OS.dzieci||[];
+  if(dz.length){
+   const st=k=>!k.paszport?'brak paszportu':(dniDo(k.paszport)<200?'ważny do '+k.paszport+', za krótko':'ważny do '+k.paszport+', w porządku');
+   await info({icon:'id',title:'Paszporty dzieci',source:'Rejestr Dokumentów Paszportowych, stan na '+today(),rows:dz.map(k=>[k.imie+', '+k.wiek+' l.',st(k)])});
+   const brak=dz.filter(k=>!k.paszport||dniDo(k.paszport)<200);
+   if(brak.length){
+    await say('Paszport dla dziecka do 13 lat kosztuje 30 zł. Wniosek składa się w punkcie paszportowym, z dzieckiem i zgodą obojga rodziców. Na paszport czeka się zwykle do 30 dni.');
+    const id=idSpr('pasz'),imiona=brak.map(k=>k.imie).join(' i '),T='Paszporty: '+imiona;
+    chips([{label:'Umów wizytę w punkcie paszportowym',go:()=>confirmCard({icon:'id',title:'Wizyta w punkcie paszportowym',source:'Rezerwacja wizyt, urząd wojewódzki',rows:[['Gdzie','punkt paszportowy, '+OS.miasto],['Kiedy',dPlus(5)+', 10:20'],['Dla',imiona],['Zabierz','dzieci, zdjęcia 35×45 mm, zgodę drugiego rodzica']],label:'Zarezerwuj',
+      streszczenie:'Zarezerwujesz wizytę w punkcie paszportowym dla: '+imiona+'.',skutek:'Na wizycie złożysz wnioski. Paszporty będą gotowe zwykle do 30 dni.',
+      decyduje:'wojewoda (punkt paszportowy)',oplata:'30 zł za każde dziecko, w punkcie',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
+      then:()=>{result({title:'Wizyta zarezerwowana',rows:[['Kiedy',dPlus(5)+', 10:20'],['Gdzie','punkt paszportowy, '+OS.miasto]]});
+       zapiszSprawe({id,tytul:T,status:'do-zalatwienia',termin:dIso(5),nastepnyKrok:'Wizyta w punkcie paszportowym '+dPlus(5)+', 10:20',kategoria:'dokumenty'})}})},
+     {label:'Ostrzeżenia MSZ',go:()=>S.msz()}]);
+    return;
+   }
+  }
+  chips([{label:'Ostrzeżenia MSZ',go:()=>S.msz()}]);
+ },
+ async msz(){await say('Aktualne ostrzeżenia dla podróżujących publikuje MSZ na gov.pl w serwisie „Polak za granicą”. Zarejestruj też wyjazd w systemie Odyseusz. Wtedy konsul łatwiej Ci pomoże, gdyby coś się stało.')},
+ async fallback(){
+  await say('Tego w tej wersji jeszcze nie załatwię. Możesz zadzwonić na infolinię mObywatela: <b>42 253 54 74</b>. Najbliżej pasuje:');
+  chips([{label:'Co mam do załatwienia?',go:S.todo}].concat(OS.sugg.slice(0,2).map(([a])=>({label:a,go:()=>route(a)}))));
+ }
 };
 
-const norm=t=>t.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const norm=t=>t.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'');
 function route(t){
  if(pending){const p=pending;pending=null;return p(t)}
+ window.ZRODLO_ODP=null;
  const n=norm(t);
+ const ekran=id=>typeof window.otworzEkran==='function'&&window.Ekrany&&window.Ekrany[id]?(window.otworzEkran(id),say('Otworzyłem ekran „'+window.Ekrany[id].tytul+'”.')):null;
  if(/pokaz.*(dowod|mdowod)/.test(n))return S.docShow('dowod');
  if(/pokaz.*(prawo|prawk)/.test(n))return S.docShow('pj');
- if(/pokaz.*(auto|pojazd|samoch)/.test(n))return S.docShow('auto');
- if(/pokaz.*(kdr|duzej rodziny)/.test(n))return S.docShow('kdr');
+ if(/pokaz.*(auto|pojazd|samoch)/.test(n)&&POJ())return S.docShow('auto');
+ if(/pokaz.*(kdr|duzej rodziny)/.test(n)&&DOC('kdr'))return S.docShow('kdr');
+ if(/legitymacj/.test(n))return S.legitymacja();
  if(/dowod.*(waz|traci)|waznosc dowodu/.test(n))return S.dowodWaz();
+ if(/odblok\w*.*pesel|pesel.*(odblok|na chwil)|cofn\w* zastrz/.test(n))return S.peselOdblokuj();
  if(/zastrz.*pesel/.test(n))return S.pesel();
  if(/znalaz|odblok\w* dowod/.test(n))return S.znaleziony();
  if(/portfel|zgubil|ukradl|ukradzi|zastrz/.test(n))return S.portfel();
  if(/stluczk|kolizj|wypadek|stluk|uderzyl|obtar/.test(n))return S.stluczka();
+ if(/zamel/.test(n)&&typeof S.zameldowanie==='function')return S.zameldowanie();
+ if(/(zarejestr|rejestracj)\w*.*(auto|samoch|pojazd)/.test(n)&&typeof S.rejestracjaAuta==='function')return S.rejestracjaAuta();
  if(/kupuj|uzywan|historia pojazdu|sprawdz (auto|samoch)|kupic auto/.test(n))return S.auto();
  if(/urodzil|urodzi|noworod|urodzenie/.test(n))return S.dziecko();
+ if(/800/.test(n)&&typeof S.wznow800==='function')return S.wznow800();
  if(/sms|phishing|oszust|dziwn|podejrzan/.test(n))return S.sms();
+ if(/recept/.test(n))return /mam[aey]\b|mamy|matk|tat|ojc|bliski|podopieczn/.test(n)?S.receptyMamy():S.recepty();
+ if(/pomoc blisk|upowazn|pelnomocn|bliskiej osob/.test(n))return ekran('bliscy')||S.receptyMamy();
+ if(/kto.*(sprawdzal|weryfikowal)|moje dane|udostepni/.test(n))return ekran('dostep')||S.fallback();
+ if(/emerytur/.test(n))return S.emerytura();
+ if(/glosow|wybor|obwod/.test(n))return S.glosowanie();
+ if(/egipt|wyjazd|wakacj|paszport|za granic/.test(n))return S.wyjazd();
+ if(/badani|przeglad/.test(n))return S.badanie();
  if(/punkt/.test(n))return S.punkty();
- if(/skrzynk|pismo|list z urzedu|e-doreczen/.test(n))return S.letter();
+ if(/mandat/.test(n))return S.pay(null,'mandat');
+ if(/skrzynk|pismo|pismie|list z urzedu|e-doreczen|urzad skarbowy|skarbow|decyzj|stypendi/.test(n))return S.letter();
  if(/\boc\b|ubezpiecz/.test(n))return S.oc();
- if(/podatek|zaplac|oplac|oplat/.test(n))return S.pay();
+ if(/podatek|zaplac|oplac|oplat|skladk|\bzus\b/.test(n))return S.pay(null,n);
  if(/duzej rodziny|\bkdr\b/.test(n))return S.kdr();
  if(/do zalatwienia|co mam|zaleg|przypomn|sprawy|powiadom/.test(n))return S.todo();
  return S.fallback();
 }
+
+/* źródło odpowiedzi: asystent-info.js pokazuje je pod wiadomością asystenta (rejestr albo urząd i data danych) */
+const ZRODLA={portfel:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',zastrzez:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',reszty:'gov.pl',
+ znaleziony:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',uniewaznij:'Rejestr Dowodów Osobistych',cards:'Zastrzegam.pl, banki',pesel:'Rejestr Zastrzeżeń PESEL',peselOdblokuj:'Rejestr Zastrzeżeń PESEL',
+ renew:'Rejestr Dowodów Osobistych, gov.pl',dowodWaz:'Rejestr Dowodów Osobistych',stluczka:'CEPiK, mStłuczka',stl2:'CEPiK, rejestr PESEL',stl3:'mStłuczka',
+ auto:'CEPiK (Historia pojazdu), UFG',auto2:'CEPiK (Historia pojazdu), UFG',dziecko:'Rejestr PESEL, USC, ZUS',dz2:'Rejestr PESEL, USC',todo:'Skrzynka, ePłatności, CEPiK',
+ oc:'UFG, CEPiK',badanie:'CEPiK',pay:'ePłatności',sms:'Lista Ostrzeżeń CERT Polska',sms2:'Lista Ostrzeżeń CERT Polska',cert:'CERT Polska',punkty:'CEPiK',kdr:'Emp@tia',
+ emerytura:'ZUS',recepty:'Internetowe Konto Pacjenta',receptyMamy:'Internetowe Konto Pacjenta',legitymacja:'mObywatel',glosowanie:'Centralny Rejestr Wyborców',
+ wyjazd:'Rejestr Dokumentów Paszportowych, gov.pl (Polak za granicą)',msz:'gov.pl (Polak za granicą)'};
+Object.keys(S).forEach(k=>{const f=S[k];if(typeof f!=='function')return;S[k]=function(...a){if(ZRODLA[k])window.ZRODLO_ODP=ZRODLA[k];return f.apply(this,a)}});
+
+/* kafelki niosą dane danej osoby: S.pay_2 wywołuje S.pay(dane kafelka 2); core.js woła S[x.k]() bez argumentów */
+TILES.forEach((x,i)=>{if(!x.dane||x.k0||typeof S[x.k]!=='function')return;const k=x.k,key=k+'_'+i;x.k0=k;S[key]=()=>S[k](x.dane);x.k=key});
 
 $('#histBtn').onclick=()=>app.classList.contains('hist')?closeHist():openHist();
 $('#newBtn').onclick=()=>{closeHist();newConv();input.focus()};
@@ -216,7 +508,7 @@ $('#mailBtn').onclick=()=>{closeHist();startTopic('Co mam w skrzynce?')};
 $('#bellBtn').onclick=()=>{closeHist();startTopic('Co mam do załatwienia?')};
 input.addEventListener('focus',enterChat);
 $('#composer').onsubmit=e=>{e.preventDefault();const t=input.value.trim();input.value='';send(t)};
-$('#mic').onclick=async()=>{enterChat();const bar=$('.bar');bar.classList.add('listening');input.placeholder='Słucham…';await sleep(1600);bar.classList.remove('listening');input.placeholder='Co chcesz załatwić?';send('Miałam stłuczkę na parkingu')};
+$('#mic').onclick=async()=>{enterChat();const bar=$('.bar');bar.classList.add('listening');input.placeholder='Słucham…';await sleep(1600);bar.classList.remove('listening');input.placeholder='Co chcesz załatwić?';send(OS.sugg[0][0])};
 $('#cam').onclick=()=>{enterChat();act(()=>{addUser('📷 zdjęcie dowodu rejestracyjnego');S.auto2()})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(app.classList.contains('hist')){closeHist();return}$('#detail').classList.remove('on');exitChat()}});
 layout();
