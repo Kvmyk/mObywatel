@@ -22,17 +22,6 @@
   const html = value => String(value).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const format = new Intl.DateTimeFormat('pl-PL', {dateStyle:'short', timeStyle:'short'});
 
-  // W podstawowym trybie skryptowym S.pesel wywołuje przekazany callback po potwierdzeniu.
-  if (typeof S !== 'undefined' && S.pesel) {
-    const reserve = S.pesel;
-    S.pesel = function (next) {
-      return reserve.call(this, async () => {
-        store({...load(key, {}), pesel:true});
-        if (typeof next === 'function') await next();
-      });
-    };
-  }
-
   window.Ekrany = window.Ekrany || {};
   window.Ekrany.dostep = {
     tytul: 'Moje dane i dostęp',
@@ -45,8 +34,8 @@
         typeof entry.odbiorca === 'string' && Array.isArray(entry.zakres) && Number.isFinite(Date.parse(entry.czas)));
       const history = [...shares, ...seed].sort((a, b) => Date.parse(b.czas) - Date.parse(a.czas));
       const recipients = [...new Set(history.filter(entry => entry.kanal !== 'rejestr').map(entry => entry.odbiorca))];
-      const off = typeof OFF === 'undefined' ? {} : OFF;
-      const pesel = off.uniew || (window.Stan?.get?.('peselZastrz') ?? state.pesel);
+      const off = window.Stan?.get?.('blokadySkryptowe') ?? (typeof OFF === 'undefined' ? {} : OFF);
+      const pesel = (off.uniew || (off.pesel ?? state.pesel)) && !(off.peselDo > Date.now());
       const documentStatus = off.uniew ? 'Unieważniony' : off.zab ? 'Zawieszony' : 'Brak zawieszenia';
       const revoked = state.cofniete || [];
       el.innerHTML = `<div class="dostep-wrap">

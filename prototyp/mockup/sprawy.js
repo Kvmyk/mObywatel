@@ -110,7 +110,7 @@
    `<button type="button" class="spr-asyst" id="skrAsyst">${svg('dots')}<span>Zapytaj asystenta o moje pisma</span></button>`;
   box.querySelectorAll('.skr-b').forEach(b=>b.onclick=()=>{
    const id=b.dataset.id,p=przeczytane().slice();if(p.indexOf(id)<0){p.push(id);Stan.set('przeczytane',p)}
-   const s=Stan.sprawa(id);startTopic(s.akcja&&s.akcja.q||s.tytul,()=>{if(typeof S!=='undefined'&&S.letter)return S.letter();return route(s.tytul)});
+   const s=Stan.sprawa(id);if(s)Dzis.otworz(s);
   });
   box.querySelector('#skrAsyst').onclick=()=>startTopic('Co mam w skrzynce?');
  }

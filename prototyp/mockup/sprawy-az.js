@@ -30,11 +30,17 @@
     }
   }
   function addCase(id, tytul, termin, nastepnyKrok, kategoria, status = 'do-zalatwienia') {
-    const sprawa = {id, tytul, status, termin, nastepnyKrok, kategoria};
-    if (window.Stan?.dodajSprawe) window.Stan.dodajSprawe(sprawa);
+    const scenariusz = id.startsWith('wznow800-') ? 'wznow800' : id;
+    const sprawa = {id, tytul, status, termin, nastepnyKrok, kategoria, akcja:{scenariusz, etykieta:'Otwórz'}};
+    if (window.Stan?.dodajSprawe) {
+      window.Stan.dodajSprawe(sprawa);
+      const seed = window.Stan.sprawy?.().find(item => /^kafelek-/.test(item.id) && item.akcja?.sprawa === id);
+      if (seed) window.Stan.usunSprawe?.(seed.id);
+    }
     else save(id, sprawa);
   }
   function tile(data) {
+    if (window.Dzis) return;
     if (typeof TILES === 'undefined' || !Array.isArray(TILES)) return;
     const match = TILES.find(t => t.k === data.k);
     if (match) Object.assign(match, data);
@@ -71,7 +77,7 @@
   function remindMeldunek(termin) {
     const data = read('zameldowaniePrzypomnienie', null);
     const reminder = data?.termin === termin ? data.data : null;
-    tile({i:'id', k:'zameldowanie', h:'Zameldowanie', d:`Termin: ${displayDate(termin)}`,
+    tile({i:'id', k:'zameldowanie', sprawa:'zameldowanie', h:'Zameldowanie', d:`Termin: ${displayDate(termin)}`,
       u:reminder && daysLeft(reminder) <= 0 && daysLeft(termin) >= 0,
       s:reminder ? `Przypomnienie w aplikacji: ${displayDate(reminder)}` : 'Złóż zgłoszenie na gov.pl lub w urzędzie gminy',
       q:'Chcę się zameldować'});
@@ -80,6 +86,10 @@
     const termin = addDays(data, 30);
     const next = 'Złóż zgłoszenie na gov.pl lub w urzędzie gminy';
     const source = link(meldunek, 'gov.pl · Zameldowanie');
+    const poprzedniTermin = read('zameldowanieTermin', null);
+    const poprzedniePrzypomnienie = read('zameldowaniePrzypomnienie', null);
+    const poprzedniaSprawa = window.Stan?.sprawa?.('zameldowanie') ?? read('zameldowanie', null);
+    let cofnieto = false;
     await info({
       title: 'Co przygotować do zameldowania', icon: 'doc', source,
       body: checklist([
@@ -97,21 +107,33 @@
       skutek:'W aplikacji pojawi się termin i następny krok.',
       decyduje:'Urząd gminy', oplata:'bezpłatnie', odwracalne:true,
       label:'Zapisz sprawę',
+      cofnij:() => {
+        cofnieto = true;
+        save('zameldowanieTermin', poprzedniTermin);
+        save('zameldowaniePrzypomnienie', poprzedniePrzypomnienie);
+        if (!window.Stan) save('zameldowanie', poprzedniaSprawa);
+        else if (poprzedniaSprawa) window.Stan.dodajSprawe(poprzedniaSprawa);
+        else window.Stan.usunSprawe?.('zameldowanie');
+        window.Dzis?.seed();
+        return say('Cofnięto zapis zameldowania w Moich sprawach.');
+      },
       then:async () => {
         save('zameldowanieTermin', termin);
         addCase('zameldowanie', 'Zameldowanie', termin, next, 'Mieszkanie');
         remindMeldunek(termin);
         await result({
-          title:'Zameldowanie zapisane', rows:[['Następny krok',next]],
+          title:'Zameldowanie zapisane', sprawa:false, rows:[['Następny krok',next]],
           body:link(meldunek, 'Otwórz usługę na gov.pl', 'az-link')
         });
         if (daysLeft(termin) < 0) return;
         const data = daysLeft(termin) > 5 ? addDays(termin, -5) : iso();
         await say(`Ustawić przypomnienie w aplikacji na ${displayDate(data)}?`);
         chips([{label:'Ustaw przypomnienie', go:() => {
+          if (cofnieto) return;
           save('zameldowaniePrzypomnienie', {termin, data});
+          window.Stan?.aktualizujSprawe?.('zameldowanie', {przypomnienie:data});
           remindMeldunek(termin);
-          return result({title:'Przypomnienie zapisane', rows:[['Data', displayDate(data)]]});
+          return result({title:'Przypomnienie zapisane', sprawa:false, rows:[['Data', displayDate(data)]]});
         }}, {label:'Pomiń'}]);
       }
     });
@@ -120,7 +142,7 @@
   const pccStep = 'Złóż PCC-3 i zapłać podatek, jeśli jest należny';
   function registrationTile(termin) {
     const left = daysLeft(termin);
-    tile({i:'car', k:'rejestracjaAuta', h:rejTitle, u:left <= 7,
+    tile({i:'car', k:'rejestracjaAuta', sprawa:'rejestracjaAuta', h:rejTitle, u:left <= 7,
       d:left > 0 ? `Do 30. dnia zostało: ${left} dni` : left === 0 ? 'Dziś mija 30. dzień od zakupu' : 'Minęło ponad 30 dni od zakupu',
       s:`30. dzień od zakupu: ${displayDate(termin)}`, q:'Chcę zarejestrować kupione auto'});
   }
@@ -135,7 +157,7 @@
     addCase('rejestracjaAuta', rejTitle, termin, step || 'Odebrano dowód rejestracyjny',
       'Pojazdy', done ? 'zakonczona' : 'w-toku');
     if (!done) registrationTile(termin);
-    else if (typeof TILES !== 'undefined' && Array.isArray(TILES)) {
+    else if (!window.Dzis && typeof TILES !== 'undefined' && Array.isArray(TILES)) {
       const i = TILES.findIndex(t => t.k === 'rejestracjaAuta');
       if (i >= 0) TILES.splice(i, 1);
       updateSummary();
@@ -198,6 +220,7 @@
   }
   Object.assign(S, {
     async zameldowanie() {
+      window.ZRODLO_ODP = 'gov.pl · Zameldowanie';
       await say('Na zameldowanie masz 30 dni od zamieszkania pod nowym adresem. Zameldowanie jest bezpłatne.');
       chips([
         {label:'Mam mieszkanie na własność', go:() => dateForm('Zameldowanie', 'Kiedy zaczęło się zamieszkanie?', v => zameldowanie('wlasciciel', v.get('data')))},
@@ -230,14 +253,14 @@
     }
   });
 
-  if (OS.id === 'kacper') tile({i:'id', h:'Zameldowanie w Gdańsku', d:'Do 30 dni od zamieszkania', k:'zameldowanie', q:'Jak się zameldować?'});
+  if (OS.id === 'kacper') tile({i:'id', h:'Zameldowanie w Gdańsku', d:'Do 30 dni od zamieszkania', k:'zameldowanie', sprawa:'zameldowanie', q:'Jak się zameldować?'});
   const registration = read('rejestracjaPostep', null);
   if (registration?.steps?.[registration.index]) registrationTile(addDays(registration.data, 30));
-  else if (OS.id === 'jan' && !registration) tile({i:'car', h:rejTitle, d:'30 dni na złożenie wniosku po zakupie', k:'rejestracjaAuta', q:'Jak zarejestrować kupione auto?'});
+  else if (OS.id === 'jan' && !registration) tile({i:'car', h:rejTitle, d:'30 dni na złożenie wniosku po zakupie', k:'rejestracjaAuta', sprawa:'rejestracjaAuta', q:'Jak zarejestrować kupione auto?'});
   const month = new Date().getMonth();
   if (['marta','jan'].includes(OS.id) && month >= 1 && month <= 3) {
     tile({i:'baby', h:'800+ na nowy okres', d:'Wnioski od 1 lutego, ciągłość wypłat przy wniosku do 30 kwietnia',
-      k:'wznow800', u:month === 3, q:'Jak złożyć wniosek 800+ na nowy okres?'});
+      k:'wznow800', sprawa:'wznow800-'+new Date().getFullYear(), u:month === 3, q:'Jak złożyć wniosek 800+ na nowy okres?'});
   }
   const termin = read('zameldowanieTermin', null);
   if (termin) remindMeldunek(termin);

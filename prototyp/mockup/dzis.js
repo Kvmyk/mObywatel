@@ -5,40 +5,47 @@
 (function(){
  if(typeof Stan==='undefined'||typeof OS==='undefined')return;
  const h=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const ZRODLA={letter:'e-Doręczenia',oc:'CEPiK',pay:'ePłatności',renew:'Rejestr Dowodów Osobistych',todo:'Centralny Rejestr Wyborców'};
- const KAT={letter:'pisma',oc:'auto',pay:'pieniadze',renew:'dokumenty',todo:'inne'};
+ const ZRODLA={letter:'e-Doręczenia',oc:'CEPiK',badanie:'CEPiK',punkty:'CEPiK',pay:'ePłatności',renew:'Rejestr Dowodów Osobistych',glosowanie:'Centralny Rejestr Wyborców',emerytura:'ZUS',recepty:'Internetowe Konto Pacjenta'};
+ const KAT={letter:'pisma',oc:'auto',badanie:'auto',punkty:'auto',pay:'pieniadze',renew:'dokumenty'};
  const dni=n=>n===1?'1 dzień':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?n+' dni':n+' dni';
 
  /* ---------- kafelek osoby -> sprawa ---------- */
  const tablica=t=>{const m=String(t).match(/\b[A-Z]{2,3}\s?\d[A-Z0-9]{3,4}\b/);return m?m[0]:''};
  function dotyczy(t){
   const auto=OS.docs.find(d=>d.id==='auto');
-  if(t.k==='oc'&&/OC|badanie|Panda|Transporter|Toyota/i.test(t.h)){
+  const k=t.k0||t.k;
+  if(k==='oc'||k==='badanie'){
+   if(t.dane?.pojazd&&t.dane?.nr)return 'Pojazd: '+t.dane.pojazd+', '+t.dane.nr;
    const pl=tablica(t.s)||(auto&&auto.plate)||'';
    let model=auto?(auto.who||auto.holder):'';
    if(auto&&auto.more&&auto.more[0]&&pl&&pl===auto.more[0].plate)model=auto.more[0].model;
    else if(auto&&auto.plate&&pl&&pl!==auto.plate)model='';
    return 'Pojazd: '+(model?model+', ':'')+pl;
   }
-  if(t.k==='renew'){const dw=OS.docs.find(d=>d.id==='dowod');const r=dw&&dw.rows.find(x=>/dowód osobisty/i.test(x[0]));return 'mDowód'+(r?', '+r[1].split(',')[0]:'')}
+  if(k==='renew'){const dw=OS.docs.find(d=>d.id==='dowod');const r=dw&&dw.rows.find(x=>/dowód osobisty/i.test(x[0]));return 'mDowód'+(r?', '+r[1].split(',')[0]:'')}
   return t.s||'';
  }
  function rodzajAkcji(t){
-  const hh=t.h;
-  if(t.k==='oc'){if(/\bOC\b/.test(hh))return {rodzaj:'oc',etykieta:'Przedłuż OC'};if(/punkt/i.test(hh))return {rodzaj:'punkty',etykieta:'Sprawdź punkty'};if(/badanie/i.test(hh))return {rodzaj:'badanie',etykieta:'Umów badanie'}}
-  if(t.k==='pay'){if(/podatek|opłat/i.test(hh)&&!/mandat|zus|składk/i.test(hh))return {rodzaj:'zaplac',etykieta:'Zapłać'};return {rodzaj:'jakZaplacic',etykieta:'Jak zapłacić'}}
-  if(t.k==='letter'){if(/pismo|wezwanie|wyjaśnieni/i.test(hh))return {rodzaj:'odpowiedz',etykieta:'Odpowiedz'};return {rodzaj:'otworz',etykieta:'Otwórz'}}
-  if(t.k==='renew')return {rodzaj:'wniosek-dowod',etykieta:'Złóż wniosek'};
+  const k=t.k0||t.k;
+  if(k==='oc')return /leasing/i.test(t.dane?.uwaga||'')?{rodzaj:'otworz',etykieta:'Sprawdź OC'}:{rodzaj:'oc',etykieta:'Przedłuż OC'};
+  if(k==='badanie')return {rodzaj:'badanie',etykieta:'Sprawdź badanie'};
+  if(k==='punkty')return {rodzaj:'punkty',etykieta:'Sprawdź punkty'};
+  if(k==='pay')return t.dane?{rodzaj:'zaplac',etykieta:'Zapłać'}:{rodzaj:'jakZaplacic',etykieta:'Jak zapłacić'};
+  if(k==='letter'&&!t.dane?.informacyjne)return {rodzaj:'odpowiedz',etykieta:'Odpowiedz'};
+  if(t.i==='mail')return {rodzaj:'otworz',etykieta:'Otwórz'};
+  if(k==='renew')return {rodzaj:'wniosek-dowod',etykieta:'Złóż wniosek'};
   return {rodzaj:'otworz',etykieta:'Zapytaj'};
  }
  const kwota=t=>{const m=String(t.d).match(/(\d[\d\s]*(?:,\d{2})?)\s*zł/);return m?m[1].trim()+' zł':''};
  function seed(){
   const ids=[];
   OS.tiles.forEach((t,i)=>{
+   if(t.sprawa&&Stan.sprawa(t.sprawa))return;
+   const k=t.k0||t.k;
    const id='kafelek-'+i;ids.push(id);
    const ex=Stan.sprawa(id);
-   const d={id,tytul:t.h,termin:Stan.izDaty(t.d),opisTerminu:t.d,nastepnyKrok:t.s||'',kategoria:KAT[t.k]||'inne',dotyczy:dotyczy(t),zrodlo:ZRODLA[t.k]||'',
-    akcja:Object.assign(rodzajAkcji(t),{q:t.q||t.h}),pilna:!!t.u,kwota:kwota(t),typ:t.i==='mail'?'pismo':'',ikona:t.i};
+   const d={id,tytul:t.h,termin:t.termin||Stan.izDaty(t.d),opisTerminu:t.d,nastepnyKrok:t.s||'',kategoria:KAT[k]||'inne',dotyczy:dotyczy(t),zrodlo:ZRODLA[k]||'',
+    akcja:Object.assign(rodzajAkcji(t),{q:t.q||t.h,scenariusz:t.k,sprawa:t.sprawa}),pilna:!!t.u,kwota:kwota(t),typ:t.i==='mail'?'pismo':'',ikona:t.i};
    if(!ex)d.status='do-zalatwienia';
    Stan.dodajSprawe(d);
   });
@@ -86,14 +93,15 @@
    });
   },
   zaplac(s){
-   const numer=nr('EP'),kw=s.kwota||'kwotę z ePłatności',odb=String(s.nastepnyKrok).split(',').slice(1,2).join('').trim();
+   const dane=OS.tiles.find(t=>t.k===s.akcja.scenariusz)?.dane;
+   const numer=nr('EP'),kw=dane?.kwotaKr||s.kwota||'kwotę z ePłatności',odb=dane?.organ||'urząd z ePłatności';
    startTopic(s.akcja.q||'Zapłać',async()=>{
     await say('Sprawdziłem należność w ePłatnościach. Zanim zapłacę, potwierdź dane.');
     await confirmCard({icon:'coin',title:s.tytul,source:'ePłatności, stan na '+stanNa(),
      streszczenie:'Zapłacę '+kw+' z Twojego konta. Płatność wykonam od razu.',
      skutek:'Po potwierdzeniu płatności nie da się wycofać. Zwrot możliwy tylko przez urząd.',
-     rows:[['Za co',s.tytul],['Kwota',kw],['Termin',s.termin?Stan.pl(s.termin):'brak'],['Odbiorca',odb||'urząd z ePłatności']],
-     decyduje:'urząd, który wystawił należność',oplata:'prowizja: brak',odwracalne:false,
+     rows:[['Za co',s.tytul],['Kwota',kw],['Termin',s.termin?Stan.pl(s.termin):'brak'],['Odbiorca',odb]],
+     note:dane?.uwaga||'',decyduje:dane?.decyduje||odb,oplata:'prowizja: brak',odwracalne:false,
      label:'Zapłać '+kw,labelAnuluj:'Nie płać',
      then:()=>result({title:'Zapłacono',source:'ePłatności, godz. '+now(),rows:[['Kwota',kw],['Potwierdzenie',numer],['Prowizja','brak']],
       sprawa:{id:s.id,status:'zakonczona',numer,nastepnyKrok:'Zapłacone, nic więcej nie trzeba.'}})});
@@ -119,11 +127,14 @@
   badanie(s){startTopic(s.akcja.q||'Badanie techniczne',()=>{if(typeof S!=='undefined'&&S.badanie)return S.badanie();return route(s.akcja.q)})},
   'odblokuj-dowod'(){startTopic(rodz('Znalazłam portfel','Znalazłem portfel'),()=>{if(typeof S!=='undefined'&&S.znaleziony)return S.znaleziony();return say('Dowód odblokujesz tutaj po potwierdzeniu.')})},
   przywroc(s){przywroc(s);startTopic('Cofnij: '+s.tytul,()=>say('Cofnąłem zlecenie. Sprawa wróciła do „Do załatwienia”.'))},
-  otworz(s){startTopic(s.akcja.q||s.tytul)}
+  otworz(s){
+   const k=s.akcja?.scenariusz;
+   startTopic(s.akcja?.q||s.tytul,typeof S[k]==='function'?()=>S[k]():undefined);
+  }
  };
  function uruchom(id){
   const s=Stan.sprawa(id);if(!s)return;
-  const rodzaj=(s.akcja&&s.akcja.rodzaj)||'otworz';
+  const rodzaj=s.akcja?.rodzaj||s.akcja?.klucz||'otworz';
   if(typeof closeTodo==='function')closeTodo();
   setTimeout(()=>(AKCJE[rodzaj]||AKCJE.otworz)(Object.assign({akcja:{}},s)),typeof closeTodo==='function'?180:0);
  }
@@ -199,6 +210,7 @@
   const c=chipH(s);
   return `<article class="zad" data-id="${h(s.id)}"><div class="zad-h"><span class="ti">${svg(s.ikona||'bell')}</span><b>${h(s.tytul)}</b>${c}</div>
    ${s.dotyczy?`<p class="zad-d">${h(s.dotyczy)}</p>`:''}${s.nastepnyKrok&&opcje.krok&&s.nastepnyKrok!==s.dotyczy?`<p class="zad-k">${h(s.nastepnyKrok)}</p>`:''}
+   ${typeof s.przypomnienie==='string'?`<p class="zad-k"><span>Przypomnienie:</span> ${h(Stan.pl(s.przypomnienie))}</p>`:''}
    <p class="zad-z">${zrodloH(s)}</p>
    <div class="zad-a">${opcje.bezAkcji?'':`<button type="button" class="btn primary" data-a="go">${h(etykieta(s))}</button>`}</div>
    <div class="zad-b">${s.status!=='zakonczona'?'<button type="button" data-a="zal">Już załatwione</button>':''}${opcje.wlacz?'<button type="button" data-a="wlacz">Włącz przypomnienia</button>':'<button type="button" data-a="nie">Nie przypominaj</button>'}${s.termin?'<button type="button" data-a="ics">Dodaj do kalendarza</button>':''}</div></article>`;
@@ -221,7 +233,7 @@
   podepnijKarty(listaEl);
  }
 
- window.Dzis={seed,aktywne,chip,chipH,karta,podepnijKarty,uruchom,uruchomRodzaj,zalatwione,niePrzypominaj,renderujListe,renderDzis,icsTekst,pobierzIcs,etykieta,zrodloH,stanNa,dni};
+ window.Dzis={seed,aktywne,chip,chipH,karta,podepnijKarty,uruchom,uruchomRodzaj,otworz:AKCJE.otworz,zalatwione,niePrzypominaj,renderujListe,renderDzis,icsTekst,pobierzIcs,etykieta,zrodloH,stanNa,dni};
 
  seed();renderDzis();
  Stan.on('zmiana',e=>{
