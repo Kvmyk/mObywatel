@@ -16,12 +16,12 @@ Daty liczą się od dzisiaj, a formy męskie i żeńskie są poprawne. Doszły b
 
 **13. Błędy i tryb offline.** Przy awarii modelu asystent nie przełącza się już po cichu na skrypt. Pokazuje komunikat „Asystent AI nie odpowiada” i pozwala spróbować ponownie albo świadomie przejść do trybu demo, który jest wtedy widocznie oznaczony.
 Bez internetu pojawia się pasek z informacją, że dokumenty działają bez sieci. Face ID ma drugą drogę („Użyj PIN-u”) i stan nieudanego rozpoznania.
-W rozmowie jest stały przycisk Pomoc z infolinią mObywatela 42 253 54 74 ([coi.gov.pl/kontakt](https://www.coi.gov.pl/kontakt)) i wskazaniem urzędu (`agent.js`, `core.js`: `faceid`, `asystent-info.js`).
+W rozmowie jest przycisk pomocy, a w Widoku prostym „Zadzwoń po pomoc” ([coi.gov.pl/kontakt](https://www.coi.gov.pl/kontakt)) i wskazaniem urzędu (`agent.js`, `core.js`: `faceid`, `asystent-info.js`).
 *Komu pomaga:* osobom w słabym zasięgu (z e-administracji korzysta 52,8% mieszkańców wsi wobec 68,3% w miastach [01 §4.1]), osobom, u których biometria zawodzi (częsta skarga w recenzjach [01 §3.1]), oraz wszystkim w chwili okazywania dokumentu.
 
 ## Nowy mObywatel: ekran główny, dokumenty, nawigacja
 
-**2. Dolny pasek nawigacji i katalog spraw.** Sprawy można przeglądać i wyszukiwać bez pisania do czatu. Katalog obejmuje sprawy z konkursu (meldunek, dowód, rejestracja auta, 800+) [02].
+**2. Uproszczony ekran główny i katalog spraw.** Każdy element ma jedną główną akcję, a pozostałe są w menu „⋯”. Ekran główny pokazuje dokumenty i jedną kartę „Dziś”, bez powielania terminów; puste sekcje są ukryte. Katalog zaczyna się od 6 najczęstszych spraw, z wyszukiwaniem uwzględniającym synonimy i literówki oraz zestawem spraw dopasowanym do wybranej osoby [02].
 *Komu pomaga:* osobom, które nie wiedzą, jak sformułować pytanie (bariera artykulacji, [01 §4.4]), i wszystkim, którzy szukają szybkich zadań: punkty karne to najczęściej oglądana usługa mObywatela, 31 mln wyświetleń [01 §2.1].
 
 **16. Tryb ciemny.** Interfejs w jasnej i ciemnej wersji zgodnie z ustawieniem telefonu.
@@ -32,7 +32,7 @@ W rozmowie jest stały przycisk Pomoc z infolinią mObywatela 42 253 54 74 ([coi
 **3. Moje sprawy i wspólny stan.** Każda złożona sprawa trafia na listę ze statusem, numerem, terminem i następnym krokiem (`stan.js`). Oryginał odsyłał do „Twoich spraw”, których nie było [01 §8.3 E].
 *Komu pomaga:* Marcie i Janowi, czyli rodzicom i przedsiębiorcom z wieloma sprawami naraz [01 §9], a także każdemu, kto wraca do sprawy po kilku dniach.
 
-**4. Karta potwierdzenia v2 z cofaniem.** Na karcie jest jedno zdanie streszczenia, skutek, kto decyduje (np. ZUS, gmina), opłata i informacja, czy da się to cofnąć. Przez 10 sekund można cofnąć czynność. Wzór: GOV.UK „Check answers”.
+**4. Karta potwierdzenia z cofaniem.** Karta pokazuje najpierw krótkie podsumowanie i skutek, a pozostałe informacje, w tym kto decyduje, są zwinięte pod przyciskiem „Pokaż szczegóły”. Po wykonaniu czynności „Cofnij” pozostaje na karcie wyniku. Wzór: GOV.UK „Check answers”.
 *Komu pomaga:* wszystkim, którzy podpisują. AI przygotowuje, ale decyduje urząd, co porządkuje odpowiedzialność wymaganą przez AI Act (zał. III pkt 5a) [01 §5].
 
 **10. Nowe sprawy: zameldowanie, rejestracja auta, wznowienie 800+.** Sprawy z listy konkursu działają od początku do końca, z terminami i opłatami z kart gov.pl [04].
@@ -40,18 +40,18 @@ W rozmowie jest stały przycisk Pomoc z infolinią mObywatela 42 253 54 74 ([coi
 
 ## Asystent i rozmowa
 
-**8. Przejrzysty asystent.** Nad rozmową jest stała etykieta „Asystent AI”, a przy pierwszej rozmowie wprowadzenie w 3 krokach: co umie i czego nie, „mogę się pomylić, sprawdź źródło”, dokąd idą dane.
+**8. Przejrzysty asystent.** Rozmowa ma jeden nagłówek, a pierwsze wprowadzenie mieści się na jednym ekranie: co asystent umie, że może się pomylić i dokąd trafiają dane.
 Jest też ekran „Co potrafię / Czego nie zrobię”, a pod każdą odpowiedzią źródło (rejestr albo urząd) i data danych (`asystent-info.js`, `asystent.css`).
 To wymóg art. 50 AI Act od 2.08.2026 i wzorzec GOV.UK Chat [01 §5, §6.1].
 *Komu pomaga:* wszystkim. 90% Polaków nie wie o regulacjach AI [01 §4.5], a nawet najlepszy publiczny czat (GOV.UK) ma 90% trafności [01 §6.1].
 
 **15. Polskie modele.** Gotowy zestaw: Bielik 11B v3.1 prowadzi rozmowę i wywołuje narzędzia, a PLLuM streszcza karty usług gov.pl (RAG).
-Przed wysłaniem do modelu PESEL, numery dokumentów, kont, telefonów i adresy e-mail są zamieniane na znaczniki (wzór Diia.AI). Aplikacja pokazuje „Odpowiada: Bielik / PLLuM” (`serwer/agent.py`, `serwer/dane.py`, `serwer/server.py`, `prototyp/README.md`).
+Przed wysłaniem do modelu PESEL, numery dokumentów, kont, telefonów i adresy e-mail są zamieniane na znaczniki (wzór Diia.AI). W trybie połączonym z modelami aplikacja pokazuje w źródle odpowiedzi, który model jej udzielił (`serwer/agent.py`, `serwer/dane.py`, `serwer/server.py`, `prototyp/README.md`).
 *Komu pomaga:* państwu, które może uruchomić asystenta na otwartych polskich modelach u siebie, i obywatelom, których identyfikatory nie trafiają do modelu [01 §7.3].
 
 ## Dla seniorów i dostępność
 
-**5. Widok prosty i persona seniora.** Tryb z dużym tekstem i kilkoma dużymi kafelkami (ekran `tryb-prosty`). Do tego nowa osoba w pokazie: Stanisław, 72 lata, emeryt z gminy wiejskiej w świętokrzyskim.
+**5. Widok prosty i persona seniora.** Tryb z czterema dużymi kafelkami, dużym tekstem i bez dolnego paska nawigacji (ekran `tryb-prosty`). Do tego nowa osoba w pokazie: Stanisław, 72 lata, emeryt z gminy wiejskiej w świętokrzyskim.
 Ma mLegitymację emeryta-rencisty, e-recepty (bezpłatne 65+), decyzję z ZUS z terminem odwołania, a zamiast zdjęcia sylwetkę (`osoby.js`, `assets/foto-stanislaw.jpg`).
 *Komu pomaga:* osobom 65+: tylko 22,8% osób w wieku 65–74 ma podstawowe umiejętności cyfrowe, a ok. 3,2 mln osób 75+ jest poza badaniem GUS [01 §4.1–4.2].
 
@@ -62,17 +62,17 @@ Ma mLegitymację emeryta-rencisty, e-recepty (bezpłatne 65+), decyzję z ZUS z 
 *Komu pomaga:* osobom niewidomym (Tomasz z person [01 §9]). Z niepełnosprawnościami żyje w Polsce 5,4 mln osób [01 §4.3].
 
 **14. Pomoc bliskiej osobie.** Ewa ma upoważnienie od mamy ograniczone do recept i spraw w ZUS, z datą końca. Pasek „Działasz jako: mama” pokazuje, w czyim imieniu działa, każda czynność trafia do dziennika, a upoważnienie można cofnąć.
-Można też samemu upoważnić bliską osobę. Podpowiedź „Jakie recepty ma moja mama?” działa (`bliscy.js`, ekran `bliscy`). Wzór: DigiD Machtigen [01 §6.6].
+Można też samemu upoważnić bliską osobę. Podpowiedź „Jakie recepty ma moja mama?” działa, a powrót do własnego profilu czyści tryb pomocy (`bliscy.js`, ekran `bliscy`). Wzór: DigiD Machtigen [01 §6.6].
 *Komu pomaga:* opiekunom rodziców (55–64 lata, najszybciej rosnące umiejętności cyfrowe, +16,8 p.p. w rok) i ich rodzicom, którzy nie muszą nikomu oddawać hasła [01 §4.1, §9].
 
 ## Przypomnienia i terminy
 
-**9. Karta „Dziś” i przypomnienia z plikiem .ics.** Najbliższe terminy są na wierzchu, z tym, czego dotyczą (np. który pojazd), i z możliwością dodania do kalendarza w telefonie.
+**9. Karta „Dziś” i przypomnienia z plikiem .ics.** Na ekranie głównym jest jedna karta „Dziś” bez powielonych terminów. Szczegóły przypomnienia, dodanie do kalendarza i pozostałe czynności są dostępne z menu „⋯”. Rutynowe działania nie wymagają dodatkowych potwierdzeń.
 *Komu pomaga:* wszystkim z terminami (dowód, OC, badanie, podatek). Fałszywe i nieprecyzyjne powiadomienia to jedna z głównych skarg na obecną aplikację [01 §3.1].
 
 ## Prywatność i kontrola danych
 
-**11. Moje dane i dostęp.** Ekran „kto, kiedy i jakie dane sprawdzał” z możliwością reakcji, zgodnie z panelem transakcji z eIDAS 2, art. 5a ust. 4 lit. d [01 §2.3, 04].
+**11. Moje dane i dostęp.** Infolinia jest pierwszym wierszem ekranu „Moje dane”. Ekran „kto, kiedy i jakie dane sprawdzał” z możliwością reakcji, zgodnie z panelem transakcji z eIDAS 2, art. 5a ust. 4 lit. d [01 §2.3, 04].
 *Komu pomaga:* każdemu, kto zastrzegł PESEL (ponad 8 mln osób [01 §2.1]) albo boi się wyłudzeń.
 
 **12. Znak mObywatela z wpisaniem kodu i minimalnym zakresem danych.** Dane można przekazać także przez wpisanie kodu, bez skanowania, i tylko w potrzebnym zakresie (np. sama pełnoletność). Wzór: Singpass Myinfo [01 §6.4, 04].
