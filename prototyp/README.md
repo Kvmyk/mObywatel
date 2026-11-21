@@ -1,9 +1,7 @@
 # mObywatel.ai: pełna wersja prototypu do uruchomienia u siebie
 
-To prototyp aplikacji, w której zamiast menu i formularzy jest asystent AI: rozmawiasz z nim tekstem albo głosem,
-a on sprawdza dane w (fikcyjnych) rejestrach i załatwia sprawy, każdą czynność potwierdzasz na karcie.
-Wersja na stronie mobywatel.ai działa bez asystenta AI (scenariusze ze skryptu). Ta paczka zawiera pełną wersję:
-serwer w Pythonie z asystentem, rozpoznawaniem i syntezą mowy oraz front aplikacji.
+To klikalny prototyp aplikacji, w którym sprawy i dokumenty są dostępne z interfejsu, a asystent AI jest dodatkowym sposobem ich obsługi. Każdy element ma jedną główną akcję i menu „⋯”; karta potwierdzenia pokazuje najważniejsze informacje, a szczegóły można rozwinąć.
+Tryb skryptowy z gotowymi scenariuszami działa bez kluczy API; po ich dodaniu można włączyć asystenta, rozpoznawanie i syntezę mowy. Aplikacja ma katalog 6 najczęstszych spraw z wyszukiwaniem synonimów i literówek, jedną kartę „Dziś”, Widok prosty z 4 kafelkami oraz panel pokazu poza ekranem telefonu.
 
 **Ważne:** to prototyp z fikcyjnymi danymi (osoby, numery PESEL, dokumenty, pojazdy i płatności są zmyślone).
 To nie jest usługa administracji publicznej ani aplikacja mObywatel, nie łączy się z żadnym rejestrem państwowym
@@ -13,11 +11,13 @@ i nie wolno w nim wpisywać prawdziwych danych osobowych. Teksty z kart usług g
 ## Co jest w paczce
 
 - `serwer/`: serwer HTTP w Pythonie (sama biblioteka standardowa, bez `pip install`), asystent, narzędzia, fikcyjne dane.
-  - `serwer/i18n/`: słowniki interfejsu (15 języków poza polskim),
+  - `serwer/i18n/`: słowniki interfejsu; prototyp udostępnia polski, angielski i ukraiński,
   - `serwer/glosariusz/`: słowniczek dla tłumaczenia rozmowy z asystentem,
   - `serwer/wiedza/`: baza wiedzy z kart usług gov.pl (wyszukiwanie lokalne, bez sieci).
 - `mockup/`: front aplikacji (HTML, CSS, JavaScript, grafiki).
 - `Dockerfile`, `docker-compose.yml`, `.env.example`.
+
+Interfejs obsługuje klawiaturę i czytniki ekranu z zarządzaniem fokusem, duży tekst, szerokość ekranu od 320 px oraz tryb ciemny. Przełączanie osoby i układu dokumentów odbywa się w panelu „Pokaż prototyp” poza ekranem telefonu.
 
 ## Wymagania
 
@@ -29,14 +29,14 @@ i nie wolno w nim wpisywać prawdziwych danych osobowych. Teksty z kart usług g
 
 | Zmienna | Czy potrzebna | Do czego |
 |---|---|---|
-| `OPENAI_API_KEY` | zalecana (domyślny dostawca) | asystent (`PROVIDER=openai`), rozpoznawanie i synteza mowy, tłumaczenie rozmowy na inne języki |
+| `OPENAI_API_KEY` | opcjonalna | asystent (`PROVIDER=openai`), rozpoznawanie i synteza mowy, tłumaczenie rozmowy na inne języki |
 | `ELEVENLABS_API_KEY` | opcjonalna | lepszy polski głos i rozpoznawanie mowy; bez klucza albo po błędzie serwer używa OpenAI |
 | `ANTHROPIC_API_KEY` | opcjonalna | asystent na modelu Claude (`PROVIDER=anthropic`) |
 | `MODEL_API_KEY` | opcjonalna | klucz do API zgodnego z OpenAI (`PROVIDER=zgodny`), jeśli serwer modelu go wymaga |
 
 Co działa bez kluczy:
 
-- **Bez żadnego klucza** aplikacja się uruchomi w trybie skryptowym, tak jak na stronie: gotowe scenariusze, bez asystenta i bez głosu.
+- **Bez żadnego klucza** aplikacja uruchamia się w trybie skryptowym: gotowe scenariusze bez połączenia z modelem i bez głosu. To ustawienie domyślne.
 - **Tylko `OPENAI_API_KEY`**: wszystko (asystent, głos, tłumaczenie rozmowy).
 - **Tylko `ANTHROPIC_API_KEY` z `PROVIDER=anthropic`**: asystent działa po polsku, ale bez głosu i bez tłumaczenia rozmowy na inne języki (interfejs dalej jest tłumaczony ze słowników).
 - **Tylko model zgodny z OpenAI (`PROVIDER=zgodny`)**: jak wyżej, asystent tak, głos i tłumaczenie rozmowy nie.
@@ -58,14 +58,13 @@ Możesz też trzymać ustawienia w pliku: `cp .env.example .env`, uzupełnij i u
 
 ## Uruchomienie w Dockerze
 
+Uruchom polecenie w katalogu głównym repozytorium.
+
 ```bash
-cd mobywatel-ai
-cp .env.example .env                 # uzupełnij klucze
 docker compose up --build
 ```
 
-Aplikacja będzie pod http://127.0.0.1:8790/aplikacja. Bez Compose:
-`docker build -t mobywatel-ai . && docker run --rm --env-file .env -p 127.0.0.1:8790:8790 mobywatel-ai`.
+Otwórz [http://localhost:2115/aplikacja](http://localhost:2115/aplikacja). Do trybu demo wystarczy samo polecenie powyżej. Jeśli potrzebujesz AI, skopiuj `prototyp/.env.example` do `prototyp/.env`, uzupełnij klucze i ustaw `MOBYWATEL_PORT=127.0.0.1:2115` przed uruchomieniem.
 
 ## Ustawienia (zmienne środowiskowe)
 
@@ -111,10 +110,52 @@ Zastrzeżenia, zanim zaczniesz:
 - Przy `PROVIDER=zgodny` przez wskazane API idzie tylko rozmowa z asystentem. Głos i tłumaczenie rozmowy dalej korzystają z OpenAI,
   jeśli podasz `OPENAI_API_KEY`, a bez tego klucza są wyłączone.
 
+### Gotowy zestaw: PLLuM odpowiada z kart gov.pl, Bielik wywołuje narzędzia
+
+Podział ról odpowiada temu, co każdy model robi najlepiej:
+
+- **Bielik 11B v3.1** prowadzi rozmowę i wywołuje narzędzia. Ta wersja ma wywoływanie funkcji, ustrukturyzowane wyjście i tryb rozumowania, a w zadaniach z narzędziami sprawdzano ją na τ²-bench ([Cyfronet AGH, 10.11.2026](https://www.cyfronet.pl/pl/news/2026/premiera-bielika-3-1); model: [speakleash/Bielik-11B-v3.1-Instruct](https://huggingface.co/speakleash/Bielik-11B-v3.1-Instruct), licencja Apache 2.0).
+- **PLLuM** odpowiada na pytania „jak to załatwić” wyłącznie na podstawie kart usług z gov.pl (RAG), tak jak oficjalny Wirtualny asystent w mObywatelu ([gov.pl, 30.12.2025](https://www.gov.pl/web/cyfryzacja/nowa-usluga-w-mobywatelu-wirtualny-asystent-ulatwi-korzystanie-z-uslug-publicznych); model: [CYFRAGOVPL/PLLuM-12B-chat-2512](https://huggingface.co/CYFRAGOVPL/PLLuM-12B-chat-2512)).
+  Gdy Bielik wywoła narzędzie `karta_uslugi`, serwer znajduje karty w lokalnej bazie wiedzy, PLLuM streszcza je w kilku zdaniach, a Bielik dostaje to streszczenie razem z kartami (`serwer/dane.py`, `serwer/agent.py`: `odpowiedz_z_wiedzy`).
+
+```bash
+# 1. Bielik: rozmowa i narzędzia (vLLM, port 8000). Parser wywołań narzędzi dobierz według karty modelu i dokumentacji vLLM.
+vllm serve speakleash/Bielik-11B-v3.1-Instruct --port 8000 --enable-auto-tool-choice --tool-call-parser <parser>
+# 2. PLLuM: odpowiedzi z kart gov.pl (bez narzędzi, port 8001)
+vllm serve CYFRAGOVPL/PLLuM-12B-chat-2512 --port 8001
+
+# 3. Serwer prototypu
+export PROVIDER=zgodny
+export OPENAI_BASE_URL="http://127.0.0.1:8000/v1"
+export MODEL="speakleash/Bielik-11B-v3.1-Instruct"
+export WIEDZA_MODEL="CYFRAGOVPL/PLLuM-12B-chat-2512"
+export WIEDZA_BASE_URL="http://127.0.0.1:8001/v1"   # bez tej zmiennej PLLuM jest szukany pod adresem z OPENAI_BASE_URL
+python3 serwer/server.py
+```
+
+| Zmienna | Domyślnie | Opis |
+|---|---|---|
+| `WIEDZA_MODEL` | (brak) | model, który streszcza karty gov.pl dla głównego modelu; bez tej zmiennej główny model czyta karty sam |
+| `WIEDZA_BASE_URL`, `WIEDZA_API_KEY` | `OPENAI_BASE_URL`, `MODEL_API_KEY` | adres i klucz API zgodnego z OpenAI dla `WIEDZA_MODEL` |
+| `ANONIMIZUJ` | `1` przy `PROVIDER=zgodny` | zamiana danych osobowych na znaczniki przed wysłaniem do modelu (patrz niżej) |
+
+Co widać w aplikacji: `/api/health` zwraca `model_pl` i `wiedza_model_pl` („Bielik”, „PLLuM”), a źródło pod odpowiedzią wskazuje model, który jej udzielił (`mockup/asystent-info.js`). Etykieta jest też wymogiem przejrzystości: od 2.08.2026 art. 50 AI Act
+wymaga, żeby od pierwszej rozmowy było jasne, że odpowiada AI ([Komisja Europejska, FAQ](https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act)).
+
+### Anonimizacja danych osobowych przed modelem
+
+Przy `PROVIDER=zgodny` (domyślnie `ANONIMIZUJ=1`) serwer, zanim wyśle rozmowę do modelu, zamienia numery PESEL, numery dowodów, kont bankowych,
+telefonów i adresy e-mail na znaczniki (`[PESEL_1]`, `[DOWOD_1]`…). Po odpowiedzi wstawia prawdziwe wartości z powrotem, także w argumentach
+wywołań narzędzi, więc rejestry dostają prawdziwy PESEL, a model go nie widzi (`serwer/agent.py`: `anonimizuj`, `przywroc`). Tak samo robi
+ukraiński asystent Diia.AI: model pracuje na znacznikach, a dane wstawia z powrotem bezpieczny backend
+([Interoperable Europe, opis Diia.AI](https://interoperable-europe.ec.europa.eu/collection/public-sector-tech-watch/diiaai-ukraines-national-ai-agent-government-services)).
+Ograniczenia: wzorce łapią numery w typowym zapisie. Imion, nazwisk i adresów serwer nie maskuje, bo asystent musi ich używać. Dziennik `serwer/agent.log`
+zapisuje rozmowę w postaci sprzed anonimizacji.
+
 ## Bezpieczeństwo i prywatność
 
 - Serwer nie ma logowania ani limitów. Każdy, kto dostanie się do jego adresu, korzysta z Twoich kluczy API.
-  Domyślnie słucha tylko na `127.0.0.1`, a `docker-compose.yml` wystawia port tylko lokalnie. Nie wystawiaj go do internetu bez własnej ochrony.
+  Przy uruchomieniu bez Dockera serwer domyślnie słucha na `127.0.0.1`. W Docker Compose z kluczami API publikuj port tylko lokalnie, ustawiając `MOBYWATEL_PORT=127.0.0.1:2115`.
 - Serwer zapisuje dziennik (`serwer/agent.log`): wiadomości wpisane do asystenta, rozpoznany tekst nagrań, użyte narzędzia i czasy odpowiedzi.
   Nagrania głosu nie są zapisywane na dysku, ale trafiają do dostawcy rozpoznawania mowy.
 - Treść rozmów trafia do wybranego dostawcy modelu na jego zasadach.

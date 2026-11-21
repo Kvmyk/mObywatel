@@ -3,7 +3,7 @@
 Uruchomienie: python3 server.py [port]   (domyślnie 8790)"""
 import json, os, sys, time, uuid, threading, urllib.request, urllib.error, traceback
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import agent, tlumacz
@@ -132,13 +132,26 @@ class H(SimpleHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0)
         return self.rfile.read(n) if n else b''
     def do_GET(self):
-        p = urlparse(self.path).path
+        url = urlparse(self.path)
+        p = url.path
+        segmenty = p.strip('/').split('/')
+        if len(segmenty) == 2 and segmenty[0] in tlumacz.JEZYKI and segmenty[1] == 'aplikacja':
+            q = [(k, v) for k, v in parse_qsl(url.query, keep_blank_values=True) if k != 'lang']
+            q.append(('lang', segmenty[0]))
+            self.send_response(302)
+            self.send_header('Location', '/aplikacja?' + urlencode(q))
+            self.end_headers()
+            return
         if p == '/api/health':
             if zablokowane(): return self.js(dict(agent=True, stt=True, tts=False, provider='brak', model='brak', blokada=True))
             prov = agent.PROVIDER
             glos = bool(k('openai') or k('elevenlabs'))
+            model = agent.OPENAI_MODEL if prov == 'openai' else agent.ZGODNY_MODEL if prov == 'zgodny' else (agent._model_ok or agent.MODELE[0])
+            # model_pl, wiedza_model_pl: aplikacja pokazuje „Odpowiada: Bielik / PLLuM”; anonimizacja: dane osobowe zamieniane na znaczniki przed modelem
             return self.js(dict(agent=bool(k(prov)), stt=glos, tts=bool(k('openai') or el_ok('tts')), provider=prov,
-                                glos=dict(stt='elevenlabs' if el_ok('stt') else 'openai', tts='elevenlabs' if el_ok('tts') else 'openai'), model=agent.OPENAI_MODEL if prov == 'openai' else agent.ZGODNY_MODEL if prov == 'zgodny' else (agent._model_ok or agent.MODELE[0])))
+                                glos=dict(stt='elevenlabs' if el_ok('stt') else 'openai', tts='elevenlabs' if el_ok('tts') else 'openai'), model=model,
+                                model_pl=agent.model_pl(model), wiedza_model=agent.WIEDZA_MODEL or None, wiedza_model_pl=agent.model_pl(agent.WIEDZA_MODEL),
+                                anonimizacja=bool(agent.ANONIMIZUJ and prov == 'zgodny')))
         if p in ('/api/i18n', '/api/i18n.js'):
             from urllib.parse import parse_qs
             lang = (parse_qs(urlparse(self.path).query).get('lang') or ['pl'])[0]

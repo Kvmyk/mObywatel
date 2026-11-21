@@ -1,0 +1,139 @@
+.az-form, .az-checklist, .az-steps, .dostep-wrap {
+  display: grid;
+  gap: 0.75rem;
+}
+.az-form label, .qscopepick, .dostep-card label {
+  display: grid;
+  gap: 0.35rem;
+}
+.az-form input, .az-form select, .qscopepick select, .dostep-card textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 0.0625rem solid var(--edge);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.az-checklist label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+.az-checklist input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--red);
+}
+.az-countdown, .az-steps [aria-current="step"] {
+  background: var(--warn-wash);
+  color: var(--warn);
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.8rem;
+}
+.az-steps {
+  padding-inline-start: 1.45rem;
+}
+.az-steps .done span {
+  color: var(--ok);
+}
+.ui .az-link {
+  display: inline-block;
+  padding: 0.7rem 0.95rem;
+  border-radius: 0.7rem;
+  background: var(--red);
+  color: var(--on-red);
+  text-decoration: none;
+  font-weight: 600;
+}
+.ui .src a, .dostep-wrap a {
+  color: var(--ink);
+  text-underline-offset: 0.17rem;
+}
+.dostep-fallback {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+.dostep-fallback::backdrop { background: var(--scrim); }
+@media (min-width: 32.5625rem) {
+  .dostep-fallback {
+    margin: auto;
+    width: 24.375rem;
+    height: min(52.75rem, 100dvh);
+    border-radius: 3.375rem;
+  }
+}
+.dostep-fallback .qtop {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  padding-top: 0.75rem;
+}
+.dostep-fallback > div:last-child { padding: 0 1rem 1rem; }
+.dostep-wrap h3 {
+  margin: 0.6rem 0;
+  font-size: 1rem;
+}
+.dostep-card {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border-radius: 0.85rem;
+}
+.dostep-card li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.dostep-card li + li {
+  border-top: 0.0625rem solid var(--hair);
+}
+.dostep-card small {
+  color: var(--ink2);
+}
+.dostep-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+.dostep-actions button, .qwydluz {
+  padding: 0.45rem 0.7rem;
+  border: 0.0625rem solid var(--edge);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  min-height: 2.75rem;
+}
+.dostep-feedback:empty { margin: 0; }
+.qscanfoot .qalt { margin: 0.2rem; }
+.znak-demo-link { display: grid; place-items: center; min-height: max(44px, 2.75rem); margin-top: 0.6rem; color: inherit; }
+.qscopepick { width: 100%; text-align: left; }
+.qcode { margin: 0.3rem 0; }
+.qcode strong { letter-spacing: 0.1em; }
+.qwydluz { align-self: center; }
+#zWydluzWynik:empty { margin: 0; }
+.status-asystenta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (prefers-color-scheme:dark) {
+  .dostep-actions button, .qwydluz { background: var(--muted-surface); }
+}

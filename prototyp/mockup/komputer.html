@@ -50,6 +50,10 @@ h1{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}
 .mb{display:none}
 .ring{max-width:100%}
 .dl .row b{text-align:right}
+.sign-code{margin:0.75rem 0 0.4rem;font-size:1.125rem}
+.sign-code strong{font-variant-numeric:tabular-nums;letter-spacing:0.12em}
+.sign-time{margin:0.4rem 0;color:var(--ink2)}
+.extend{margin:0.3rem 0 0;color:var(--brand);min-height:2.75rem}
 @media (max-width:640px){
  .nav .in{padding:12px 16px;gap:12px}
  .brand{font-size:20px}
@@ -97,10 +101,14 @@ h1{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}
  </div>
  <div class="box id" id="krok">
   <h2>Potwierdź tożsamość kierowcy</h2>
-  <p class="muted">Bez przepisywania danych i skanów dokumentów. Wystarczy telefon z aplikacją mObywatel.</p>
+  <p class="muted">Do sprawdzenia kierowcy potrzebujemy tylko imienia i nazwiska, zdjęcia oraz danych prawa jazdy.</p>
   <div class="sign"><div class="ring" id="ring"></div>
-   <div class="how"><ol><li data-h>Otwórz aplikację <b>mObywatel</b>.</li><li data-h>Dotknij ikony <b>Potwierdź swoje dane</b>.</li><li data-h>Nakieruj aparat na znak <span class="dt">obok</span><span class="mb">powyżej</span>.</li><li>Potwierdź na telefonie.</li></ol></div></div>
-  <div class="state" id="state"><i></i><span>Czekam na zeskanowanie znaku telefonem…</span></div>
+   <div class="how"><ol><li>Otwórz aplikację <b>mObywatel</b>.</li><li>Wybierz <b>Przekaż swoje dane</b>.</li><li>Zeskanuj znak lub wybierz <b>Wpisz kod</b>.</li><li>Potwierdź zakres na telefonie.</li></ol>
+    <p class="sign-code">Kod <strong id="kod"></strong></p>
+    <p class="sign-time">Zmiana kodu za <b id="pozostalo"></b> s</p>
+    <button type="button" class="link extend" id="wydluz">Wydłuż czas o 60 s</button>
+   </div></div>
+  <div class="state" id="state" role="status"><i></i><span>Czekam na dane…</span></div>
  </div>
  <div class="box id hidden" id="wynik">
   <div class="okhead">✓ Tożsamość potwierdzona przez mObywatel<small id="godz"></small></div>
@@ -108,25 +116,43 @@ h1{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}
   <button class="btn">Przejdź do płatności</button><button class="link" id="reset">Zacznij od nowa</button>
  </div>
 </div>
-<script src="znak-kod.js?v=13"></script>
+<script src="znak-kod.js?v=21"></script>
 <script src="sylwetki.js?v=16"></script>
 <script>
 const DEV='web'+Math.random().toString(36).slice(2,10);
 const KTO='Autoplus Wypożyczalnia Samochodów';
-const ZAKRES=[['Zdjęcie','foto'],['Imię i nazwisko','imie_nazwisko'],['Data urodzenia','data_urodzenia'],['PESEL','pesel'],['Numer dowodu','nr_dowodu'],['Prawo jazdy','prawo_jazdy']];
-let TOKEN=0,done=false;
+const CEL='prawo_jazdy';
+const ZAKRES=[['Zdjęcie','foto'],['Imię i nazwisko','imie_nazwisko'],['Prawo jazdy','prawo_jazdy']];
+const znakServer=/\/komputer\/?$/.test(location.pathname);
+let done=false;
 try{document.getElementById('carimg').innerHTML=SYLWETKI.svg('Toyota Yaris','biały')}catch(e){}
-function nowy(){TOKEN=Math.floor(Math.random()*65536);document.getElementById('ring').innerHTML=ZNAK.svg(TOKEN)}
-nowy();setInterval(()=>{if(!done)nowy()},30000);
+const clock=ZNAK.clock(token=>{
+ document.getElementById('ring').innerHTML=ZNAK.svg(token);
+ document.getElementById('kod').textContent=ZNAK.toCode(token);
+ pozostalo();
+});
+function pozostalo(){document.getElementById('pozostalo').textContent=clock.seconds()}
+clock.rotate();
+setInterval(pozostalo,250);
+document.getElementById('wydluz').onclick=()=>clock.extend();
+const zaproszenie=()=>({token:clock.token,kind:'web',kto:KTO,cel:CEL,zakres:ZAKRES});
+ZNAK.channel(DEV,()=>done?null:zaproszenie(),(share,cel)=>!done&&cel===CEL&&odbierz(share));
 const st=document.getElementById('state');
-function setState(c,t){st.className='state '+c;st.querySelector('span').textContent=t}
+function setState(c,t){st.className='state '+c;const span=st.querySelector('span');if(span.textContent!==t)span.textContent=t}
+function odbierz(share){
+ if(done)return false;
+ if(share.ok&&share.dane)pokaz(share.dane);
+ else setState('no','Druga osoba odmówiła. Możesz poprosić ponownie.');
+ return true;
+}
 async function beat(){
- if(done)return;
- try{const r=await fetch('/api/znak/beat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:DEV,token:TOKEN,kind:'web',kto:KTO,cel:'tozsamosc',zakres:ZAKRES})});const j=await r.json();
-  if(j.zmien)nowy();
-  for(const d of j.otrzymane||[]){if(d.ok&&d.dane){pokaz(d.dane);return}setState('no','Przekazanie danych zostało odrzucone na telefonie. Możesz spróbować ponownie.');setTimeout(()=>{if(st.classList.contains('no'))setState('','Czekam na zeskanowanie znaku telefonem…')},6000);return}
-  if(j.skanuje)setState('tel','Znak zeskanowany. Potwierdź przekazanie danych na telefonie.');
-  else if(!st.classList.contains('no'))setState('','Czekam na zeskanowanie znaku telefonem…');
+ if(done||!znakServer)return;
+ const invitation=zaproszenie();
+ try{const r=await fetch('/api/znak/beat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:DEV,...invitation})});const j=await r.json();
+  if(j.zmien&&clock.token===invitation.token)clock.rotate();
+  if(j.otrzymane?.length){j.otrzymane.forEach(odbierz);return}
+  if(j.skanuje)setState('tel','Potwierdź przekazanie danych na telefonie.');
+  else if(!st.classList.contains('no'))setState('','Czekam na dane…');
  }catch(e){}
 }
 setInterval(beat,1000);beat();
@@ -139,7 +165,16 @@ function pokaz(d){
  document.getElementById('godz').textContent='godz. '+new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
  document.getElementById('krok').classList.add('hidden');document.getElementById('wynik').classList.remove('hidden');
 }
-document.getElementById('reset').onclick=()=>{done=false;nowy();document.getElementById('wynik').classList.add('hidden');document.getElementById('krok').classList.remove('hidden');setState('','Czekam na zeskanowanie znaku telefonem…');beat()};
+document.getElementById('reset').onclick=()=>{
+ done=false;
+ clock.rotate();
+ document.getElementById('dl').replaceChildren();
+ document.getElementById('foto').style.backgroundImage='';
+ document.getElementById('wynik').classList.add('hidden');
+ document.getElementById('krok').classList.remove('hidden');
+ setState('','Czekam na dane…');
+ beat();
+};
 </script>
 </body>
 </html>

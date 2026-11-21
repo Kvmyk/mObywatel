@@ -208,10 +208,78 @@ def do_chat(messages):
         if txt: out.append({'role': 'user', 'content': txt})
     return out
 
+# --- polskie modele: etykieta w aplikacji, PLLuM do odpowiedzi z kart gov.pl (RAG), anonimizacja danych przed modelem ---
+def model_pl(nazwa):
+    """'Bielik' / 'PLLuM' po nazwie modelu (np. speakleash/Bielik-11B-v3.1-Instruct, CYFRAGOVPL/PLLuM-12B-chat), inaczej None."""
+    n = (nazwa or '').lower()
+    return 'Bielik' if 'bielik' in n else 'PLLuM' if 'pllum' in n else None
+
+WIEDZA_MODEL = os.environ.get('WIEDZA_MODEL') or ''           # np. PLLuM: streszcza karty gov.pl, gdy główny model (np. Bielik) wywoła karta_uslugi
+WIEDZA_BAZA = (os.environ.get('WIEDZA_BASE_URL') or ZGODNY_BAZA).rstrip('/')
+WIEDZA_KLUCZ = os.environ.get('WIEDZA_API_KEY') or os.environ.get('MODEL_API_KEY') or ''
+ANONIMIZUJ = os.environ.get('ANONIMIZUJ', '1' if PROVIDER == 'zgodny' else '0') == '1'
+
+# wzór Diia.AI: model widzi znaczniki zamiast identyfikatorów, serwer wstawia dane z powrotem po odpowiedzi
+_PII = [('PESEL', re.compile(r'(?<!\d)\d{11}(?!\d)')),
+        ('KONTO', re.compile(r'\b(?:PL ?)?\d{2}(?: ?\d{4}){6}\b')),
+        ('DOWOD', re.compile(r'\b[A-Z]{3} ?\d{6}\b')),
+        ('TELEFON', re.compile(r'(?<![\d,])(?:\+48 ?)?\d{3}[ -]\d{3}[ -]\d{3}(?!\d|,\d)')),
+        ('EMAIL', re.compile(r'\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b'))]
+
+def anonimizuj(tekst, mapa):
+    """Zamienia PESEL, numery kont, dowodów, telefonów i e-maile na znaczniki [PESEL_1]...; mapa: znacznik -> wartość."""
+    if not isinstance(tekst, str) or not tekst: return tekst
+    odw = {v: k for k, v in mapa.items()}
+    for typ, wz in _PII:
+        def zam(m, typ=typ):
+            v = m.group(0)
+            if v not in odw:
+                z = '[%s_%d]' % (typ, sum(1 for k in mapa if k.startswith('[' + typ + '_')) + 1)
+                mapa[z] = v; odw[v] = z
+            return odw[v]
+        tekst = wz.sub(zam, tekst)
+    return tekst
+
+def przywroc(x, mapa):
+    """Odwrotność anonimizuj, także w argumentach wywołań narzędzi (słowniki, listy)."""
+    if isinstance(x, str):
+        for z, v in mapa.items(): x = x.replace(z, v)
+        return x
+    if isinstance(x, list): return [przywroc(i, mapa) for i in x]
+    if isinstance(x, dict): return {k: przywroc(v, mapa) for k, v in x.items()}
+    return x
+
+def odpowiedz_z_wiedzy(pytanie, karty, log=lambda x: None):
+    """Krótka odpowiedź WIEDZA_MODEL (np. PLLuM) wyłącznie na podstawie kart gov.pl; None, gdy model nie jest ustawiony albo nie odpowiedział."""
+    if not WIEDZA_MODEL or not karty: return None
+    mapa = {}
+    tresc = json.dumps(karty, ensure_ascii=False)[:7000]
+    if ANONIMIZUJ: tresc = anonimizuj(tresc, mapa)
+    body = dict(model=WIEDZA_MODEL, max_tokens=400, temperature=0.1, messages=[
+        {'role': 'system', 'content': 'Odpowiadasz wyłącznie na podstawie podanych kart usług z gov.pl. Jeśli karty nie zawierają odpowiedzi, napisz: Nie wiem. Pisz prostym językiem, najwyżej 5 zdań, na końcu podaj nazwę karty.'},
+        {'role': 'user', 'content': 'Pytanie: %s\n\nKarty usług:\n%s' % (pytanie, tresc)}])
+    nag = {'Content-Type': 'application/json'}
+    if WIEDZA_KLUCZ: nag['Authorization'] = 'Bearer ' + WIEDZA_KLUCZ
+    t0 = time.time()
+    try:
+        req = urllib.request.Request(WIEDZA_BAZA + '/chat/completions', data=json.dumps(body).encode(), headers=nag)
+        with urllib.request.urlopen(req, timeout=ZGODNY_TIMEOUT) as r: out = json.loads(r.read())
+        txt = MYSLI.sub('', (((out.get('choices') or [{}])[0] or {}).get('message') or {}).get('content') or '').strip()
+        log(dict(t='wiedza', model=WIEDZA_MODEL, ms=int((time.time() - t0) * 1000)))
+        return przywroc(txt, mapa) or None
+    except Exception as e:
+        log(dict(t='wiedza_blad', model=WIEDZA_MODEL, err=str(e)[:200]))
+        return None
+
 def zgodny(messages, key, log):
     if not ZGODNY_MODEL: raise BladAPI('PROVIDER=zgodny wymaga zmiennej MODEL')
     tools = [{'type': 'function', 'function': {'name': t['name'], 'description': t['description'], 'parameters': t['input_schema']}} for t in WSZYSTKIE]
-    body = dict(model=ZGODNY_MODEL, messages=do_chat(messages), tools=tools, tool_choice='auto', parallel_tool_calls=False, max_tokens=ZGODNY_MAX)
+    msgs, mapa = do_chat(messages), {}
+    if ANONIMIZUJ:
+        for m in msgs:
+            m['content'] = anonimizuj(m.get('content'), mapa)
+            for c in m.get('tool_calls') or []: c['function']['arguments'] = anonimizuj(c['function']['arguments'], mapa)
+    body = dict(model=ZGODNY_MODEL, messages=msgs, tools=tools, tool_choice='auto', parallel_tool_calls=False, max_tokens=ZGODNY_MAX)
     naglowki = {'Content-Type': 'application/json'}
     if key and key != 'bez-klucza': naglowki['Authorization'] = 'Bearer ' + key
     last = None
@@ -234,7 +302,7 @@ def zgodny(messages, key, log):
         content = []
         txt = msg.get('content')
         if isinstance(txt, list): txt = ''.join(p.get('text', '') for p in txt if isinstance(p, dict))
-        txt = MYSLI.sub('', txt or '').strip()
+        txt = przywroc(MYSLI.sub('', txt or '').strip(), mapa)
         if txt: content.append({'type': 'text', 'text': txt})
         for c in (msg.get('tool_calls') or [])[:1]:   # jedna czynność naraz, jak u pozostałych dostawców
             f = c.get('function') or {}
@@ -242,7 +310,7 @@ def zgodny(messages, key, log):
             if not isinstance(a, dict):
                 try: a = json.loads(a or '{}')
                 except Exception: a = {}
-            content.append({'type': 'tool_use', 'id': c.get('id') or 'z%d' % int(time.time() * 1000), 'name': f.get('name'), 'input': a if isinstance(a, dict) else {}})
+            content.append({'type': 'tool_use', 'id': c.get('id') or 'z%d' % int(time.time() * 1000), 'name': f.get('name'), 'input': przywroc(a, mapa) if isinstance(a, dict) else {}})
         u = out.get('usage') or {}
         log(dict(t='llm', model=out.get('model', ZGODNY_MODEL), ms=int((time.time() - t0) * 1000),
                  usage=dict(input=u.get('prompt_tokens'), output=u.get('completion_tokens'))))

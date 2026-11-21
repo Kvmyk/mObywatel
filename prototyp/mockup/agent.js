@@ -3,6 +3,19 @@ let AGENT=false,NEXT_VOICE=false;
 const scriptRoute=route,scriptStartTopic=startTopic;
 CONVS.forEach(c=>{c.api=[];c.stan=null});
 const _mk=mkConv;mkConv=function(box){const c=_mk(box);c.api=[];c.stan=null;return c};
+const statusAsystenta=el('<div class="status-asystenta" role="status"></div>');
+app.append(statusAsystenta);
+let oczekiwaniaAsystenta=0;
+function oczekiwanieAsystenta(zmiana){
+ oczekiwaniaAsystenta+=zmiana;
+ if(oczekiwaniaAsystenta===1&&zmiana===1)statusAsystenta.textContent='Czekam na odpowiedź asystenta…';
+ if(oczekiwaniaAsystenta===0)statusAsystenta.textContent='';
+}
+const powiedz=say;
+say=async function(t){
+ oczekiwanieAsystenta(1);
+ try{await powiedz(t)}finally{oczekiwanieAsystenta(-1)}
+};
 
 function botText(html,txt){clearEmpty();msgs.append(el(`<div class="msg bot" data-t="0">${html}</div>`));end();touch('bot',txt||plain(html))}
 function lockOld(box){box.querySelectorAll('.ui .actions').forEach(x=>x.remove());box.querySelectorAll('.chips').forEach(x=>x.remove())}
@@ -10,11 +23,12 @@ function lockOld(box){box.querySelectorAll('.ui .actions').forEach(x=>x.remove()
 async function agentCall(c,extra,voice){
  inflight++;CALLS++;KONIEC=false;if(VOICE)vstate('think');
  const ty=el('<div class="typing"><i></i><i></i><i></i></div>');c.el.append(ty);end();
+ oczekiwanieAsystenta(1);
  let res=null,err=null;
  try{
   const r=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({conv:c.id,messages:c.api,stan:c.stan,osoba:OS.id,lang:window.LANG||'pl'},extra))});
   res=await r.json();if(!r.ok)err=res.error||('HTTP '+r.status);
- }catch(e){err=String(e)}
+ }catch(e){err=String(e)}finally{oczekiwanieAsystenta(-1)}
  CALLS--;ty.remove();
  try{
   if(err){if(VOICE)vstate('idle');return {err}}
@@ -24,6 +38,7 @@ async function agentCall(c,extra,voice){
  }finally{settle()}
 }
 async function agentSend(t,opts={}){
+ if(!navigator.onLine){await say('Nie masz internetu, więc asystent AI teraz nie odpowie. Dokumenty działają bez sieci. Spróbuj, gdy połączenie wróci.');return}
  const c=WR,typed=!opts.chip;let voice=opts.voice||NEXT_VOICE;NEXT_VOICE=false;
  if(typed)c.voiceMode=voice;else voice=!!c.voiceMode;
  clearStage();lockOld(c.el);
@@ -31,8 +46,28 @@ async function agentSend(t,opts={}){
  const ft=voice&&VOICE&&typed?setTimeout(fillerPlay,600):null;   // agent myśli dłużej niż chwilę: krótkie „Już sprawdzam.”
  const r=await agentCall(c,{},voice);
  clearTimeout(ft);
- if(r&&r.err){c.api.pop();console.warn('agent:',r.err);await scriptRoute(t)}
+ if(r&&r.err){c.api.pop();console.warn('agent:',r.err);await bladAgenta(t,r.err)}
 }
+/* błąd asystenta: żadnego cichego przełączenia na skrypt. Mówimy, co się stało, i pytamy, co dalej. */
+async function bladAgenta(t,err){
+ const pow=/klucz|key|401|403/i.test(err)?'brak dostępu do modelu':/timeout|timed out|czas/i.test(err)?'model nie odpowiedział na czas':/Failed to fetch|NetworkError|HTTP 5|50[0-9]/i.test(err)?'serwer jest niedostępny':'błąd po stronie modelu';
+ await info({icon:'alert',tone:'warn',title:'Asystent AI nie odpowiada',body:'Nie udało się połączyć z modelem językowym ('+pow+'). Nic nie zostało wysłane. Możesz spróbować jeszcze raz albo przejść do trybu demo: wtedy odpowiadają gotowe scenariusze z fikcyjnymi danymi, a nie rejestry.'});
+ chips([{label:'Spróbuj ponownie',say:t,go:()=>agentSend(t,{chip:true})},{label:'Przejdź do trybu demo',go:()=>{trybDemo('Asystent AI nie odpowiadał ('+pow+').');scriptRoute(t)}}],true);
+}
+/* tryb demo: widoczna etykieta w pasku rozmowy (asystent-info.js) i scenariusze ze scenarios.js */
+function trybDemo(powod){
+ AGENT=false;window.AGENT_TRYB='demo';window.AGENT_POWOD=powod||'';
+ if(app.dataset.agent){delete app.dataset.agent;route=scriptRoute;startTopic=scriptStartTopic}
+ window.dispatchEvent(new CustomEvent('mob:tryb'));
+}
+/* offline: dokumenty działają bez sieci, asystent i wysyłanie spraw czekają na połączenie */
+(function(){
+ const b=document.createElement('div');b.className='offline-bar';b.setAttribute('role','status');
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 4-2.4M19 12.9a10 10 0 0 0-2.6-1.9M2 9.4a15 15 0 0 1 4.3-2.8M22 9.4A15 15 0 0 0 11 5.5M12 20h.01"/></svg><span>Brak internetu. Dokumenty działają bez sieci. Asystent i wysyłanie spraw wrócą, gdy połączenie wróci.</span>';
+ app.append(b);
+ const pokaz=()=>{b.classList.toggle('on',!navigator.onLine);app.classList.toggle('offline',!navigator.onLine)};
+ window.addEventListener('online',pokaz);window.addEventListener('offline',pokaz);pokaz();
+})();
 async function agentConfirm(id,ok){
  const c=WR;const r=await agentCall(c,{confirm:{id,ok}},!!c.voiceMode);
  if(r&&r.err)await say(ok?'Nie udało się połączyć z rejestrem. Spróbuj jeszcze raz za chwilę.':'Anulowałem. Nic nie zostało wysłane.');
@@ -183,12 +218,17 @@ function vmicTap(){
 }
 
 async function initAgent(){
- if(/tryb=skrypt/.test(location.search))return;
+ window.AGENT_TRYB='demo';
+ if(/tryb=skrypt/.test(location.search)){trybDemo('Wybrano tryb skryptowy.');return}
  try{const r=await fetch('/api/health',{cache:'no-store'});const j=await r.json();AGENT=!!j.agent;window.AGENT_INFO=j}catch(e){AGENT=false}
- if(!AGENT)return;
+ if(!AGENT){trybDemo('Brak serwera z asystentem AI, odpowiadają gotowe scenariusze.');return}
+ // serwer zna tylko swoje osoby (serwer/persony.py); dla innej osoby asystent pokazałby cudze dane
+ const znane=(window.AGENT_INFO&&window.AGENT_INFO.osoby)||['marta','jan','ewa','kacper'];
+ if(!znane.includes(OS.id)){trybDemo('Serwer asystenta nie zna osoby '+OS.imie+', odpowiadają gotowe scenariusze.');return}
+ window.AGENT_TRYB='ai';
  app.dataset.agent='1';
+ window.dispatchEvent(new CustomEvent('mob:tryb'));
  route=t=>agentSend(t);
- startTopic=function(t){if(VIS.title)newConv();enterChat();act(()=>{addUser(t);route(t)})};
  $('#mic').onclick=()=>enterVoice();
  $('#vmic').onclick=vmicTap;
  $('#vkbd').onclick=()=>{exitVoice();setTimeout(()=>input.focus(),50)};

@@ -21,7 +21,7 @@ function docActions(d){
   auto:['car','OC i badanie',()=>startTopic(OS.ask.auto)]}[d.id];
  if(d.id==='dowod')base[0]=['scan','Potwierdź dane',()=>openDocQR(d.id)];
  const ask=['dots','Zapytaj',()=>startTopic(OS.ask[d.id]||'Opowiedz mi o tym dokumencie')];
- return [...base,ctx,ask];
+ return ctx?[...base,ctx,ask]:[...base,ask];
 }
 const statusH=d=>d.alert?`<span class="bad">${svg('alert')}${d.alert}</span>`:`<span class="good">${svg('check')}${d.sub}</span>`;
 
@@ -113,21 +113,10 @@ function layoutAlt(top,h,W){
  return 0;
 }
 
-/* menu rozwijane z góry: przełączanie wariantów */
+/* przełączanie układu dokumentów z panelu pokazu */
 function setVariant(v){
- if(v===VARIANT){closeMenu();return}
- VARIANT=v;app.dataset.v=v;carIdx=0;buildAlt();layout();renderMenu();closeMenu();
- try{const u=new URL(location.href);u.searchParams.set('uklad',v);history.replaceState(null,'',u.toString())}catch(e){}
+ if(v===VARIANT||!LAYOUTS.some(([id])=>id===v))return;
+ VARIANT=v;app.dataset.v=v;carIdx=0;buildAlt();layout();if(window.odswiezStatusy)odswiezStatusy();
+ try{const u=new URL(location.href);u.searchParams.set('uklad',v);history.replaceState(history.state,'',u.toString())}catch(e){}
 }
-function renderMenu(){
- const m=$('#lmenu');if(!m)return;
- const mo=m.querySelector('.mo');if(mo){mo.innerHTML=Object.values(OSOBY).map(o=>`<button data-o="${o.id}" class="${o.id===OS.id?'on':''}" aria-label="${o.imie} ${o.nazwisko}, ${o.opis}"><span class="oav" style="background-image:url(assets/foto-${o.id}.jpg)"></span><b>${o.imie}</b><small>${o.opis.split(',')[0]}</small></button>`).join('');
-  mo.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.o===OS.id){closeMenu();return}zmienOsobe(b.dataset.o)})}
- m.querySelector('.ml').innerHTML=LAYOUTS.map(([k,t,s])=>`<button data-k="${k}" class="${k===VARIANT?'on':''}"><span class="mi mi-${k}"><i></i><i></i><i></i><i></i></span><span class="mt"><b>${t}</b><small>${s}</small></span>${k===VARIANT?svg('check'):''}</button>`).join('');
- m.querySelectorAll('.ml button').forEach(b=>b.onclick=()=>setVariant(b.dataset.k));
-}
-function openMenu(){if(app.classList.contains('chatting'))return;closeHist();renderMenu();app.classList.add('menu');$('#title').setAttribute('aria-expanded','true')}
-function closeMenu(){app.classList.remove('menu');$('#title').setAttribute('aria-expanded','false')}
-$('#title').onclick=()=>app.classList.contains('menu')?closeMenu():openMenu();
-$('#lmenu .scrim').onclick=closeMenu;
 buildAlt();

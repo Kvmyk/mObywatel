@@ -2,5 +2,6 @@
 prototyp/serwer/wiedza/cards.jsonl
 prototyp/serwer/wiedza/chunks.jsonl
 prototyp/serwer/agent.log
+prototyp/serwer/i18n/_zrodla.json
 __pycache__/
 .env

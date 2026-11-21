@@ -1,0 +1,94 @@
+/* przejrzysty asystent (asystent-info.js), Face ID z PIN-em (core.js faceid), stan offline i błąd asystenta (agent.js), Pomoc bliskiej osobie (bliscy.js).
+   Jednostki rem, kolory ze zmiennych style.css; cele dotyku co najmniej 2.75rem (44 px). */
+
+/* ---------- pasek nad rozmową ---------- */
+.ai-bar:not(.sheethd){display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.25rem 1rem}
+.ai-title{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.125rem .375rem;text-align:center}
+.ai-title h2{margin:0;font-size:1rem;line-height:1.25;font-weight:700}
+.ai-tryb{color:var(--ink2);background:var(--muted-surface);border-radius:.5rem;padding:.125rem .375rem;font-size:.75rem;line-height:1.2;font-weight:600}
+.ai-pomoc{display:grid;place-items:center;min-width:2.75rem;min-height:2.75rem;border-radius:50%;color:var(--ink2)}
+.ai-pomoc svg{width:1.25rem;height:1.25rem}
+.ai-pomoc:focus-visible,.ai-btn:focus-visible,.ai-row:focus-visible,.ai-x:focus-visible,.ai-more:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+
+/* źródło pod odpowiedzią asystenta */
+.msg.bot .ai-src{display:block;margin-top:.375rem;font-size:.8125rem;line-height:1.35;color:var(--ink2)}
+
+/* pusty ekran rozmowy: link do „Co potrafię” */
+.empty .ai-more{display:inline-flex;align-items:center;min-height:2.75rem;margin:-.375rem 0 .625rem;padding:0;font-size:.9375rem;font-weight:600;color:var(--red-dark);text-decoration:underline;text-underline-offset:.1875rem}
+
+/* ---------- arkusz (okno dialogowe) ---------- */
+.ai-sheet{position:absolute;inset:0;z-index:96;display:flex;flex-direction:column;justify-content:flex-end}
+.ai-scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .2s}
+.ai-sheet.on .ai-scrim{opacity:1}
+.ai-panel{position:relative;max-height:88%;display:flex;flex-direction:column;background:var(--bg);border-radius:1.5rem 1.5rem 0 0;transform:translateY(100%);transition:transform .35s var(--ease);padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+.ai-sheet.on .ai-panel{transform:none}
+.ai-ph{display:flex;align-items:center;gap:.5rem;padding:1rem 1rem .5rem 1.25rem}
+.ai-ph h2{flex:1;margin:0;font-size:1.25rem;line-height:1.3;font-weight:700;color:var(--ink)}
+.ai-x{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;background:var(--surface);color:var(--ink)}
+.ai-x svg{width:1.25rem;height:1.25rem}
+.ai-pb{overflow-y:auto;padding:0 1.25rem 1rem;font-size:1rem;line-height:1.5;color:var(--ink)}
+:is(.ai-pb,.ai-info) h3{margin:1rem 0 .25rem;font-size:1.0625rem;line-height:1.35;font-weight:700}
+:is(.ai-pb,.ai-info) p{margin:.25rem 0 .75rem}
+:is(.ai-pb,.ai-info) a{color:var(--red-dark);font-weight:600}
+.ai-lead{font-weight:600}
+.ai-small{font-size:.875rem;color:var(--ink2)}
+.ai-list{margin:.25rem 0 .5rem;padding-left:1.25rem}
+.ai-list li{margin:.25rem 0}
+.ai-list.no li::marker{content:"✕  ";color:var(--red-dark)}
+.ai-list.ok li::marker{content:"✓  ";color:var(--ok)}
+.ai-nav{display:flex;gap:.75rem;margin-top:1.25rem}
+.ai-nav .ai-more{display:flex;align-items:center;min-height:2.75rem;min-width:2.75rem;padding:.375rem .625rem;text-underline-offset:.1875rem}
+.tryb-prosty .ai-nav .ai-more{min-height:3rem}
+.ai-btn{flex:1;min-height:3rem;padding:0 1rem;border-radius:.875rem;font-size:1rem;font-weight:600}
+.ai-btn.primary{background:var(--red);color:var(--on-red)}
+.ai-btn.ghost{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--edge)}
+.ai-row{display:flex;flex-direction:column;align-items:flex-start;gap:.125rem;width:100%;min-height:3.5rem;margin:0 0 .625rem;padding:.75rem 1rem;border-radius:1rem;background:var(--surface);text-align:left;text-decoration:none;color:var(--ink)}
+.ai-row b{font-size:1rem;font-weight:600;color:var(--ink)}
+.ai-row small{font-size:.875rem;line-height:1.35;color:var(--ink2);font-weight:400}
+a.ai-row b{color:var(--red-dark)}
+
+/* ---------- Face ID: PIN i nieudane rozpoznanie ---------- */
+.auth .fx{position:absolute;left:1rem;right:1rem;bottom:2.5rem;display:flex;flex-direction:column;gap:.5rem;align-items:stretch}
+.auth .fx:empty{display:none}
+.auth .fx .fxs{margin:0;padding:.75rem 1rem;border-radius:1rem;background:var(--surface);color:var(--ink);font-size:1rem;font-weight:600;text-align:center}
+.auth.fail .fx .fxs{color:var(--red-dark)}
+.auth.fail .box{animation:none}
+.auth.fail .face{animation:none;color:#ff8a8a}
+.auth.pin .box{display:none}
+.auth .pinf{display:flex;flex-direction:column;gap:.5rem;padding:1rem;border-radius:1.25rem;background:var(--surface);color:var(--ink)}
+.auth .pinf label{font-size:1.0625rem;font-weight:700}
+.auth .pinf input{min-height:3rem;padding:0 1rem;border-radius:.75rem;border:1px solid var(--ink3);background:var(--bg);color:var(--ink);font-size:1.375rem;letter-spacing:.4em;text-align:center}
+.auth .pinf input:focus-visible{outline:.1875rem solid var(--red);outline-offset:.0625rem}
+.auth .pinf small{font-size:.875rem;color:var(--ink2)}
+.auth .pinf .err{color:var(--red-dark);font-weight:600}
+.auth .fx .btn{flex:none;min-height:3rem}
+
+/* ---------- offline ---------- */
+.offline-bar{position:absolute;left:.75rem;right:.75rem;top:calc(var(--menuTop,6rem) - .25rem);z-index:94;display:none;gap:.5rem;align-items:flex-start;padding:.625rem .875rem;border-radius:.875rem;background:var(--warn-wash);color:var(--warn);font-size:.875rem;line-height:1.35;font-weight:600;box-shadow:0 .25rem 1rem rgba(15,25,60,.12)}
+.offline-bar.on{display:flex}
+.offline-bar svg{width:1.125rem;height:1.125rem;flex:none;margin-top:.0625rem}
+
+/* ---------- Pomoc bliskiej osobie (bliscy.js) ---------- */
+.bl-ctx{flex:none;display:none;align-items:center;gap:.5rem;margin:0 1rem .25rem;padding:.375rem .375rem .375rem .875rem;border-radius:1rem;background:var(--ink);color:var(--bg);font-size:.9375rem;font-weight:600;line-height:1.3}
+.bl-ctx.on{display:flex}
+.bl-ctx span{flex:1;min-width:0}
+.bl-ctx button{min-height:2.75rem;padding:0 .875rem;border-radius:1.375rem;background:var(--bg);color:var(--ink);font-size:.875rem;font-weight:700}
+.bl-card{margin:0 0 .75rem;padding:.875rem 1rem;border-radius:1rem;background:var(--surface)}
+.bl-card h3{margin:0 0 .25rem}
+.bl-meta{display:flex;flex-wrap:wrap;gap:.375rem;margin:.375rem 0}
+.bl-tag{display:inline-block;padding:.25rem .625rem;border-radius:.75rem;background:var(--ok-wash);color:var(--ok);font-size:.8125rem;font-weight:600}
+.bl-tag.off{background:var(--bg);color:var(--ink2)}
+.bl-log{margin:.25rem 0 0;padding:0;list-style:none;font-size:.875rem;color:var(--ink2)}
+.bl-log li{padding:.375rem 0;border-top:1px solid var(--hair)}
+.bl-log time{font-variant-numeric:tabular-nums;margin-right:.375rem;color:var(--ink)}
+.bl-zakres{display:flex;flex-direction:column;gap:.5rem;margin:.5rem 0}
+.bl-zakres label{display:flex;align-items:center;gap:.625rem;min-height:2.75rem;font-size:1rem}
+.bl-zakres input{width:1.375rem;height:1.375rem;accent-color:var(--red)}
+.bl-zakres select{min-height:2.75rem;padding:0 .5rem;border-radius:.625rem;border:1px solid var(--ink3);background:var(--surface);color:var(--ink);font-size:1rem}
+
+@media (prefers-color-scheme:dark){
+  .ai-panel{border-top:1px solid var(--edge)}
+  .ai-x{background:var(--muted-surface)}
+  .bl-ctx{background:var(--muted-surface);color:var(--ink)}
+  .bl-ctx button{background:var(--surface);box-shadow:inset 0 0 0 1px var(--edge)}
+}

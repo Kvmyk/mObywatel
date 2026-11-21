@@ -40,22 +40,31 @@ function sylH(d){if(!d.model)return '';const m=(d.more||[])[0];
 function sylBanner(p){if(!p||!p.model||typeof SYLWETKI==='undefined')return '';
  return `<div class="sylban">${SY(p.model,p.kolor,{label:p.model})}${p.nr?`<span class="sylnr">${plateH(p.nr)}</span>`:''}</div>`}
 const PHOTO=`<span class="ph" role="img" aria-label="Zdjęcie: ${OS.imie} ${OS.nazwisko}"></span>`;
-const LIVE='<span class="live" role="button" aria-label="Mój znak mObywatela: powiększ, aby przyjąć dane"></span>';
+const LIVE='<button type="button" class="live" aria-label="Mój znak mObywatela: powiększ, aby przyjąć dane"></button>';
 /* prywatność: po otwarciu aplikacji mDowód pokazuje tylko zdjęcie i imię */
 const PRIV=(full,short)=>`<span class="pvf">${full}</span><span class="pvs">${short}</span>`;
-const REVEAL='<span class="reveal" role="button" tabindex="0" aria-label="Pokaż dane z mDowodu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Pokaż dane</span>';
+const REVEAL='<button type="button" class="reveal" aria-label="Pokaż dane z mDowodu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Pokaż dane</button>';
 function shortName(n){const p=n.split(' ');return p.length>1?p.slice(0,-1).join(' '):n}
-function faceHTML(d){
+function faceHTML(d,actions=false){
  const cells=d.f.map(([k,v])=>`<span><small>${k}</small><b>${v}</b></span>`).join('');
- const ttl=`<span class="ttl">${d.name}</span>`;
- if(d.plate)return `<span class="face">${ttl}${sylH(d)}<span class="ov veh">${plateH(d.plate)}<span class="col"><span class="nm">${d.holder}</span><span class="dl">${cells}</span></span></span></span>`;
- return `<span class="face">${ttl}${d.id==='dowod'?LIVE:''}<span class="ov">${d.photo?PHOTO:''}<span class="col">${d.id==='dowod'?`<span class="nm">${PRIV(d.holder,shortName(d.holder))}</span><span class="dl pv">${cells}</span>${REVEAL}`:`<span class="nm">${d.holder}</span><span class="dl">${cells}</span>`}</span></span></span>`;
+ const Tag=actions?'div':'span',Title=actions?'h3':'span';
+ const ttl=`<${Title} class="ttl">${d.name}</${Title}>`;
+ if(d.plate)return `<${Tag} class="face">${ttl}${sylH(d)}<span class="ov veh">${plateH(d.plate)}<span class="col"><span class="nm">${d.holder}</span><span class="dl">${cells}</span></span></span></${Tag}>`;
+ return `<${Tag} class="face">${ttl}${d.id==='dowod'&&actions?LIVE:''}<span class="ov">${d.photo?PHOTO:''}<span class="col">${d.id==='dowod'?`<span class="nm">${PRIV(d.holder,shortName(d.holder))}</span><span class="dl pv">${cells}</span>${actions?REVEAL:''}`:`<span class="nm">${d.holder}</span><span class="dl">${cells}</span>`}</span></span></${Tag}>`;
 }
 const STACK_ORDER=DOCS.map(d=>d.id).reverse();
 function renderStack(){
  const st=$('#stack');st.innerHTML='';
- STACK_ORDER.map(id=>DOCS.find(d=>d.id===id)).forEach((d,i)=>{const c=document.createElement('button');c.className='card';c.style.backgroundImage=`url(${d.img})`;c.setAttribute('aria-label',d.name);c.style.zIndex=i+1;c.innerHTML=faceHTML(d);
-  c.onclick=()=>{if(app.classList.contains('chatting')){exitChat();return}openDoc(d.id)};st.append(c)});
+ STACK_ORDER.map(id=>DOCS.find(d=>d.id===id)).forEach((d,i)=>{
+  const c=document.createElement('div');
+  c.className='card';
+  c.dataset.id=d.id;
+  c.style.backgroundImage=`url(${d.img})`;
+  c.style.zIndex=i+1;
+  c.innerHTML=faceHTML(d,true)+`<button type="button" class="card-open" aria-label="${d.name}: otwórz szczegóły"></button>`;
+  c.querySelector('.card-open').onclick=()=>openDoc(d.id);
+  st.append(c);
+ });
 }
 renderStack();
 
@@ -65,33 +74,49 @@ function layout(){
  const T=framed?50:Math.max(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0,6);
  const comp=$('#composer').offsetHeight;
  $('#top').style.top=T+'px';
- const titleTop=T+6; $('#title').style.top=titleTop+'px';app.style.setProperty('--histTop',(T+52)+'px');app.style.setProperty('--voiceTop',(T+52)+'px');app.style.setProperty('--qtopPad',(T+6)+'px');app.style.setProperty('--menuTop',(T+56)+'px');
+ const titleTop=T+$('#top').offsetHeight;
+ const title=$('#title');
+ title.style.top=titleTop+'px';
+ const homeTop=titleTop+title.offsetHeight+6;
+ app.style.setProperty('--histTop',titleTop+'px');app.style.setProperty('--voiceTop',titleTop+'px');app.style.setProperty('--qtopPad',(T+6)+'px');app.style.setProperty('--menuTop',homeTop+'px');
  const n=DOCS.length;let cardW=W-32,cardH=cardW/1.5;
  const remH=$('#reminders').offsetHeight;
  const chatting=app.classList.contains('chatting');
- const stackTop=chatting?T+54:T+62;
+ const stackTop=chatting?titleTop+2:homeTop;
  const remTop=H-comp-remH-6;
  const avail=remTop-14-stackTop;
- const k=1+(n-1)*0.25;
- if(!chatting&&cardH*k>avail){cardH=Math.max(120,avail/k);cardW=cardH*1.5}
+ if(!chatting){
+  cardH=Math.min(cardH,Math.max(120,avail/(1+(n-1)*0.25)),Math.max(120,avail-(n-1)*44));
+  cardW=cardH*1.5;
+ }
  $('#stack').style.width=cardW+'px';$('#stack').style.margin='0 auto';
- let off=Math.max(cardH*0.25,Math.min(76,(avail-cardH)/(n-1)));
- const cards=[...document.querySelectorAll('.card')];
+ const off=n>1?Math.max(44,cardH*0.25,Math.min(76,(avail-cardH)/(n-1))):0;
+ const cards=[...$('#stack').children];
  if(chatting){
   const pocket=78;
   $('#stackwrap').style.top=stackTop+'px';$('#stackwrap').style.height=pocket+'px';$('#stackwrap').style.overflow='hidden';
   cards.forEach((c,i)=>{const j=n-1-i;c.style.zIndex=i+1;c.style.top=(j*7)+'px';c.style.transform=`scale(${.975-j*0.025})`;c.style.transformOrigin='50% 0'});
-  const ct=T+52;$('#chat').style.top=ct+'px';$('#chat').style.height=(H-ct-comp+14)+'px';
+  const chat=$('#chat'),chatTop=chat.querySelector('.sheethd')?T:titleTop;
+  chat.style.top=chatTop+'px';chat.style.height=Math.max(0,H-chatTop-comp)+'px';
  }else{
   $('#stackwrap').style.top=stackTop+'px';$('#stackwrap').style.height=((n-1)*off+cardH)+'px';$('#stackwrap').style.overflow='visible';
-  cards.forEach((c,i)=>{c.style.zIndex=i+1;c.style.top=(i*off)+'px';c.style.transform='none'});
+  cards.forEach((c,i)=>{
+   c.style.top=(i*off)+'px';c.style.transform='none';
+   c.style.setProperty('--card-hit',i===n-1?'100%':off+'px');
+  });
   const ct=T+54+80;$('#chat').style.top=ct+'px';$('#chat').style.height=(H-ct-comp+14)+'px';
  }
- let used=(n-1)*off+cardH;
- if(!chatting&&typeof layoutAlt==='function'&&VARIANT!=='stos')used=layoutAlt(stackTop,avail,W);
+ if(!chatting&&typeof layoutAlt==='function'&&VARIANT!=='stos'){
+  app.style.setProperty('--list-room',Math.max(44,avail)+'px');
+  layoutAlt(stackTop,avail,W);
+ }
  $('#reminders').style.top=remTop+'px';
 }
 window.addEventListener('resize',layout);
+if(typeof ResizeObserver!=='undefined'){
+ const documentLayoutObserver=new ResizeObserver(layout);
+ ['#top','#title','#composer','#reminders'].map($).filter(Boolean).forEach(element=>documentLayoutObserver.observe(element));
+}
 
 /* ---------- przypomnienia ---------- */
 const TILES=OS.tiles;
@@ -107,21 +132,36 @@ function qrSVG(seed=7){
 function rowsH(rows){return rows.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join('')}
 function openDoc(id){
  const d=DOCS.find(x=>x.id===id),det=$('#detail');
+ if(!d||!det)return;
  const top=getComputedStyle($('.status')).display!=='none'?50:6;
- const hero=id==='dowod'&&d.screen
-  ?`<div class="idcard"><div class="crop"><img src="${d.screen}" alt="mDowód: ${OS.imie} ${OS.nazwisko}">${window.LANG&&window.LANG!=='pl'?`<div class="valid idv">${svg('check')}Dokument ważny</div>`:''}</div></div>`
-  :`<div class="bigcard" style="background-image:url(${d.img})">${faceHTML(d)}</div><div class="valid">${svg('check')}Dokument ważny</div><div class="ui"><div class="rows" style="padding-top:2px">${rowsH(d.rows)}</div></div>`;
- const q=id==='dowod'?[['scan','Potwierdź swoje dane','qr'],['id','Dane dowodu','data'],['shield','Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask']]
-                     :[['scan','Potwierdź dane','qr'],['doc','Szczegóły','data'],['shield','Zgubiony portfel','lost'],['dots','Zapytaj asystenta','ask']];
- det.innerHTML=`<div style="height:${top}px;flex:none"></div><div class="nav"><button class="back" id="dclose">${svg('back')}Wróć</button><b>${d.name}</b><span></span></div>
+ const isDowod=id==='dowod';
+ const visual=isDowod&&d.screen
+  ?`<div class="idcard" aria-hidden="true"><div class="crop"><img src="${d.screen}" alt="">${window.LANG&&window.LANG!=='pl'?`<div class="valid idv">${svg('check')}Dokument ważny</div>`:''}</div></div>`
+  :`<div class="bigcard" style="background-image:url(${d.img})">${faceHTML(d)}</div>`;
+ const fields=isDowod?[
+  ['Imię i nazwisko',OS.moje?.imie_nazwisko||d.holder],
+  ['PESEL',d.f.find(([label])=>label==='PESEL')?.[1]||OS.moje?.pesel],
+  ['Numer dowodu osobistego',d.f.find(([label])=>label==='Dowód osobisty')?.[1]||OS.moje?.nr_dowodu],
+  ['Dowód ważny do',d.f.find(([label])=>label==='Dowód ważny do')?.[1]||d.sub]
+ ]:d.rows;
+ const sign=isDowod&&typeof przyjmijFlow==='function'
+  ?`<div class="actions"><button type="button" class="btn ghost" id="showDocSign">Przyjmij dane</button></div>`:'';
+ const hero=`${visual}<div class="valid">${svg('check')}Dokument ważny</div>
+  <section class="ui" id="docData" tabindex="-1" aria-label="Dane dokumentu"><div class="rows">${rowsH(fields)}</div>${sign}</section>`;
+ const q=id==='dowod'?[['scan','Przekaż swoje dane','qr'],['id','Dane dowodu','data'],['shield','Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask']]
+                     :[['scan','Przekaż swoje dane','qr'],['doc','Szczegóły','data'],['shield','Zgubiony portfel','lost'],['dots','Zapytaj asystenta','ask']];
+ det.setAttribute('aria-label','Szczegóły dokumentu: '+d.name);
+ det.innerHTML=`<div style="height:${top}px;flex:none"></div><div class="nav"><button class="back" id="dclose" aria-label="Wróć do ekranu głównego">${svg('back')}Wróć</button><b>${d.name}</b><span></span></div>
   <div class="clock" id="dclock"></div>
   <div class="body">${hero}<div class="quick">${q.map(x=>`<button data-a="${x[2]}"><i>${svg(x[0])}</i>${x[1]}</button>`).join('')}</div><div class="qrbox" id="qrbox"></div></div>`;
  tick();det.classList.add('on');
  $('#dclose').onclick=()=>det.classList.remove('on');
+ const showSign=$('#showDocSign');
+ if(showSign)showSign.onclick=()=>przyjmijFlow({});
  det.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{
   const a=b.dataset.a;
   if(a==='qr'){qrFlow({doc:id});return}
-  if(a==='data')$('#qrbox').innerHTML=`<div class="ui"><div class="rows" style="padding-top:4px">${rowsH(d.rows)}</div></div>`;
+  if(a==='data')$('#docData').focus();
   if(a==='pesel'||a==='lost'){det.classList.remove('on');startTopic(a==='pesel'?'Zastrzeż mój PESEL':rodz('Zgubiłam portfel','Zgubiłem portfel'))}
   if(a==='ask'){det.classList.remove('on');startTopic(OS.ask[id]||'Opowiedz mi o tym dokumencie')}
  });
@@ -130,22 +170,105 @@ function openDoc(id){
 /* ---------- rozmowa ---------- */
 const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function el(h){const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild}
-function end(){requestAnimationFrame(()=>msgs.scrollTo({top:msgs.scrollHeight,behavior:FAST?'auto':'smooth'}))}
+function end(){requestAnimationFrame(()=>msgs.scrollTo({top:msgs.scrollHeight,behavior:FAST||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}))}
 function clearEmpty(){const e=msgs.querySelector('.empty');if(e)e.remove()}
-function addUser(t){clearEmpty();msgs.append(el(`<div class="msg user" data-t="0">${esc(t)}</div>`));end();touch('user',t)}
+function addUser(t){zakonczCofanie();clearEmpty();msgs.append(el(`<div class="msg user" data-t="0">${esc(t)}</div>`));end();touch('user',t)}
 async function say(t){clearEmpty();const ty=el('<div class="typing"><i></i><i></i><i></i></div>');msgs.append(ty);end();await sleep(Math.min(1100,400+t.replace(/<[^>]+>/g,'').length*6));ty.remove();msgs.append(el(`<div class="msg bot">${t}</div>`));end();touch('bot',plain(t))}
 function hd(icon,title){return `<div class="hd"><div class="ic">${svg(icon)}</div><div class="tt">${title}</div></div>`}
 const srcH=s=>s?`<div class="src">${svg('db')}${s}</div>`:'';
 async function card(h){await sleep(160);const c=el(h);msgs.append(c);end();return c}
-function info({icon='doc',title,source,rows=[],body='',flag='',note='',tone='',pojazd=null,tl=0}){
+function info({icon='doc',title,source,rows=[],body='',flag='',note='',tone='',pojazd=null,tl=0,sprawa}){
+ /* karta wyniku (zielona) zostawia ślad w Stanie: sprawa z numerem, terminem i kolejnym krokiem (widać ją w zakładce Sprawy) */
+ if(tone==='ok'&&window.Stan&&Stan.zRezultatu)try{Stan.zRezultatu({icon,title,source,rows,note,sprawa})}catch(e){console.warn('Stan:',e)}
  return card(`<div class="ui ${tone}"${tl?' data-t="0"':''}>${hd(icon,title)}${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${flag?`<div class="flag">${flag}</div>`:''}${note?`<div class="note">${note}</div>`:''}${srcH(source)}</div>`);
 }
-const result=o=>info({icon:'check',tone:'ok',...o});
-async function confirmCard({icon='doc',title,source,rows,note='',body='',label='Potwierdź',then,onCancel,pojazd=null,tl=0}){
- const c=await card(`<div class="ui"${tl?' data-t="0"':''}>${hd(icon,title)}${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}<div class="rows">${rowsH(rows)}</div>${note?`<div class="note">${note}</div>`:''}<div class="actions"><button class="btn ghost">${(window.T||(s=>s))('Anuluj')}</button><button class="btn primary">${label}</button></div>${srcH(source)}</div>`);
- const [no,ok]=c.querySelectorAll('.btn');
- ok.onclick=()=>act(async()=>{c.querySelector('.actions').remove();await faceid();c.classList.add('done');then&&then()});
- no.onclick=()=>act(()=>{c.querySelector('.actions').remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
+let cofanieWyniku=null, przyciskCofnij=null;
+async function result(o){
+ const decyzja=cofanieWyniku;
+ const c=await info({icon:'check',tone:'ok',...o});
+ const heading=c.querySelector('.tt');
+ heading.setAttribute('role','heading');heading.setAttribute('aria-level','3');
+ window.AppFocus?.target(heading);
+ const cofnij=o.cofnij||decyzja?.cofnij;
+ if(cofnij){
+  const tytul=decyzja?.title||o.title;
+  const b=el('<button type="button" class="btn ghost">Cofnij</button>');
+  pokazCofnij({tekst:o.title,cofnij:async()=>{
+   await decyzja?.wykonanie;
+   await cofnij();
+   while(c.nextElementSibling&&!c.nextElementSibling.matches('.msg.user'))c.nextElementSibling.remove();
+   c.replaceChildren(el('<p role="status">Cofnięto: '+esc(tytul)+'</p>'));
+   window.AppFocus?.target(c.firstElementChild);
+  }});
+  przyciskCofnij=b;b.onclick=$('#undoB').onclick;c.append(b);
+ }
+ return c;
+}
+const ANULUJ_ZA={'Zastrzeż':'Nie zastrzegaj','Zablokuj':'Nie blokuj','Zapłać':'Nie płać','Wyślij':'Nie wysyłaj','Podpisz':'Nie podpisuj','Złóż':'Nie składaj','Potwierdź':'Nie potwierdzaj','Przedłuż':'Nie przedłużaj','Odblokuj':'Nie odblokowuj','Unieważnij':'Nie unieważniaj','Zgłoś':'Nie zgłaszaj','Zapisz':'Nie zapisuj','Zmień':'Nie zmieniaj','Przygotuj':'Nie przygotowuj','Zamów':'Nie zamawiaj','Zarezerwuj':'Nie rezerwuj'};
+const nazwaAnulowania=l=>ANULUJ_ZA[String(l||'').split(' ')[0]]||'Nie, wróć';
+let szczegolyPotwierdzenia=0;
+async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0}){
+ const T_=window.T||(s=>s);
+ rows=rows.slice();
+ const ma=re=>rows.some(r=>re.test(String(r[0])));
+ if(decyduje&&!ma(/^decyzję wyda/i))rows.push(['Decyzję wyda',decyduje]);
+ if(oplata&&!ma(/op[łl]ata/i))rows.push(['Opłata',oplata]);
+ const oplacenie=oplata||rows.find(([k])=>/^op[łl]ata/i.test(k))?.[1];
+ const cofanie=odwracalne===false?'nie można cofnąć':odwracalne||cofnij?'można cofnąć':'';
+ const warunki=[oplacenie,cofanie].filter(Boolean).join(' · ');
+ const termin=rows.find(([k])=>/^(termin\b|wizyta w urzędzie$|do$|\d+\. dzień od)/i.test(k));
+ const ostrzezenie=skutek||(termin&&termin[0]+': '+termin[1])||note;
+ const sum=streszczenie||((title||label).replace(/[.!?]$/,'')+'.');
+ const eff=ostrzezenie?`<div class="cc-eff">${svg('alert')}<span>${ostrzezenie}</span></div>`:'';
+ const detId='cc-szczegoly-'+ ++szczegolyPotwierdzenia;
+ const tresc=`${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${note&&note!==ostrzezenie?`<div class="note">${note}</div>`:''}${srcH(source)}`;
+ const szczegoly=tresc?`<button type="button" class="cc-toggle" aria-expanded="false" aria-controls="${detId}">${T_('Pokaż szczegóły')}${svg('chev')}</button><div class="cc-details" id="${detId}" hidden>${tresc}</div>`:'';
+ const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1"><p class="cc-sum">${sum}</p>${eff}${warunki?`<p class="cc-terms">${warunki}</p>`:''}<div class="actions cc-actions"><button type="button" class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button type="button" class="btn primary">${label}</button></div>${szczegoly}</div>`);
+ const actions=c.querySelector('.cc-actions'),[no,ok]=actions.children;
+ const toggle=c.querySelector('.cc-toggle');
+ if(toggle)toggle.onclick=()=>{
+  const panel=c.querySelector('.cc-details'),open=panel.hidden;
+  panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+  toggle.firstChild.textContent=T_(open?'Ukryj szczegóły':'Pokaż szczegóły');
+ };
+ ok.onclick=()=>act(async()=>{
+  zakonczCofanie();await faceid();actions.remove();c.classList.add('done');
+  c.querySelector('.cc-sum').insertAdjacentHTML('afterend',`<p class="cc-status" role="status">${T_('Potwierdzone')}</p>`);
+  window.AppFocus?.target(c.querySelector('.cc-status'));
+  window.__sprawaNowa=null;
+  const decyzja={title,cofnij:cofnij&& (async()=>{
+   await cofnij();
+   if(decyzja.id&&window.Stan?.sprawa(decyzja.id))Stan.usunSprawe(decyzja.id);
+  })};
+  cofanieWyniku=decyzja;
+  try{decyzja.wykonanie=then?.();decyzja.id=window.__sprawaNowa}
+  finally{cofanieWyniku=null}
+
+ });
+ no.onclick=()=>act(()=>{zakonczCofanie();actions.remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
+}
+let cofnijT=null;
+function ukryjCofnij(){clearTimeout(cofnijT);cofnijT=null;$('#undo').hidden=true}
+function zakonczCofanie(){ukryjCofnij();przyciskCofnij?.remove();przyciskCofnij=null}
+function pokazCofnij({tekst='Zrobione.',cofnij}){
+ const u=$('#undo');if(!u||typeof cofnij!=='function')return;
+ zakonczCofanie();
+ const sek=document.querySelector('.tryb-prosty')?20:10;
+ $('#undoT').textContent=tekst;u.style.setProperty('--sek',sek+'s');
+ u.hidden=false;u.classList.remove('run');void u.offsetWidth;u.classList.add('run');
+ let pozostalo=sek*1000,start=null;
+ function zegar(){
+  if(u.hidden)return;
+  const pauza=u.matches(':hover, :focus-within');
+  u.querySelector('.u-bar').style.animationPlayState=pauza?'paused':'running';
+  if(pauza&&start!==null){clearTimeout(cofnijT);pozostalo-=performance.now()-start;start=null}
+  if(!pauza&&start===null){start=performance.now();cofnijT=setTimeout(ukryjCofnij,pozostalo)}
+ }
+ u.onmouseenter=u.onmouseleave=zegar;
+ $('#undoB').onfocus=zegar;
+ $('#undoB').onblur=()=>queueMicrotask(zegar);
+ $('#undoB').onclick=()=>{zakonczCofanie();act(cofnij)};
+ zegar();
 }
 function chips(opts,noT){
  const row=el('<div class="chips"></div>');if(noT)row.dataset.t='0';
@@ -158,12 +281,32 @@ function multi(opts,next,noT){
  const n=el('<button class="next">Dalej</button>');n.onclick=()=>{if(!sel.size)return;act(()=>{row.remove();const a=opts.filter(o=>sel.has(o));addUser(a.join(', '));next(a)})};row.append(n);
  msgs.append(row);end();
 }
-function faceid(){inflight++;return new Promise(r=>{const f=$('#faceid');f.classList.add('on');setTimeout(()=>f.classList.add('done'),FAST?5:900);setTimeout(()=>{f.classList.remove('on','done');r();settle()},FAST?10:1450)})}
+/* potwierdzenie biometrią z drugą drogą (WCAG 2.2, 3.3.8): zawsze można użyć PIN-u; ?faceid=blad pokazuje nieudane rozpoznanie.
+   Zwraca Promise<true>; z opcją {anuluj:true} pokazuje też „Anuluj” i wtedy może zwrócić false. */
+function faceid(opt={}){inflight++;return new Promise(r=>{
+ const f=$('#faceid');let fx=f.querySelector('.fx');if(!fx){fx=document.createElement('div');fx.className='fx';f.append(fx)}
+ f.setAttribute('role','alertdialog');f.setAttribute('aria-modal','true');f.setAttribute('aria-label','Potwierdzenie tożsamości');f.setAttribute('aria-hidden','false');
+ let blad=/faceid=blad/.test(location.search)||!!window.FACEID_BLAD,koniec=false;const T=[];
+ const czysc=()=>{T.forEach(clearTimeout);T.length=0};
+ const zakoncz=ok=>{if(koniec)return;koniec=true;czysc();f.classList.remove('on','done','fail','pin');f.setAttribute('aria-hidden','true');fx.innerHTML='';r(ok);settle()};
+ const przyciski=()=>`<button type="button" class="btn ghost" data-a="pin">Użyj PIN-u</button>${opt.anuluj?'<button type="button" class="btn ghost" data-a="x">Anuluj</button>':''}`;
+ const podepnij=()=>{const p=fx.querySelector('[data-a="pin"]');if(p)p.onclick=pin;const x=fx.querySelector('[data-a="x"]');if(x)x.onclick=()=>zakoncz(false);const s=fx.querySelector('[data-a="znow"]');if(s)s.onclick=skan};
+ const sukces=()=>{f.classList.remove('fail','pin');f.classList.add('done');fx.innerHTML='<p class="fxs" role="status">Potwierdzone</p>';T.push(setTimeout(()=>zakoncz(true),FAST?5:550))};
+ function skan(){czysc();f.classList.remove('fail','done','pin');fx.innerHTML=`<p class="fxs" role="status">Spójrz na telefon</p>${przyciski()}`;podepnij();
+  T.push(setTimeout(()=>{if(blad){blad=false;f.classList.add('fail');fx.innerHTML=`<p class="fxs" role="alert">Nie rozpoznano twarzy</p><button type="button" class="btn primary" data-a="znow">Spróbuj ponownie</button>${przyciski()}`;podepnij();fx.querySelector('[data-a="znow"]').focus()}else sukces()},FAST?5:1300))}
+ function pin(){czysc();f.classList.remove('fail','done');f.classList.add('pin');
+  fx.innerHTML=`<form class="pinf" novalidate><label for="pinIn">Wpisz PIN do mObywatela</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-describedby="pinH"><small id="pinH">W pokazie zadziała dowolny PIN z co najmniej 4 cyfr.</small><button type="submit" class="btn primary">Potwierdź</button>${opt.anuluj?'<button type="button" class="btn ghost" data-a="x">Anuluj</button>':''}</form>`;
+  podepnij();const fm=fx.querySelector('form'),inp=fx.querySelector('#pinIn');inp.focus();
+  fm.onsubmit=e=>{e.preventDefault();if(/^\d{4,8}$/.test(inp.value))sukces();else{let er=fm.querySelector('.err');if(!er){er=document.createElement('small');er.className='err';er.setAttribute('role','alert');inp.after(er)}er.textContent='PIN ma od 4 do 8 cyfr.';inp.setAttribute('aria-invalid','true');inp.focus()}}}
+ f.classList.add('on');skan();
+})}
 let pending=null;
 
 function emptyState(box=VIS.el){
  if(box.children.length)return;
- const e=el(`<div class="empty"><h2>W czym mogę pomóc, ${OS.wolacz}?</h2><p>Załatwię sprawę urzędową, sprawdzę dane w rejestrach i pokażę dokument. Zanim cokolwiek wyślę, poproszę o potwierdzenie.</p><div class="sugg"></div></div>`);
+ // AI Act art. 50: od pierwszej rozmowy mówimy wprost, że to asystent AI i że może się mylić
+ const e=el(`<div class="empty"><h2>W czym mogę pomóc, ${OS.wolacz}?</h2><p>Jestem asystentem AI. Sprawdzę Twoje dokumenty i terminy, wyjaśnię pismo i przygotuję wniosek. Mogę się pomylić, dlatego pod odpowiedzią pokazuję źródło. Zanim cokolwiek wyślę, poproszę o potwierdzenie.</p><button type="button" class="ai-more">Co potrafię, a czego nie</button><div class="sugg"></div></div>`);
+ const mo=e.querySelector('.ai-more');if(window.AsystentInfo)mo.onclick=()=>window.AsystentInfo.pokazInfo();else mo.hidden=true;
  OS.sugg
   .forEach(([a,b])=>{const x=el(`<button><span>${a}<small>${b}</small></span>${svg('chev')}</button>`);x.onclick=()=>send(a);e.querySelector('.sugg').append(x)});
  box.append(e);
@@ -219,6 +362,7 @@ app.addEventListener('scroll',()=>{if(app.scrollTop||app.scrollLeft){app.scrollT
 /* ---------- lista spraw do załatwienia (arkusz od dołu) ---------- */
 function openTodo(){
  const t=$('#todo');
+ if(window.Dzis&&Dzis.renderujListe){Dzis.renderujListe(t.querySelector('.tl'));app.classList.add('todo');t.setAttribute('aria-hidden','false');return}
  t.querySelector('.tl').innerHTML=TILES.map((x,i)=>`<button data-i="${i}" class="${x.u?'urgent':''}"><span class="ti">${svg(x.i)}</span><span class="tx"><b>${x.h}</b><small>${x.d}</small><em>${x.s||''}</em></span>${svg('chev')}</button>`).join('');
  t.querySelectorAll('.tl button').forEach(b=>b.onclick=()=>{const x=TILES[+b.dataset.i];closeTodo();setTimeout(()=>startTopic(x.q||x.h,()=>S[x.k]()),180)});
  app.classList.add('todo');t.setAttribute('aria-hidden','false');

@@ -575,6 +575,9 @@ def r_karta_uslugi(a, s):
     for k in w:
         out.append(dict(usluga=k['usluga'], url=k['url'], aktualizacja=k['aktualizacja'], instytucja=k['instytucja'],
                         warianty=[dict(wariant=v['wariant'], sekcje={x['sekcja']: re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', x['tresc']).replace('**', '') for x in v['sekcje']}) for v in k['warianty']]))
+    import agent   # PLLuM (WIEDZA_MODEL) streszcza karty dla głównego modelu, np. Bielika wywołującego narzędzia
+    odp = agent.odpowiedz_z_wiedzy(a.get('zapytanie') or a.get('sprawa') or '', out)
+    if odp: return dict(znaleziono=True, karty=out, odpowiedz_z_kart=odp, model_wiedzy=agent.model_pl(agent.WIEDZA_MODEL) or agent.WIEDZA_MODEL), None
     return dict(znaleziono=True, karty=out), None
 
 READ = {k[2:]: v for k, v in list(globals().items()) if k.startswith('r_')}
