@@ -22,6 +22,7 @@ html.tryb-prosty {
   --text-floor: 1rem;
 }
 .tryb-prosty body {font-size: 1rem}
+.tryb-prosty .phone {--navH:0px}
 .tryb-prosty :is(button, input, .tp-help a) {
   min-width: 48px;
   min-height: 48px;
@@ -44,17 +45,16 @@ html.tryb-prosty {
   border-radius: 10px;
 }
 .tryb-prosty .top :is(.sp, #mailBtn, #bellBtn),
-.tryb-prosty .phone:not(.chatting) :is(.chatonly, #qrBtn, #title, #stackwrap, #alt, #reminders, .composer),
+.tryb-prosty :is(.bnav, #qrBtn, #title, #stackwrap, #alt, #reminders, .sheetx svg),
 .tryb-prosty #cam {
   display: none;
 }
-.tryb-prosty .phone:not(.chatting) {height: auto; min-height: 100dvh}
-.tryb-prosty .phone:not(.chatting) #trybProstyHome {
+.tryb-prosty .phone[data-tab="dokumenty"]:not(.chatting,.todo,.ekran-on):not(:has(#detail.on,.qrx.on,.tp-help)) #trybProstyHome {
   display: grid;
   gap: .75rem;
-  padding: 0 1rem 2rem;
-  margin-top: calc(var(--histTop, 56px) + 1rem);
+  padding: .75rem 1rem 1.5rem;
 }
+.tryb-prosty .sheetx {width:auto;padding-inline:.375rem}
 .tryb-prosty .composer .bar {flex-wrap: wrap; justify-content: flex-end}
 .tryb-prosty .composer #prompt {flex: 1 0 100%; min-width: 0}
 .tryb-prosty .composer .send {padding-inline: .75em}
@@ -96,7 +96,7 @@ html.tryb-prosty {
   z-index: 85;
   background: var(--bg);
   color: var(--ink);
-  padding: 1rem;
+  padding: var(--qtopPad, 56px) 1rem 1rem;
   overflow: auto;
 }
 .tp-help header {

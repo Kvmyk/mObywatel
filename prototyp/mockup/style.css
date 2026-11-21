@@ -518,6 +518,7 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 .face .live svg{display:block;width:100%;height:100%}
 .card .face::after,.ccard .face::after,.vcard .face::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 48%,rgba(255,255,255,0) 60%);background-size:250% 100%;animation:sheen 6s ease-in-out infinite;pointer-events:none}
 @keyframes sheen{0%,55%{background-position:120% 0}100%{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){:is(.card,.ccard,.vcard) .face::after{display:none;animation:none}}
 @container (max-width:240px){.face .live{width:22cqw;height:22cqw}}
 /* sprawdzanie ekranu drugiej osoby */
 .frame.phone-frame{width:min(46%,170px);aspect-ratio:9/17.5;border-radius:30px}

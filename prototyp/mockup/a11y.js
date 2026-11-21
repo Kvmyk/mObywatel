@@ -69,7 +69,7 @@
     const background = new Set();
     for (let current = element; current && current !== document.body; current = current.parentElement) {
       for (const sibling of current.parentElement.children) {
-        if (sibling !== current) background.add(sibling);
+        if (sibling !== current && sibling.id !== 'bnav') background.add(sibling);
       }
     }
     for (const node of blocked) {

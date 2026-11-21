@@ -58,6 +58,7 @@ function renderStack(){
  STACK_ORDER.map(id=>DOCS.find(d=>d.id===id)).forEach((d,i)=>{
   const c=document.createElement('div');
   c.className='card';
+  c.dataset.id=d.id;
   c.style.backgroundImage=`url(${d.img})`;
   c.style.zIndex=i+1;
   c.innerHTML=faceHTML(d,true)+`<button type="button" class="card-open" aria-label="${d.name}: otwórz szczegóły"></button>`;
@@ -169,7 +170,7 @@ function openDoc(id){
 /* ---------- rozmowa ---------- */
 const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function el(h){const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild}
-function end(){requestAnimationFrame(()=>msgs.scrollTo({top:msgs.scrollHeight,behavior:FAST?'auto':'smooth'}))}
+function end(){requestAnimationFrame(()=>msgs.scrollTo({top:msgs.scrollHeight,behavior:FAST||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}))}
 function clearEmpty(){const e=msgs.querySelector('.empty');if(e)e.remove()}
 function addUser(t){clearEmpty();msgs.append(el(`<div class="msg user" data-t="0">${esc(t)}</div>`));end();touch('user',t)}
 async function say(t){clearEmpty();const ty=el('<div class="typing"><i></i><i></i><i></i></div>');msgs.append(ty);end();await sleep(Math.min(1100,400+t.replace(/<[^>]+>/g,'').length*6));ty.remove();msgs.append(el(`<div class="msg bot">${t}</div>`));end();touch('bot',plain(t))}

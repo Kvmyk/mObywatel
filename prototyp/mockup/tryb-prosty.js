@@ -16,7 +16,8 @@
   home.id = 'trybProstyHome';
   home.setAttribute('aria-label', 'Ekran główny widoku prostego');
   const composer = document.getElementById('composer');
-  app.insertBefore(home, composer);
+  const documentHome = document.getElementById('document-home');
+  documentHome.append(home);
 
   const helpIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a14 14 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2Z"/></svg>';
   const chatIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg>';
@@ -30,6 +31,7 @@
     app.querySelectorAll('.tp-switch').forEach(button => button.setAttribute('aria-checked', String(value)));
     try { localStorage.setItem(key, value ? '1' : '0'); } catch {}
     if (typeof layout === 'function') layout();
+    if (value) documentHome.scrollTop = 0;
   }
 
   function ask() {
@@ -45,7 +47,7 @@
     sheet.setAttribute('aria-labelledby', 'tpHelpTitle');
     sheet.innerHTML = `
       <header><h2 id="tpHelpTitle">Zadzwoń po pomoc</h2>
-        <button type="button" data-close>Zamknij</button></header>
+        <button type="button" data-close>Wróć</button></header>
       <a href="tel:+48422535474">${iconLabel(helpIcon, 'Infolinia mObywatela<br>42 253 54 74')}</a>
       <p>W dni robocze od 7:00 do 18:00.</p>
       <a href="tel:112">${iconLabel(helpIcon, 'Numer alarmowy 112')}</a>
@@ -102,7 +104,7 @@
       button.innerHTML = '<span>Widok prosty</span><span class="tp-switch-track" aria-hidden="true"></span>';
       button.onclick = () => {
         setEnabled(!enabled());
-        button.setAttribute('aria-checked', String(enabled()));
+        if (enabled()) window.Nawigacja.idz('dokumenty');
       };
       element.replaceChildren(button);
     }
