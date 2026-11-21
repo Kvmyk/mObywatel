@@ -66,6 +66,11 @@ h1.title{cursor:default}
 .spr-pusto{margin:.75rem 0;font-size:.9375rem;line-height:1.45;color:var(--ink2)}
 .spr-pusto.sm{margin:.25rem 0 0;font-size:.875rem}
 .spr-pytaj{width:100%;flex:none;margin-top:.5rem}
+.kat-wszystkie{margin-top:.5rem}
+.kat-wszystkie summary,.zad-source summary{min-height:2.75rem;padding:.625rem .875rem;border-radius:.75rem;background:var(--surface);color:var(--red-dark);cursor:pointer;font-weight:600;align-content:center}
+.kat-wszystkie summary{box-shadow:inset 0 0 0 1px var(--edge)}
+.kat-wszystkie summary:focus-visible,.zad-source summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#katWynik>.kat-l{margin-top:.5rem}
 .spr-asyst{display:flex;align-items:center;gap:.625rem;width:100%;min-height:3rem;margin-top:1rem;padding:.625rem .875rem;border-radius:1rem;background:var(--red-wash);color:var(--red-dark);font-weight:600;text-align:left}
 .spr-asyst svg{flex:none;width:1.375rem;height:1.375rem}
 .scr .seg{display:flex;gap:.125rem;padding:.1875rem;margin:0 0 .5rem;border-radius:.875rem;background:var(--muted-surface)}
@@ -95,8 +100,9 @@ h1.title{cursor:default}
 .phone.voicing .sheetscrim{display:none}
 .phone.chatting .chat{z-index:22;background:var(--bg);border-radius:1.5rem 1.5rem 0 0;box-shadow:0 -.5rem 2rem -.75rem rgba(15,25,60,.3)}
 .phone.chatting :is(.top,.title,.stackwrap,.alt,.reminders,.scr[data-tab]){visibility:hidden}
-.sheethd{flex:none;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;min-height:3.25rem;padding:.75rem .5rem .125rem}
+.sheethd{flex:none;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;min-height:3.25rem;padding:.75rem .375rem .125rem}
 .sheet-tools{display:flex;min-width:0}
+.sheet-actions{justify-content:flex-end}
 .phone.chatting .sheet-tools .tp-label{display:none}
 .sheethd .grab{position:absolute;top:.4375rem;left:50%;width:2.375rem;height:.3125rem;margin-left:-1.1875rem;border-radius:.1875rem;background:var(--edge)}
 .sheethd b{font-size:1rem;font-weight:700}
@@ -122,10 +128,22 @@ h1.title{cursor:default}
 .dzis-tag{font-size:.8125rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red-dark)}
 .dzis-t{display:block;margin-top:.25rem;font-size:1.0625rem;line-height:1.3;font-weight:700;letter-spacing:-.01em}
 .dzis-d{margin:.125rem 0 .5rem;font-size:.875rem;line-height:1.35;color:var(--ink2);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.dzis-a{display:flex;gap:.5rem}
-.dzis-a .btn{height:2.75rem;font-size:1rem}
-.dzis-a .btn.ghost,.zad-b button{box-shadow:inset 0 0 0 1px var(--edge)}
-.dzis-z{margin:.5rem 0 0;font-size:.75rem;line-height:1.3;color:var(--ink2)}
+.reminders{z-index:7}
+.dzis-a,.zad-a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.5rem;margin-top:.5rem}
+.dzis-a .btn,.zad-a .btn{display:flex;align-items:center;justify-content:center;min-height:2.75rem;height:auto;width:100%;padding:.375rem .625rem;text-align:center;font-size:1rem}
+.zad-more{display:contents}
+.zad-a .zad-more-btn,.dzis-a .zad-more-btn{grid-column:2;display:grid;place-items:center;width:2.75rem;min-height:2.75rem;padding:0;border-radius:.75rem;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+.zad-more-btn svg{width:1.25rem;height:1.25rem}
+.zad-more-btn[aria-expanded="true"]{box-shadow:inset 0 0 0 2px var(--red)}
+.zad-menu{grid-column:1/-1;justify-self:end;display:grid;width:min(100%,17rem);padding:.25rem;border:1px solid var(--edge);border-radius:.875rem;background:var(--surface);color:var(--ink);box-shadow:0 .5rem 1rem rgb(0 0 0 / 16%)}
+.zad-menu[hidden]{display:none}
+.zad-menu [role="menuitem"]{display:block;width:100%;min-height:2.75rem;padding:.5rem .625rem;border-radius:.5rem;text-align:left}
+.zad-menu [role="menuitem"]:focus-visible{outline-offset:-2px}
+.zad-menu [role="menuitem"]:hover,.zad-menu [role="menuitem"]:focus-visible{background:var(--muted-surface)}
+.zad-menu .zad-z{margin:.25rem 0 0;padding:.5rem .625rem;border-top:1px solid var(--hair)}
+.zad-source{grid-column:1/-1}
+.dzis-a .zad-more{display:block;position:relative}
+.dzis-a .zad-menu{position:absolute;z-index:1;right:0;bottom:calc(100% + .5rem);width:min(17rem,calc(100vw - 3.75rem))}
 .chip{display:inline-flex;align-items:center;padding:.1875rem .5rem;border-radius:.75rem;font-size:.8125rem;font-weight:700;line-height:1.2;white-space:nowrap}
 .chip.red{background:var(--red-wash);color:var(--red-dark)}
 .chip.amber{background:var(--warn-wash);color:var(--warn)}
@@ -139,23 +157,21 @@ h1.title{cursor:default}
 .zad-d,.zad-k{margin:.5rem 0 0;font-size:.875rem;line-height:1.4;color:var(--ink)}
 .zad-k span{color:var(--ink2);font-weight:600}
 .zad-z{margin:.375rem 0 0;font-size:.75rem;line-height:1.3;color:var(--ink2)}
-.zad-a{margin:.625rem 0 .25rem}
-.zad-a .btn{width:100%;flex:none;height:3rem}
-.zad-a:empty{display:none}
-.zad-b{display:flex;flex-wrap:wrap;gap:.25rem .5rem;margin-top:.5rem}
-.zad-b button{min-height:2.75rem;padding:0 .75rem;border-radius:.75rem;background:var(--bg);color:var(--red-dark);font-size:.875rem;font-weight:700}
 .zad-pusto{margin:0;padding:1rem;border-radius:1rem;background:var(--surface);font-size:.9375rem;line-height:1.45;color:var(--ink2)}
 .mojs{margin-bottom:.5rem}
 
 /* ---------- karta potwierdzenia v2 ---------- */
-.cc-sum{margin:0;padding:0 1rem .5rem;font-size:1rem;line-height:1.4;font-weight:600;color:var(--ink)}
+.cc-sum{margin:0;padding:.875rem 1rem .5rem;font-size:1rem;line-height:1.4;font-weight:600;color:var(--ink)}
 .cc-eff{display:flex;align-items:flex-start;gap:.5rem;margin:.25rem 1rem .75rem;padding:.625rem .75rem;border-radius:.75rem;border-left:.25rem solid var(--warn);background:var(--warn-wash);color:var(--ink);font-size:.9375rem;line-height:1.4;font-weight:500}
 .cc-eff svg{flex:none;width:1.25rem;height:1.25rem;margin-top:.0625rem;color:var(--warn)}
-.cc-badge{display:inline-block;padding:.0625rem .5rem;border-radius:.75rem;font-size:.8125rem;font-weight:700;line-height:1.4}
-.cc-badge.ok{background:var(--ok-wash);color:var(--ok)}
-.cc-badge.no{background:var(--red-wash);color:var(--red-dark)}
+.cc-terms,.cc-status{margin:.25rem 1rem .625rem;font-size:.875rem;line-height:1.35;color:var(--ink2)}
+.cc-status{color:var(--ok);font-weight:600}
 .cc .actions .btn{height:auto;min-height:3rem;padding:.5rem .75rem;line-height:1.2}
 .cc .actions .btn.ghost{flex:1}
+.cc-toggle{display:flex;align-items:center;gap:.375rem;min-height:2.75rem;margin:0 .5rem .375rem;padding:.375rem .5rem;border-radius:.5rem;color:var(--red-dark);font-weight:600}
+.cc-toggle svg{width:1rem;height:1rem;flex:none;transform:rotate(90deg)}
+.cc-toggle[aria-expanded="true"] svg{transform:rotate(-90deg)}
+.cc-details[hidden]{display:none}
 
 /* ---------- pasek „Cofnij” po udanej czynności ---------- */
 .undo{position:absolute;left:.75rem;right:.75rem;bottom:calc(var(--navH) + 4.75rem);z-index:74;display:flex;align-items:center;gap:.75rem;min-height:3rem;padding:.25rem .25rem .25rem 1rem;border-radius:1rem;background:#1c1d22;color:#fff;overflow:hidden;box-shadow:0 .75rem 2rem -.5rem rgba(0,0,0,.5)}
@@ -172,9 +188,7 @@ h1.title{cursor:default}
 .demo-ml .mt small{display:block;font-size:.875rem;line-height:1.35;color:var(--ink2)}
 .demo-mo b{font-size:.9375rem}
 /* przyciski kart przypomnień w arkuszu: style.css formatuje „.tl button” jak wiersze listy, tu mają być zwykłymi przyciskami */
-.tl.zadlista .zad button{display:inline-flex;align-items:center;justify-content:center;width:auto;padding:0 .75rem;position:static;text-align:center}
 .tl.zadlista .zad button+button::before{display:none}
-.tl.zadlista .zad .zad-a .btn{width:100%;padding:0}
 
 @media (prefers-color-scheme:dark){
   .phone.chatting .chat,.tpanel{border-top:1px solid var(--edge)}

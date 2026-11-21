@@ -14,12 +14,19 @@
  /* ---------- nagłówek arkusza czatu ---------- */
  {
   const chat=document.getElementById('chat');
-  const hd=document.createElement('div');hd.className='sheethd';
-  hd.innerHTML='<span class="grab" aria-hidden="true"></span><b>Asystent</b><button type="button" class="sheetx" id="sheetX" aria-label="Zamknij asystenta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
+  const hd=chat.querySelector('.ai-bar')||document.createElement('div');
+  if(!hd.firstChild)hd.innerHTML='<b>Asystent AI</b>';
+  hd.classList.add('sheethd');
+  const help=hd.querySelector('.ai-pomoc');
+  hd.insertAdjacentHTML('afterbegin','<span class="grab" aria-hidden="true"></span>');
   const tools=document.createElement('div');tools.className='sheet-tools';
   tools.append(document.getElementById('histBtn'),document.getElementById('newBtn'));
   hd.prepend(tools);
-  chat.insertBefore(hd,chat.firstChild);
+  const actions=document.createElement('div');actions.className='sheet-tools sheet-actions';
+  if(help)actions.append(help);
+  actions.insertAdjacentHTML('beforeend','<button type="button" class="sheetx" id="sheetX" aria-label="Zamknij asystenta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>');
+  hd.append(actions);
+  if(!hd.isConnected)chat.insertBefore(hd,chat.firstChild);
   const close=document.getElementById('sheetX');
   close.onclick=()=>exitChat();
   document.getElementById('sheetscrim').onclick=()=>exitChat();
@@ -54,8 +61,6 @@
    const nazwa={sprawy:'Sprawy',skrzynka:'Skrzynka'}[t];
    b.setAttribute('aria-label',n?nazwa+', '+n+(t==='sprawy'?' pilne':' nowe'):nazwa);
   });
-  const dot=document.querySelector('#mailBtn .dot');if(dot)dot.style.display=dane.skrzynka?'':'none';
-  const mb=document.getElementById('mailBtn');if(mb)mb.setAttribute('aria-label',dane.skrzynka?'Skrzynka, '+dane.skrzynka+' nowe':'Skrzynka');
  }
  function renderujZakladke(){
   if(tab==='sprawy'&&window.Sprawy)Sprawy.render();
@@ -79,9 +84,10 @@
  }
  bnav.querySelectorAll('button').forEach(b=>b.onclick=()=>idz(b.dataset.tab));
 
- /* orzełek i ikona poczty w nagłówku (nadpisują stare obsługi z scenarios.js, które wysyłały na stronę zewnętrzną i do czatu) */
- const home=document.getElementById('homeBtn');if(home)home.onclick=()=>{closeHist();idz('dokumenty');const t=document.getElementById('tiles');if(t&&t.scrollTo)t.scrollTo({left:0})};
- const mail=document.getElementById('mailBtn');if(mail)mail.onclick=()=>{closeHist();idz('skrzynka')};
+ /* Starsze skrypty używają tych znaczników podczas startu. Zakładki przejmują ich funkcje. */
+ document.getElementById('mailBtn')?.remove();
+ document.getElementById('tiles')?.remove();
+ const home=document.getElementById('homeBtn');if(home)home.onclick=()=>{closeHist();idz('dokumenty')};
 
  /* ---------- ekrany szczegółowe (Moje dane): window.Ekrany ---------- */
  window.Ekrany=window.Ekrany||{};

@@ -182,25 +182,39 @@ function info({icon='doc',title,source,rows=[],body='',flag='',note='',tone='',p
  return card(`<div class="ui ${tone}"${tl?' data-t="0"':''}>${hd(icon,title)}${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${flag?`<div class="flag">${flag}</div>`:''}${note?`<div class="note">${note}</div>`:''}${srcH(source)}</div>`);
 }
 const result=o=>info({icon:'check',tone:'ok',...o});
-/* karta potwierdzenia v2: zdanie-streszczenie, skutek i termin czytelnie, wiersze „Decyzję wyda / Opłata / Czy da się cofnąć”,
-   przyciski nazwane skutkiem, a po sukcesie 10 s na „Cofnij” (gdy podano cofnij). Pola dodatkowe są opcjonalne:
+/* Karta potwierdzenia pokazuje streszczenie i warunki. Resztę danych można rozwinąć.
+   Po sukcesie jest 10 s na „Cofnij” (gdy podano cofnij). Pola dodatkowe są opcjonalne:
    streszczenie, skutek, decyduje, oplata, odwracalne (true/false), cofnij (funkcja), labelAnuluj. */
 const ANULUJ_ZA={'Zastrzeż':'Nie zastrzegaj','Zablokuj':'Nie blokuj','Zapłać':'Nie płać','Wyślij':'Nie wysyłaj','Podpisz':'Nie podpisuj','Złóż':'Nie składaj','Potwierdź':'Nie potwierdzaj','Przedłuż':'Nie przedłużaj','Odblokuj':'Nie odblokowuj','Unieważnij':'Nie unieważniaj','Zgłoś':'Nie zgłaszaj','Zapisz':'Nie zapisuj','Zmień':'Nie zmieniaj','Przygotuj':'Nie przygotowuj','Zamów':'Nie zamawiaj','Zarezerwuj':'Nie rezerwuj'};
 const nazwaAnulowania=l=>ANULUJ_ZA[String(l||'').split(' ')[0]]||'Nie, wróć';
-function odznakaCofania(ok){return ok?'<span class="cc-badge ok">można cofnąć</span>':'<span class="cc-badge no">nieodwracalne</span>'}
-async function confirmCard({icon='doc',title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0}){
+let szczegolyPotwierdzenia=0;
+async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0}){
  const T_=window.T||(s=>s);
  rows=rows.slice();
  const ma=re=>rows.some(r=>re.test(String(r[0])));
- if(decyduje&&!ma(/decyzj/i))rows.push(['Decyzję wyda',decyduje]);
+ if(decyduje&&!ma(/^decyzję wyda/i))rows.push(['Decyzję wyda',decyduje]);
  if(oplata&&!ma(/op[łl]ata/i))rows.push(['Opłata',oplata]);
- if(odwracalne!==undefined&&!ma(/cofn/i))rows.push(['Czy da się cofnąć',odznakaCofania(!!odwracalne)]);
- const sum=streszczenie||('Za chwilę: '+label.charAt(0).toLowerCase()+label.slice(1)+'. Sprawdź dane poniżej.');
- const eff=skutek?`<div class="cc-eff">${svg('alert')}<span>${skutek}</span></div>`:'';
- const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1">${hd(icon,title)}<p class="cc-sum">${sum}</p>${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${eff}<div class="rows">${rowsH(rows)}</div>${note?`<div class="note">${note}</div>`:''}<div class="actions"><button class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button class="btn primary">${label}</button></div>${srcH(source)}</div>`);
- const [no,ok]=c.querySelectorAll('.btn');
+ const oplacenie=oplata||rows.find(([k])=>/^op[łl]ata/i.test(k))?.[1];
+ const cofanie=odwracalne===false?'nie można cofnąć':odwracalne||cofnij?'można cofnąć':'';
+ const warunki=[oplacenie,cofanie].filter(Boolean).join(' · ');
+ const termin=rows.find(([k])=>/^(termin\b|wizyta w urzędzie$|do$|\d+\. dzień od)/i.test(k));
+ const ostrzezenie=skutek||(termin&&termin[0]+': '+termin[1])||note;
+ const sum=streszczenie||((title||label).replace(/[.!?]$/,'')+'.');
+ const eff=ostrzezenie?`<div class="cc-eff">${svg('alert')}<span>${ostrzezenie}</span></div>`:'';
+ const detId='cc-szczegoly-'+ ++szczegolyPotwierdzenia;
+ const tresc=`${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${note&&note!==ostrzezenie?`<div class="note">${note}</div>`:''}${srcH(source)}`;
+ const szczegoly=tresc?`<button type="button" class="cc-toggle" aria-expanded="false" aria-controls="${detId}">${T_('Pokaż szczegóły')}${svg('chev')}</button><div class="cc-details" id="${detId}" hidden>${tresc}</div>`:'';
+ const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1"><p class="cc-sum">${sum}</p>${eff}${warunki?`<p class="cc-terms">${warunki}</p>`:''}<div class="actions cc-actions"><button type="button" class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button type="button" class="btn primary">${label}</button></div>${szczegoly}</div>`);
+ const actions=c.querySelector('.cc-actions'),[no,ok]=actions.children;
+ const toggle=c.querySelector('.cc-toggle');
+ if(toggle)toggle.onclick=()=>{
+  const panel=c.querySelector('.cc-details'),open=panel.hidden;
+  panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+  toggle.firstChild.textContent=T_(open?'Ukryj szczegóły':'Pokaż szczegóły');
+ };
  ok.onclick=()=>act(async()=>{
-  c.querySelector('.actions').remove();await faceid();c.classList.add('done');
+  actions.remove();await faceid();c.classList.add('done');
+  c.querySelector('.cc-sum').insertAdjacentHTML('afterend',`<p class="cc-status" role="status">${T_('Potwierdzone')}</p>`);
   window.__sprawaNowa=null;
   const wykonanie=then?.();
   const id=window.__sprawaNowa;
@@ -209,7 +223,7 @@ async function confirmCard({icon='doc',title,source,rows=[],note='',body='',labe
    if(id&&window.Stan?.sprawa(id))window.Stan.usunSprawe(id);
   }});
  });
- no.onclick=()=>act(()=>{c.querySelector('.actions').remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
+ no.onclick=()=>act(()=>{actions.remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
 }
 /* pasek „Cofnij” po udanej czynności: 10 s, potem znika */
 let cofnijT=null;

@@ -32,18 +32,30 @@
  }
 
  /* ---------- Katalog ---------- */
- function katalogH(zapytanie){
-  const q=plain(zapytanie).trim(),pozycje=dostepne().filter(x=>!q||plain(x.tytul+' '+x.opis+' '+x.kategoria).indexOf(q)>=0);
-  if(!pozycje.length)return `<p class="spr-pusto">Nie znalazłem takiej sprawy w katalogu. Zapytaj asystenta, a poszuka w rejestrach i opisach gov.pl.</p><button type="button" class="btn primary spr-pytaj" data-q="${h(zapytanie)}">Zapytaj asystenta</button>`;
-  const grupy=[];pozycje.forEach(x=>{let g=grupy.find(y=>y.k===x.kategoria);if(!g){g={k:x.kategoria,p:[]};grupy.push(g)}g.p.push(x)});
-  return grupy.map(g=>`<section class="kat" aria-labelledby="k-${h(Stan.slug(g.k))}"><h2 class="kat-h" id="k-${h(Stan.slug(g.k))}">${h(g.k)}</h2><ul class="kat-l">${g.p.map(x=>`<li><button type="button" class="kat-b" data-s="${h(x.s)}"><span class="kt"><b>${h(x.tytul)}</b><small>${h(x.opis)}</small></span>${svg('chev')}</button></li>`).join('')}</ul></section>`).join('');
+ const POPULARNE=['renew','portfel','rejestracjaAuta','oc','wznow800','zameldowanie'];
+ const listaKatalogu=pozycje=>`<ul class="kat-l">${pozycje.map(x=>`<li><button type="button" class="kat-b" data-s="${h(x.s)}"><span class="kt"><b>${h(x.tytul)}</b><small>${h(x.opis)}</small></span>${svg('chev')}</button></li>`).join('')}</ul>`;
+ function grupyKatalogu(pozycje){
+  const grupy=new Map();
+  pozycje.forEach(x=>{if(!grupy.has(x.kategoria))grupy.set(x.kategoria,[]);grupy.get(x.kategoria).push(x)});
+  return [...grupy].map(([k,l])=>`<section class="kat" aria-labelledby="k-${h(Stan.slug(k))}"><h2 class="kat-h" id="k-${h(Stan.slug(k))}">${h(k)}</h2>${listaKatalogu(l)}</section>`).join('');
+ }
+ function katalogH(zapytanie,pozycje){
+  const q=plain(zapytanie).trim();
+  if(q){
+   const pasujace=pozycje.filter(x=>plain(x.tytul+' '+x.opis+' '+x.kategoria).includes(q));
+   return pasujace.length?grupyKatalogu(pasujace):`<p class="spr-pusto">Nie ma takiej sprawy w katalogu.</p><button type="button" class="btn primary spr-pytaj" data-q="${h(zapytanie)}">Zapytaj asystenta</button>`;
+  }
+  const glowne=POPULARNE.map(s=>pozycje.find(x=>x.s===s)).filter(Boolean);
+  const reszta=pozycje.filter(x=>!POPULARNE.includes(x.s));
+  return (glowne.length?listaKatalogu(glowne):'')+(reszta.length?`<details class="kat-wszystkie"><summary>Wszystkie sprawy</summary>${grupyKatalogu(reszta)}</details>`:'');
  }
  function renderKatalog(box){
   box.innerHTML=`<label class="spr-szukaj"><span class="sr">Szukaj sprawy</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" id="katSzukaj" placeholder="Szukaj: dowód, auto, 800 plus" autocomplete="off" enterkeyhint="search"></label><div id="katWynik" aria-live="polite"></div>`;
   const wynik=box.querySelector('#katWynik'),inp=box.querySelector('#katSzukaj');
   const rysuj=()=>{
-   wynik.innerHTML=katalogH(inp.value);
-   wynik.querySelectorAll('.kat-b').forEach(b=>b.onclick=()=>otworzSprawe(dostepne().find(x=>x.s===b.dataset.s)));
+   const pozycje=dostepne();
+   wynik.innerHTML=katalogH(inp.value,pozycje);
+   wynik.querySelectorAll('.kat-b').forEach(b=>b.onclick=()=>otworzSprawe(pozycje.find(x=>x.s===b.dataset.s)));
    const p=wynik.querySelector('.spr-pytaj');if(p)p.onclick=()=>startTopic(p.dataset.q||'Potrzebuję pomocy z inną sprawą');
   };
   inp.oninput=rysuj;rysuj();
@@ -52,48 +64,52 @@
  /* ---------- Moje sprawy ---------- */
  const SEKCJE=[['do-zalatwienia','Do załatwienia'],['w-toku','W toku'],['zakonczona','Zakończone']];
  function sprawaH(s){
-  if(s.status==='do-zalatwienia')return Dzis.karta(s,{krok:true,wlacz:!!s.ukryta});
+  if(s.status==='do-zalatwienia')return Dzis.karta(s,{krok:true});
   const c=Dzis.chipH(s);
-  const mozeCofnac=s.status==='w-toku'&&s.cofnijKlucz;
+  const wToku=s.status==='w-toku',opcje=[];
+  if(wToku&&s.cofnijKlucz)opcje.push(['cofnij','Cofnij']);
+  if(wToku&&s.termin&&!s.przypomnienie)opcje.push(['przyp','Przypomnij']);
+  if(wToku&&s.termin)opcje.push(['ics','Dodaj do kalendarza']);
+  const menu=Dzis.menuH(s,opcje);
   return `<article class="zad" data-id="${h(s.id)}"><div class="zad-h"><span class="ti">${svg(s.ikona||(s.status==='zakonczona'?'check':'clock'))}</span><b>${h(s.tytul)}</b>${c}</div>
    ${s.numer?`<p class="zad-d">Numer: <b>${h(s.numer)}</b></p>`:''}${s.nastepnyKrok?`<p class="zad-k"><span>Następny krok:</span> ${h(s.nastepnyKrok)}</p>`:''}
-   ${s.zrodlo?`<p class="zad-z">${Dzis.zrodloH(s)}</p>`:''}
-   ${s.status==='w-toku'?`<div class="zad-b">${mozeCofnac?'<button type="button" data-a="cofnij">Cofnij</button>':''}<button type="button" data-a="zmien">Zmień</button>${s.termin&&!s.przypomnienie?'<button type="button" data-a="przyp">Przypomnij</button>':''}${s.termin?'<button type="button" data-a="ics">Dodaj do kalendarza</button>':''}</div>`:''}</article>`;
+   ${wToku||menu?`<div class="zad-a">${wToku?'<button type="button" class="btn primary" data-a="zmien">Zmień</button>':''}${menu}</div>`:''}</article>`;
  }
  function podepnij(box){
-  Dzis.podepnijKarty(box);
-  box.querySelectorAll('.zad').forEach(el=>{
-   const id=el.dataset.id;
-   el.querySelectorAll('[data-a=cofnij],[data-a=zmien],[data-a=przyp]').forEach(b=>b.onclick=()=>{
+  Dzis.podepnijKarty(box,(a,id)=>{
     const s=Stan.sprawa(id);if(!s)return;
-    if(b.dataset.a==='cofnij')Dzis.uruchomRodzaj(s.cofnijKlucz,s);
-    else if(b.dataset.a==='zmien')startTopic('Chcę zmienić: '+s.tytul);
+    if(a==='cofnij')Dzis.uruchomRodzaj(s.cofnijKlucz,s);
+    else if(a==='zmien')startTopic('Chcę zmienić: '+s.tytul);
     else{Stan.aktualizujSprawe(id,{przypomnienie:true});pokazCofnij({tekst:'Przypomnę o tej sprawie 3 dni przed terminem.',cofnij:()=>Stan.aktualizujSprawe(id,{przypomnienie:false})})}
-   });
   });
  }
  function renderMoje(box){
   const wsz=Stan.sprawy();
-  if(!wsz.length){box.innerHTML='<p class="spr-pusto">Nie masz jeszcze żadnych spraw. Gdy załatwisz coś z asystentem, pojawi się tu z numerem i terminem.</p>';return}
+  const fokus=Dzis.zachowajFokus(box,document.getElementById('sw-moje'));
   box.innerHTML=SEKCJE.map(([k,nazwa])=>{
-   const l=wsz.filter(s=>s.status===k&&!(k==='do-zalatwienia'&&false));
+   const l=wsz.filter(s=>s.status===k);
+   if(!l.length)return '';
    if(k==='do-zalatwienia')l.sort((a,b)=>(a.ukryta?1:0)-(b.ukryta?1:0)||(a.termin?Stan.dniDo(a.termin):1e6)-(b.termin?Stan.dniDo(b.termin):1e6));
-   return `<section class="mojs" aria-labelledby="ms-${k}"><h2 class="kat-h" id="ms-${k}">${nazwa} <span class="cnt">${l.length}</span></h2>${l.length?l.map(sprawaH).join(''):`<p class="spr-pusto sm">${k==='do-zalatwienia'?'Nic nie czeka na Twoją decyzję.':k==='w-toku'?'Żadna sprawa nie jest w toku.':'Jeszcze nic nie zakończyłeś w aplikacji.'}</p>`}</section>`;
-  }).join('');
+   return `<section class="mojs" aria-labelledby="ms-${k}"><h2 class="kat-h" id="ms-${k}">${nazwa} <span class="cnt">${l.length}</span></h2>${l.map(sprawaH).join('')}</section>`;
+  }).join('')||'<p class="spr-pusto">Nie masz jeszcze żadnych spraw.</p>';
   podepnij(box);
+  fokus();
  }
 
  /* ---------- zakładka Sprawy ---------- */
  let widok='moje';
  function renderSprawy(){
   const box=document.getElementById('sprawy-body');if(!box)return;
-  box.innerHTML=`<div class="seg" role="tablist" aria-label="Widok spraw"><button type="button" role="tab" id="sw-moje" aria-selected="${widok==='moje'}" aria-controls="sprawy-panel" data-w="moje">Moje sprawy</button><button type="button" role="tab" id="sw-katalog" aria-selected="${widok==='katalog'}" aria-controls="sprawy-panel" data-w="katalog">Katalog spraw</button></div>
-   <div id="sprawy-panel" role="tabpanel" aria-labelledby="sw-${widok}"></div>
-   <button type="button" class="spr-asyst" id="sprAsyst">${svg('dots')}<span>Nie ma tu Twojej sprawy? Zapytaj asystenta</span></button>`;
-  box.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{widok=b.dataset.w;renderSprawy()});
+  box.innerHTML=`<div class="seg" role="tablist" aria-label="Widok spraw"><button type="button" role="tab" id="sw-moje" aria-selected="${widok==='moje'}" tabindex="${widok==='moje'?0:-1}" aria-controls="sprawy-panel" data-w="moje">Moje sprawy</button><button type="button" role="tab" id="sw-katalog" aria-selected="${widok==='katalog'}" tabindex="${widok==='katalog'?0:-1}" aria-controls="sprawy-panel" data-w="katalog">Katalog spraw</button></div>
+   <div id="sprawy-panel" role="tabpanel" aria-labelledby="sw-${widok}"></div>`;
+  const wybierz=w=>{if(w===widok)return;widok=w;renderSprawy();document.getElementById('sw-'+widok).focus()};
+  box.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>wybierz(b.dataset.w));
+  box.querySelector('[role=tablist]').onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+   e.preventDefault();wybierz(e.key==='Home'?'moje':e.key==='End'?'katalog':widok==='moje'?'katalog':'moje');
+  };
   const panel=box.querySelector('#sprawy-panel');
   if(widok==='moje')renderMoje(panel);else renderKatalog(panel);
-  box.querySelector('#sprAsyst').onclick=()=>{if(window.Nawigacja)Nawigacja.asystent();else enterChat()};
  }
 
  /* ---------- zakładka Skrzynka ---------- */
@@ -118,7 +134,9 @@
  window.Sprawy={render:renderSprawy,renderSkrzynka,liczbaNieprzeczytanych:()=>nieprzeczytane().length,
   liczbaPilnych:()=>Dzis.aktywne().filter(s=>{const c=Dzis.chip(s);return c&&c.ton==='red'}).length};
  Stan.on('zmiana',()=>{
-  if(typeof app!=='undefined'&&app.dataset.tab==='sprawy'){const a=document.activeElement;if(!(a&&a.id==='katSzukaj'))renderSprawy()}
+  if(typeof app!=='undefined'&&app.dataset.tab==='sprawy'&&widok==='moje'){
+   const panel=document.getElementById('sprawy-panel');if(panel)renderMoje(panel);
+  }
   if(typeof app!=='undefined'&&app.dataset.tab==='skrzynka')renderSkrzynka();
  });
 })();
