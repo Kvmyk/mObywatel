@@ -408,11 +408,11 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 .rsum:active{filter:brightness(.97)}
 
 /* arkusz „Do załatwienia” */
-.todo{position:absolute;inset:0;z-index:40;pointer-events:none}
-.todo .scrim{position:absolute;inset:0;background:rgba(15,20,35,.28);opacity:0;transition:opacity .25s}
+#todo{position:absolute;inset:0;z-index:40;pointer-events:none}
+#todo .scrim{position:absolute;inset:0;background:rgba(15,20,35,.28);opacity:0;transition:opacity .25s}
 .tpanel{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:26px 26px 0 0;padding:8px 16px max(env(safe-area-inset-bottom),26px);transform:translateY(102%);transition:transform .38s var(--ease);box-shadow:0 -10px 40px -10px rgba(15,25,60,.25);max-height:85%;display:flex;flex-direction:column}
-.phone.todo .todo{pointer-events:auto}
-.phone.todo .todo .scrim{opacity:1}
+.phone.todo #todo{pointer-events:auto}
+.phone.todo #todo .scrim{opacity:1}
 .phone.todo .tpanel{transform:none}
 .tpanel .grab{width:38px;height:5px;border-radius:3px;background:rgba(0,0,0,.14);margin:0 auto 10px;flex:none}
 .tpanel .th{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 12px;flex:none}
@@ -675,9 +675,6 @@ button, .strip, .face .live, .face .reveal {min-width:44px;min-height:44px}
 .qcard{color:#111}
 .qcard .qtimer,.qcard .qtimer b{color:#384150}
 .qscanfoot,.qrx.dark .qbody{overflow-y:auto;max-height:75%}
-:is(.qrx,#detail,#todo){position:fixed;inset:0 max(0px,calc((100% - 440px)/2));}
-#todo{z-index:40}
-@media (max-width:520px){:is(.qrx,#detail,#todo){inset-inline:0}}
 @media (max-width:360px){
   .top{height:auto;min-height:52px;flex-wrap:wrap;padding-block:2px}
   .composer .bar{flex-wrap:wrap}
@@ -698,7 +695,7 @@ button, .strip, .face .live, .face .reveal {min-width:44px;min-height:44px}
   body{background:#0e1014}
   .phone{box-shadow:0 0 0 10px #22242a,0 0 0 11px #3a3d46}
   .homebar{background:var(--ink2)}
-  :is(.hmenu,.lmenu,.todo) .scrim{background:var(--scrim)}
+  :is(.hmenu,.lmenu) .scrim,#todo .scrim{background:var(--scrim)}
   .auth .box{background:#21242b}
   .qbtn.ghost,.tx-close,.qclose{background:var(--muted-surface)}
   .qrx.dark .qclose{background:#333946}
