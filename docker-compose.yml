@@ -1,0 +1,15 @@
+services:
+  mobywatel:
+    build: ./prototyp
+    env_file:
+      - path: ./prototyp/.env
+        required: false
+    environment:
+      PORT: "2115"
+      HOST: "0.0.0.0"
+    ports:
+      # Serwer nie ma logowania. Z kluczami API ustaw MOBYWATEL_PORT=127.0.0.1:2115.
+      - "${MOBYWATEL_PORT:-2115}:2115"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # model działający na komputerze (Linux)
+    restart: unless-stopped

@@ -30,6 +30,17 @@ Katalog `prototyp/mockup/` można też wystawić na zwykłym hostingu plików st
 
 Pełny asystent AI (z modelem językowym, także z polskimi modelami Bielik i PLLuM) i głos opisuje [prototyp/README.md](prototyp/README.md).
 
+## Docker
+
+Uruchom polecenie w katalogu głównym repozytorium.
+
+```bash
+docker compose up --build
+```
+
+Otwórz [http://localhost:2115/aplikacja](http://localhost:2115/aplikacja). Bez `prototyp/.env` aplikacja działa w trybie demo. Port hosta zmienisz przez `MOBYWATEL_PORT`.
+Serwer nie ma logowania. Jeśli dodasz klucze API do `prototyp/.env`, ustaw przed uruchomieniem `MOBYWATEL_PORT=127.0.0.1:2115`, aby udostępnić aplikację tylko lokalnie.
+
 ## Dokumentacja
 
 - [docs/zmiany.md](docs/zmiany.md): co zmieniliśmy względem oficjalnego prototypu (17 zmian), według kierunków konkursu, i komu to pomaga.

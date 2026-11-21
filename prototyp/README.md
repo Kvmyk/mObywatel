@@ -58,14 +58,13 @@ Możesz też trzymać ustawienia w pliku: `cp .env.example .env`, uzupełnij i u
 
 ## Uruchomienie w Dockerze
 
+Uruchom polecenie w katalogu głównym repozytorium.
+
 ```bash
-cd mobywatel-ai
-cp .env.example .env                 # uzupełnij klucze
 docker compose up --build
 ```
 
-Aplikacja będzie pod http://127.0.0.1:8790/aplikacja. Bez Compose:
-`docker build -t mobywatel-ai . && docker run --rm --env-file .env -p 127.0.0.1:8790:8790 mobywatel-ai`.
+Otwórz [http://localhost:2115/aplikacja](http://localhost:2115/aplikacja). Do trybu demo wystarczy samo polecenie powyżej. Jeśli potrzebujesz AI, skopiuj `prototyp/.env.example` do `prototyp/.env`, uzupełnij klucze i ustaw `MOBYWATEL_PORT=127.0.0.1:2115` przed uruchomieniem.
 
 ## Ustawienia (zmienne środowiskowe)
 
@@ -157,7 +156,7 @@ zapisuje rozmowę w postaci sprzed anonimizacji.
 ## Bezpieczeństwo i prywatność
 
 - Serwer nie ma logowania ani limitów. Każdy, kto dostanie się do jego adresu, korzysta z Twoich kluczy API.
-  Domyślnie słucha tylko na `127.0.0.1`, a `docker-compose.yml` wystawia port tylko lokalnie. Nie wystawiaj go do internetu bez własnej ochrony.
+  Przy uruchomieniu bez Dockera serwer domyślnie słucha na `127.0.0.1`. W Docker Compose z kluczami API publikuj port tylko lokalnie, ustawiając `MOBYWATEL_PORT=127.0.0.1:2115`.
 - Serwer zapisuje dziennik (`serwer/agent.log`): wiadomości wpisane do asystenta, rozpoznany tekst nagrań, użyte narzędzia i czasy odpowiedzi.
   Nagrania głosu nie są zapisywane na dysku, ale trafiają do dostawcy rozpoznawania mowy.
 - Treść rozmów trafia do wybranego dostawcy modelu na jego zasadach.
