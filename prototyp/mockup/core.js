@@ -186,6 +186,9 @@ let cofanieWyniku=null, przyciskCofnij=null;
 async function result(o){
  const decyzja=cofanieWyniku;
  const c=await info({icon:'check',tone:'ok',...o});
+ const heading=c.querySelector('.tt');
+ heading.setAttribute('role','heading');heading.setAttribute('aria-level','3');
+ window.AppFocus?.target(heading);
  const cofnij=o.cofnij||decyzja?.cofnij;
  if(cofnij){
   const tytul=decyzja?.title||o.title;
@@ -195,6 +198,7 @@ async function result(o){
    await cofnij();
    while(c.nextElementSibling&&!c.nextElementSibling.matches('.msg.user'))c.nextElementSibling.remove();
    c.replaceChildren(el('<p role="status">Cofnięto: '+esc(tytul)+'</p>'));
+   window.AppFocus?.target(c.firstElementChild);
   }});
   przyciskCofnij=b;b.onclick=$('#undoB').onclick;c.append(b);
  }
@@ -228,8 +232,9 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
   toggle.firstChild.textContent=T_(open?'Ukryj szczegóły':'Pokaż szczegóły');
  };
  ok.onclick=()=>act(async()=>{
-  zakonczCofanie();actions.remove();await faceid();c.classList.add('done');
+  zakonczCofanie();await faceid();actions.remove();c.classList.add('done');
   c.querySelector('.cc-sum').insertAdjacentHTML('afterend',`<p class="cc-status" role="status">${T_('Potwierdzone')}</p>`);
+  window.AppFocus?.target(c.querySelector('.cc-status'));
   window.__sprawaNowa=null;
   const decyzja={title,cofnij:cofnij&& (async()=>{
    await cofnij();
@@ -280,14 +285,14 @@ function multi(opts,next,noT){
    Zwraca Promise<true>; z opcją {anuluj:true} pokazuje też „Anuluj” i wtedy może zwrócić false. */
 function faceid(opt={}){inflight++;return new Promise(r=>{
  const f=$('#faceid');let fx=f.querySelector('.fx');if(!fx){fx=document.createElement('div');fx.className='fx';f.append(fx)}
- f.setAttribute('role','alertdialog');f.setAttribute('aria-label','Potwierdzenie tożsamości');f.setAttribute('aria-hidden','false');
+ f.setAttribute('role','alertdialog');f.setAttribute('aria-modal','true');f.setAttribute('aria-label','Potwierdzenie tożsamości');f.setAttribute('aria-hidden','false');
  let blad=/faceid=blad/.test(location.search)||!!window.FACEID_BLAD,koniec=false;const T=[];
  const czysc=()=>{T.forEach(clearTimeout);T.length=0};
  const zakoncz=ok=>{if(koniec)return;koniec=true;czysc();f.classList.remove('on','done','fail','pin');f.setAttribute('aria-hidden','true');fx.innerHTML='';r(ok);settle()};
  const przyciski=()=>`<button type="button" class="btn ghost" data-a="pin">Użyj PIN-u</button>${opt.anuluj?'<button type="button" class="btn ghost" data-a="x">Anuluj</button>':''}`;
  const podepnij=()=>{const p=fx.querySelector('[data-a="pin"]');if(p)p.onclick=pin;const x=fx.querySelector('[data-a="x"]');if(x)x.onclick=()=>zakoncz(false);const s=fx.querySelector('[data-a="znow"]');if(s)s.onclick=skan};
  const sukces=()=>{f.classList.remove('fail','pin');f.classList.add('done');fx.innerHTML='<p class="fxs" role="status">Potwierdzone</p>';T.push(setTimeout(()=>zakoncz(true),FAST?5:550))};
- function skan(){czysc();f.classList.remove('fail','done','pin');fx.innerHTML=`<p class="fxs" role="status">Spójrz na telefon</p>${FAST?'':przyciski()}`;podepnij();
+ function skan(){czysc();f.classList.remove('fail','done','pin');fx.innerHTML=`<p class="fxs" role="status">Spójrz na telefon</p>${przyciski()}`;podepnij();
   T.push(setTimeout(()=>{if(blad){blad=false;f.classList.add('fail');fx.innerHTML=`<p class="fxs" role="alert">Nie rozpoznano twarzy</p><button type="button" class="btn primary" data-a="znow">Spróbuj ponownie</button>${przyciski()}`;podepnij();fx.querySelector('[data-a="znow"]').focus()}else sukces()},FAST?5:1300))}
  function pin(){czysc();f.classList.remove('fail','done');f.classList.add('pin');
   fx.innerHTML=`<form class="pinf" novalidate><label for="pinIn">Wpisz PIN do mObywatela</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-describedby="pinH"><small id="pinH">W pokazie zadziała dowolny PIN z co najmniej 4 cyfr.</small><button type="submit" class="btn primary">Potwierdź</button>${opt.anuluj?'<button type="button" class="btn ghost" data-a="x">Anuluj</button>':''}</form>`;

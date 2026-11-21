@@ -42,7 +42,9 @@
   if(!otwarty)return;
   const {s,powrot}=otwarty;otwarty=null;s.remove();
   if(przywroc)requestAnimationFrame(()=>{
-   if(!otwarty&&powrot?.isConnected&&document.activeElement===document.body)powrot.focus({preventScroll:true});
+   if(otwarty)return;
+   if(s.classList.contains('intro'))window.focusChatOpener?.();
+   else window.AppFocus?.target(powrot);
   });
  }
  document.addEventListener('keydown',e=>{

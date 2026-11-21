@@ -33,12 +33,29 @@
   const close=document.getElementById('sheetX');
   close.onclick=()=>exitChat();
   document.getElementById('sheetscrim').onclick=()=>exitChat();
+  const heading=hd.querySelector('.ai-title h2')||hd.querySelector(':scope > b');
+  let opener,reminderSelector;
+  const chatOpener=()=>opener?.isConnected?opener:reminderSelector&&document.querySelector(reminderSelector);
+  const restore=()=>window.AppFocus.target(chatOpener());
+  window.focusChatOpener=()=>restore()||window.AppFocus.target(heading);
+  const exit=exitChat;
+  exitChat=function(){
+   exit();
+   window.AppFocus.afterTransition(chatOpener(),bnav.querySelector('[data-tab="asystent"]'));
+  };
   const enter=enterChat;
   enterChat=function(){
    const opening=!app.classList.contains('chatting');
+   if(opening){
+    opener=document.activeElement;
+    const card=opener.closest('#dzis [data-id]');
+    reminderSelector=card&&opener.dataset.a
+     ? '#dzis [data-id="'+CSS.escape(card.dataset.id)+'"] [data-a="'+CSS.escape(opener.dataset.a)+'"]'
+     : null;
+   }
    if(ekranId!==null)bezZapisu(zamknijEkran);
    enter();
-   if(opening&&document.activeElement!==input)close.focus({preventScroll:true});
+   if(opening)window.AppFocus.afterTransition(heading);
   };
  }
 
@@ -70,13 +87,16 @@
   else if(tab==='skrzynka'&&window.Sprawy)Sprawy.renderSkrzynka();
   else if(tab==='dane')renderDane();
  }
+ function focusTab(){
+  const heading=document.querySelector(tab==='dokumenty'?'#title':'#'+EKRAN_ID[tab]+' .scrh');
+  window.AppFocus.afterTransition(heading,home);
+ }
  function idz(t){
   if(t==='asystent')return asystent();
   if(TABY.indexOf(t)<0)t='dokumenty';
   bezZapisu(zamknijWarstwy);
   const zmiana=t!==tab;tab=t;pokazEkrany();zaznacz();renderujZakladke();
-  const cel=t==='dokumenty'?document.getElementById(prosty()?'homeBtn':'title'):document.getElementById(EKRAN_ID[t]).querySelector('.scrh');
-  if(cel){if(cel.id!=='homeBtn')cel.tabIndex=-1;try{cel.focus({preventScroll:true})}catch(e){}}
+  focusTab();
   const body=document.getElementById(EKRAN_ID[t]+'')&&document.querySelector('#'+EKRAN_ID[t]+' .scrb');if(body&&zmiana)body.scrollTop=0;
   if(t==='dokumenty')layout();
   sync();
@@ -188,7 +208,7 @@
   zastosowuje=true;
   try{
    obecne().filter(w=>s.w.indexOf(w)<0).reverse().forEach(zamknij);
-   if(s.tab!==tab){tab=TABY.indexOf(s.tab)>=0?s.tab:'dokumenty';pokazEkrany();zaznacz();renderujZakladke();if(tab==='dokumenty')layout()}
+   if(s.tab!==tab){tab=TABY.indexOf(s.tab)>=0?s.tab:'dokumenty';pokazEkrany();zaznacz();renderujZakladke();focusTab();if(tab==='dokumenty')layout()}
   }finally{zastosowuje=false}
   const po=obecne();
   if(!rowne(po,s.w)||st?.tab!==tab){try{history.replaceState(stan(tab,po),'',url(tab))}catch(e){}}

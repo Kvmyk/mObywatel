@@ -3,7 +3,7 @@
   if (!app) return;
 
   const builtIn = '#detail, #todo, #hmenu, #lmenu, .qrx';
-  const dialogs = '[role="dialog"], [aria-modal="true"], dialog[open]';
+  const dialogs = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog[open]';
   const closeControl = '[data-close], .qclose, .tx-close, #dclose, #ekranBack, .ai-x, .back, .close';
   const focusControl = 'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]';
   const stack = [];
@@ -16,6 +16,33 @@
       getComputedStyle(element).visibility === 'visible' &&
       !element.closest('[hidden], [aria-hidden="true"]');
   }
+
+  function focusTarget(element) {
+    if (!element || element === document.body || !visible(element) || element.closest('[inert]')) return false;
+    if (!element.matches(focusControl)) element.tabIndex = -1;
+    element.focus();
+    if (document.activeElement !== element) return false;
+    element.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});
+    return true;
+  }
+
+  let transition = 0;
+  function afterTransition(target, fallback) {
+    const token = ++transition;
+    const active = document.activeElement;
+    const started = performance.now();
+    function attempt() {
+      if (token !== transition || (document.activeElement !== active && document.activeElement !== document.body)) return;
+      if (focusTarget(target)) return;
+      if (target?.isConnected && performance.now() - started < 600) requestAnimationFrame(attempt);
+      else focusTarget(fallback);
+    }
+    requestAnimationFrame(attempt);
+  }
+  window.AppFocus = {target: focusTarget, afterTransition};
+  const style = document.createElement('style');
+  style.textContent = '#app [tabindex="-1"]:focus-visible {outline:3px solid var(--focus);outline-offset:-3px}';
+  document.head.append(style);
 
   function isOpen(element) {
     if (element.matches('#todo')) return app.classList.contains('todo') && visible(element);
@@ -69,7 +96,7 @@
     const background = new Set();
     for (let current = element; current && current !== document.body; current = current.parentElement) {
       for (const sibling of current.parentElement.children) {
-        if (sibling !== current && sibling.id !== 'bnav') background.add(sibling);
+        if (sibling !== current && (sibling.id !== 'bnav' || element.id === 'faceid')) background.add(sibling);
       }
     }
     for (const node of blocked) {
@@ -114,8 +141,8 @@
       }
     } else if (previous && (document.activeElement === document.body ||
         previous.element.contains(document.activeElement) || !visible(document.activeElement))) {
-      const opener = [previous, ...closing].map(entry => entry.opener).find(node => node && visible(node));
-      (opener || document.querySelector('#homeBtn'))?.focus();
+      const opener = [previous, ...closing].map(entry => entry.opener).find(node => node && node !== document.body && visible(node));
+      if (!focusTarget(opener)) focusTarget(document.querySelector('.chatting .ai-title h2') || document.querySelector('#homeBtn'));
     }
     lastTrigger = null;
   }
@@ -138,7 +165,8 @@
       event.preventDefault();
       event.stopPropagation();
       const close = [...dialog.querySelectorAll(closeControl)].find(control => visible(control) && !control.disabled);
-      if (close) close.click();
+      if (modal.id === 'faceid') modal.querySelector('[data-a="x"]')?.click();
+      else if (close) close.click();
       else if (modal.matches('dialog[open]')) modal.close();
       else if (modal.matches('#hmenu') && typeof closeHist === 'function') closeHist();
       else if (modal.matches('#lmenu') && typeof closeMenu === 'function') closeMenu();
