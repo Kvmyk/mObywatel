@@ -1,0 +1,6 @@
+# duże pliki bazy wiedzy z oficjalnej paczki (https://mobywatel.ai/pobierz/mobywatel-ai.zip), potrzebne tylko asystentowi AI
+prototyp/serwer/wiedza/cards.jsonl
+prototyp/serwer/wiedza/chunks.jsonl
+prototyp/serwer/agent.log
+__pycache__/
+.env
