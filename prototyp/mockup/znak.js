@@ -127,7 +127,7 @@ function qrFlow(opt = {}) {
 async function pScan() {
   const st = PS;
   const o = pScreen(`${pTop('Przekaż swoje dane')}
-    <div class="cam"><video playsinline muted autoplay></video><div class="guide"><span></span></div><p class="camhint">Uruchamiam aparat…</p></div>
+    <div class="cam"><video playsinline muted autoplay></video><div class="guide"><span></span></div><p class="camhint" role="status">Uruchamiam aparat…</p></div>
     <div class="qscanfoot">
       <p class="lh">Nakieruj aparat na znak mObywatela u odbiorcy lub wpisz kod widoczny pod znakiem.</p>
       <button class="qalt" id="wpiszKod">Wpisz kod</button>
@@ -141,7 +141,7 @@ async function pScan() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
   } catch {
-    hint.textContent = 'Aparat jest niedostępny. Możesz wpisać kod.';
+    if (PS === st && st.run) hint.textContent = 'Aparat jest niedostępny. Możesz wpisać kod.';
     return;
   }
   if (PS !== st || !st.run) {
@@ -149,6 +149,7 @@ async function pScan() {
     return;
   }
   st.stream = stream;
+  hint.removeAttribute('role');
   const video = o.querySelector('video');
   video.srcObject = stream;
   try { await video.play(); } catch {}
@@ -189,7 +190,7 @@ function pWpiszKod() {
   const st = PS;
   pStopCam();
   const o = pScreen(`${pTop('Wpisz kod')}<div class="qbody">
-    <form class="az-form">
+    <form class="az-form" novalidate>
       <label>Pięć cyfr z ekranu odbiorcy<input name="kod" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" autocomplete="off" required></label>
       <button type="submit" class="qbtn primary">Sprawdź kod</button>
       <p class="qnote" role="status"></p>
@@ -198,13 +199,22 @@ function pWpiszKod() {
   const input = form.elements.kod;
   const button = form.querySelector('button');
   const note = form.querySelector('[role=status]');
+  function bladKodu(tekst) {
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+    note.textContent = tekst;
+  }
+  input.addEventListener('input', () => {
+    if (input.hasAttribute('aria-invalid')) note.textContent = '';
+    input.removeAttribute('aria-invalid');
+  });
   input.focus();
   form.onsubmit = async e => {
     e.preventDefault();
     const token = ZNAK.fromCode(input.value);
     if (button.disabled) return;
     if (token === null || token === tokenClock.token) {
-      note.textContent = token === null ? 'Sprawdź cyfry i wpisz kod ponownie.' : 'To Twój kod. Wpisz kod odbiorcy.';
+      bladKodu(token === null ? 'Sprawdź cyfry i wpisz kod ponownie.' : 'To Twój kod. Wpisz kod odbiorcy.');
       return;
     }
     button.disabled = true;
@@ -213,9 +223,12 @@ function pWpiszKod() {
       const recipient = await znajdzOdbiorce(token);
       if (PS !== st || !form.isConnected) return;
       if (recipient?.dev) { pConsent(recipient); return; }
-      note.textContent = 'Nie znaleziono kodu. Poproś odbiorcę o aktualny kod.';
+      bladKodu('Nie znaleziono kodu. Poproś odbiorcę o aktualny kod.');
     } catch {
-      note.textContent = 'Brak połączenia. Spróbuj ponownie.';
+      if (PS === st && form.isConnected) {
+        input.focus();
+        note.textContent = 'Brak połączenia. Spróbuj ponownie.';
+      }
     } finally {
       button.disabled = false;
     }
@@ -288,6 +301,7 @@ function zShow() {
     <p class="qnote c">Poproś drugą osobę, by wybrała „Przekaż swoje dane”, a potem zeskanowała znak lub wpisała kod.</p>
     <p class="qnote c">Zmiana kodu za <b id="zRem"></b></p>
     <button class="qwydluz" id="zWydluz">Wydłuż czas o 60 s</button>
+    <p class="qnote c" id="zWydluzWynik" role="status"></p>
     <div class="wait" role="status">Czekam na dane…</div></div>`, 'light', 'zx');
   const scope = o.querySelector('#zScope');
   if (scope) scope.onchange = () => {
@@ -295,7 +309,10 @@ function zShow() {
     tokenClock.rotate();
     beat();
   };
-  o.querySelector('#zWydluz').onclick = () => tokenClock.extend();
+  o.querySelector('#zWydluz').onclick = () => {
+    tokenClock.extend();
+    o.querySelector('#zWydluzWynik').textContent = 'Wydłużono czas o 60 sekund.';
+  };
   ZS.tick = setInterval(showRemaining, 250);
 }
 function zFinish(outcome) {

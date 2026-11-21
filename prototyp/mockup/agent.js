@@ -3,6 +3,19 @@ let AGENT=false,NEXT_VOICE=false;
 const scriptRoute=route,scriptStartTopic=startTopic;
 CONVS.forEach(c=>{c.api=[];c.stan=null});
 const _mk=mkConv;mkConv=function(box){const c=_mk(box);c.api=[];c.stan=null;return c};
+const statusAsystenta=el('<div class="status-asystenta" role="status"></div>');
+app.append(statusAsystenta);
+let oczekiwaniaAsystenta=0;
+function oczekiwanieAsystenta(zmiana){
+ oczekiwaniaAsystenta+=zmiana;
+ if(oczekiwaniaAsystenta===1&&zmiana===1)statusAsystenta.textContent='Czekam na odpowiedź asystenta…';
+ if(oczekiwaniaAsystenta===0)statusAsystenta.textContent='';
+}
+const powiedz=say;
+say=async function(t){
+ oczekiwanieAsystenta(1);
+ try{await powiedz(t)}finally{oczekiwanieAsystenta(-1)}
+};
 
 function botText(html,txt){clearEmpty();msgs.append(el(`<div class="msg bot" data-t="0">${html}</div>`));end();touch('bot',txt||plain(html))}
 function lockOld(box){box.querySelectorAll('.ui .actions').forEach(x=>x.remove());box.querySelectorAll('.chips').forEach(x=>x.remove())}
@@ -10,11 +23,12 @@ function lockOld(box){box.querySelectorAll('.ui .actions').forEach(x=>x.remove()
 async function agentCall(c,extra,voice){
  inflight++;CALLS++;KONIEC=false;if(VOICE)vstate('think');
  const ty=el('<div class="typing"><i></i><i></i><i></i></div>');c.el.append(ty);end();
+ oczekiwanieAsystenta(1);
  let res=null,err=null;
  try{
   const r=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({conv:c.id,messages:c.api,stan:c.stan,osoba:OS.id,lang:window.LANG||'pl'},extra))});
   res=await r.json();if(!r.ok)err=res.error||('HTTP '+r.status);
- }catch(e){err=String(e)}
+ }catch(e){err=String(e)}finally{oczekiwanieAsystenta(-1)}
  CALLS--;ty.remove();
  try{
   if(err){if(VOICE)vstate('idle');return {err}}

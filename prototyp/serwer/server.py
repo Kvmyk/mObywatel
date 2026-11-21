@@ -3,7 +3,7 @@
 Uruchomienie: python3 server.py [port]   (domyślnie 8790)"""
 import json, os, sys, time, uuid, threading, urllib.request, urllib.error, traceback
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import agent, tlumacz
@@ -132,7 +132,16 @@ class H(SimpleHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0)
         return self.rfile.read(n) if n else b''
     def do_GET(self):
-        p = urlparse(self.path).path
+        url = urlparse(self.path)
+        p = url.path
+        segmenty = p.strip('/').split('/')
+        if len(segmenty) == 2 and segmenty[0] in tlumacz.JEZYKI and segmenty[1] == 'aplikacja':
+            q = [(k, v) for k, v in parse_qsl(url.query, keep_blank_values=True) if k != 'lang']
+            q.append(('lang', segmenty[0]))
+            self.send_response(302)
+            self.send_header('Location', '/aplikacja?' + urlencode(q))
+            self.end_headers()
+            return
         if p == '/api/health':
             if zablokowane(): return self.js(dict(agent=True, stt=True, tts=False, provider='brak', model='brak', blokada=True))
             prov = agent.PROVIDER

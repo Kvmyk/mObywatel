@@ -120,11 +120,19 @@
 }
 .dostep-feedback:empty { margin: 0; }
 .qscanfoot .qalt { margin: 0.2rem; }
-.znak-demo-link { display: block; margin-top: 0.6rem; color: inherit; }
+.znak-demo-link { display: grid; place-items: center; min-height: max(44px, 2.75rem); margin-top: 0.6rem; color: inherit; }
 .qscopepick { width: 100%; text-align: left; }
 .qcode { margin: 0.3rem 0; }
 .qcode strong { letter-spacing: 0.1em; }
 .qwydluz { align-self: center; }
+#zWydluzWynik:empty { margin: 0; }
+.status-asystenta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 
 @media (prefers-color-scheme:dark) {
   .dostep-actions button, .qwydluz { background: var(--muted-surface); }
