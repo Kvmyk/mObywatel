@@ -120,6 +120,30 @@ const OSOBY={
   sugg:[['Dostałem mandat, ile mam punktów?','pierwszy rok, limit 20 pkt'],['Kupuję używane auto','historia, OC i umowa'],['Chcę głosować w Gdańsku','zmiana stałego obwodu'],['Zgubiłem portfel','zastrzeżenie dokumentów'],['Dostałem dziwnego SMS-a','sprawdzę i zgłoszę']],
   ask:{dowod:'Kiedy mój dowód traci ważność?',pj:'Ile mam punktów karnych?',auto:'Kiedy kończy się OC Golfa?',leg:'Jaką zniżkę na pociąg daje mi legitymacja?'}
  },
+ /* senior: 72 lata, gmina wiejska w świętokrzyskim (najwyższy udział seniorów, GUS 2025); sylwetka zamiast zdjęcia */
+ stanislaw:{id:'stanislaw',plec:'M',imie:'Stanisław',nazwisko:'Wójcik',wolacz:'Stanisławie',opis:'Bodzentyn, 72 lata, emeryt, wdowiec',
+  miasto:'Bodzentyn',urzad:'Urząd Miasta i Gminy Bodzentyn',sylwetka:1,
+  docs:[
+   {id:'dowod',name:'mDowód',img:'assets/card-mdowod-bez.png',strip:'assets/strip-mdowod.png',sub:'Dowód ważny do 14.06.2029',photo:1,holder:'STANISŁAW WÓJCIK',line:'PESEL 54030812359',f:[['PESEL','54030812359'],['Data urodzenia','08.03.1954'],['Dowód osobisty','CAX 413208'],['Dowód ważny do','14.06.2029']],rows:[['Imię','Stanisław'],['Nazwisko','Wójcik'],['PESEL','54030812359'],['Data urodzenia','08.03.1954'],['Dowód osobisty','CAX 413208, ważny do 14.06.2029']],wazny:'14.06.2029'},
+   {id:'emeryt',name:'mLegitymacja emeryta-rencisty',img:'assets/card-legitymacja-bez.png',strip:'assets/strip-legitymacja.png',sub:'Ważna bezterminowo',photo:1,holder:'STANISŁAW WÓJCIK',line:'ZUS, nr świadczenia 0 512 884',f:[['Świadczenie','emerytura'],['Wydał','ZUS'],['Nr świadczenia','0 512 884'],['Ważna','bezterminowo']],rows:[['Rodzaj świadczenia','emerytura'],['Organ','ZUS Oddział w Kielcach'],['Numer świadczenia','0 512 884'],['Ważna','bezterminowo'],['Ulga PKP','37% na 2 przejazdy w roku']]},
+   {id:'pj',name:'mPrawo jazdy',img:'assets/card-prawo-jazdy-bez.png',strip:'assets/strip-prawo-jazdy.png',sub:'Kat. B, bezterminowe',photo:1,holder:'STANISŁAW WÓJCIK',line:'Kategoria B, nr 00128/79/0261',f:[['Kategorie','B'],['Ważne','bezterminowo'],['Nr blankietu','00128/79/0261'],['Punkty karne','0']],rows:[['Numer blankietu','00128/79/0261'],['Kategorie','B'],['Ważne','bezterminowo, wymiana do 19.01.2033'],['Punkty karne','0']],
+    punkty:{ile:0,limit:24},wymiana:'19.01.2033'}
+  ],
+  tiles:[
+   {i:'mail',h:'Decyzja z ZUS: nowa wysokość emerytury',d:'Odwołanie do '+dKr(24),k:'letter',u:1,termin:dIso(24),s:'ZUS przeliczył emeryturę, dostaniesz więcej',q:'Co jest w piśmie z ZUS?',
+    dane:{nadawca:'ZUS Oddział w Kielcach',tytul:'Decyzja o ponownym ustaleniu wysokości emerytury',odebrane:dPlus(-6),informacyjne:true,
+     tresc:'ZUS przeliczył emeryturę po doliczeniu zaświadczenia o zarobkach z lat 1985–1990. Od następnej wypłaty dostaniesz 3 412,60 zł brutto zamiast 3 288,15 zł. Wyrównanie 373,35 zł przyjdzie razem z wypłatą.',
+     odwolanie:'Jeśli się nie zgadzasz, odwołanie do sądu składasz przez ZUS, w ciągu miesiąca od doręczenia, czyli do '+dPlus(24)+'. Jeśli się zgadzasz, nic nie musisz robić.'}},
+   {i:'doc',h:'3 recepty do wykupienia',d:'Pierwsza ważna do '+dKr(9),k:'recepty',u:1,termin:dIso(9),s:'Kody do apteki są tutaj, nie trzeba drukować',q:'Jakie mam recepty?',
+    dane:{lista:[{lek:'Metformax 500 mg, 60 tabletek',wazna:dPlus(9),kod:'2265',s:1},{lek:'Polpril 5 mg, 28 tabletek',wazna:dPlus(20),kod:'4417',s:1},{lek:'Bisocard 5 mg, 30 tabletek',wazna:dPlus(55),kod:'9032',s:1}]}},
+   {i:'coin',h:'Podatek od nieruchomości i rolny',d:'312 zł do '+dKr(25),k:'pay',termin:dIso(25),s:'Ostatnia rata za '+ROK_BIEZ+', Urząd Miasta i Gminy Bodzentyn',q:'Chcę zapłacić podatek',
+    dane:{tytul:'Podatek od nieruchomości i rolny',rata:'ostatnia rata za '+ROK_BIEZ,kwota:'312,00 zł',kwotaKr:'312 zł',dni:25,organ:'Urząd Miasta i Gminy Bodzentyn',metoda:'BLIK'}}
+  ],
+  moje:{imie_nazwisko:'Stanisław Wójcik',data_urodzenia:'08.03.1954',pesel:'54030812359',dowod:'CAX 413208, ważny do 14.06.2029',nr_dowodu:'CAX 413208',
+   pelnoletnosc:'tak, ukończone 18 lat',prawo_jazdy:'kat. B, bezterminowe',pojazd:'brak pojazdu',pojazd_model:'',pojazd_kolor:'',oc:'brak',adres:'ul. Świętokrzyska 4, Bodzentyn'},
+  sugg:[['Jakie mam recepty?','kody do apteki'],['Co jest w piśmie z ZUS?','wyjaśnię prostymi słowami'],['Dostałem dziwnego SMS-a','sprawdzę, czy to oszustwo'],['Zgubiłem portfel','zastrzeżenie dokumentów'],['Kiedy mój dowód traci ważność?','termin i co zrobić']],
+  ask:{dowod:'Kiedy mój dowód traci ważność?',emeryt:'Do czego przyda mi się legitymacja emeryta?',pj:'Kiedy muszę wymienić prawo jazdy?'}
+ }
 };
 const OSOBA_ID=(()=>{let q=null;try{q=new URLSearchParams(location.search).get('osoba')}catch(e){}
  if(q&&OSOBY[q]){try{localStorage.setItem('mobOsoba',q)}catch(e){}return q}
