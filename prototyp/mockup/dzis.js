@@ -182,27 +182,84 @@
   setTimeout(()=>URL.revokeObjectURL(url),2000);return true;
  }
 
+ /* ---------- wspólne menu przypomnień ---------- */
+ let menuId=0,otwarte=null;
+ const opcjePrzypomnienia=s=>[
+  ['zal','Już załatwione'],
+  s.ukryta?['wlacz','Włącz przypomnienia']:['nie','Nie przypominaj'],
+  ...(s.termin?[['ics','Dodaj do kalendarza']]:[])
+ ];
+ function menuH(s,opcje=opcjePrzypomnienia(s)){
+  const zrodlo=zrodloH(s);
+  if(!opcje.length)return zrodlo?`<details class="zad-source"><summary>Pokaż źródło</summary><p class="zad-z">${zrodlo}</p></details>`:'';
+  const id='zad-menu-'+ ++menuId;
+  return `<div class="zad-more"><button type="button" data-a="more" class="zad-more-btn" aria-label="Więcej opcji" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}">${svg('dots')}</button>
+   <div id="${id}" class="zad-menu" role="menu" aria-label="Opcje sprawy"${zrodlo?` aria-describedby="${id}-src"`:''} hidden>
+   ${opcje.map(([a,t])=>`<button type="button" role="menuitem" tabindex="-1" data-a="${a}">${t}</button>`).join('')}
+   ${zrodlo?`<p class="zad-z" id="${id}-src" role="none">${zrodlo}</p>`:''}</div></div>`;
+ }
+ function zamknijMenu(powrot=false){
+  if(!otwarte)return;
+  const {przycisk,panel}=otwarte;
+  otwarte=null;
+  przycisk.setAttribute('aria-expanded','false');
+  panel.hidden=true;
+  if(powrot)przycisk.focus({preventScroll:true});
+ }
+ function przelaczMenu(przycisk,odKonca=false){
+  if(otwarte?.przycisk===przycisk){zamknijMenu(true);return}
+  zamknijMenu();
+  const panel=document.getElementById(przycisk.getAttribute('aria-controls'));
+  const pozycje=[...panel.querySelectorAll('[role=menuitem]')];
+  otwarte={przycisk,panel,pozycje};
+  przycisk.setAttribute('aria-expanded','true');
+  panel.hidden=false;
+  (odKonca?pozycje.at(-1):pozycje[0]).focus();
+ }
+ window.addEventListener('keydown',e=>{
+  const cel=e.target;
+  if(cel.matches?.('.zad-more-btn')&&['ArrowDown','ArrowUp'].includes(e.key)&&otwarte?.przycisk!==cel){
+   e.preventDefault();przelaczMenu(cel,e.key==='ArrowUp');return;
+  }
+  if(!otwarte||!otwarte.przycisk.parentElement.contains(cel))return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();zamknijMenu(true);return}
+  if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+  const {pozycje}=otwarte,i=pozycje.indexOf(cel),n=pozycje.length;
+  e.preventDefault();
+  pozycje[e.key==='Home'?0:e.key==='End'?n-1:i<0?(e.key==='ArrowUp'?n-1:0):(i+n+(e.key==='ArrowUp'?-1:1))%n].focus();
+ },true);
+ const zamknijPoza=e=>{if(otwarte&&!otwarte.przycisk.parentElement.contains(e.target))zamknijMenu()};
+ document.addEventListener('click',zamknijPoza,true);
+ document.addEventListener('focusin',zamknijPoza);
+
+ function zachowajFokus(root,fallback){
+  const el=document.activeElement,previous=el?.closest('.zad,.dzis-card');
+  if(otwarte&&root.contains(otwarte.panel))zamknijMenu();
+  if(!previous||!root.contains(previous))return ()=>{};
+  const id=previous.dataset.id,akcja=el.dataset.a;
+  return ()=>{
+   const karta=[...root.querySelectorAll('.zad,.dzis-card')].find(k=>k.dataset.id===id);
+   const next=karta?.querySelector(akcja?`[data-a="${CSS.escape(akcja)}"]`:'.zad-source summary');
+   (next||karta?.querySelector('.zad-more-btn,.zad-source summary')||root.querySelector('.zad-more-btn')||fallback)?.focus({preventScroll:true});
+  };
+ }
+
  /* ---------- karta „Dziś” na ekranie głównym ---------- */
  function renderDzis(){
-  const box=document.getElementById('dzis'),rs=document.getElementById('tiles');if(!box)return;
+  const box=document.getElementById('dzis');if(!box)return;
+  const fokus=zachowajFokus(box,document.getElementById('prompt'));
   const a=aktywne(),s=a[0];
   if(!s){box.innerHTML='';box.hidden=true}
   else{
    box.hidden=false;
-   box.innerHTML=`<section class="dzis-card" aria-labelledby="dzisH"><div class="dzis-top"><span class="dzis-tag" id="dzisH">Dziś</span>${chipH(s)}</div>
+   box.innerHTML=`<section class="dzis-card" data-id="${h(s.id)}" aria-labelledby="dzisH"><div class="dzis-top"><span class="dzis-tag" id="dzisH">Dziś</span>${chipH(s)}</div>
     <b class="dzis-t">${h(s.tytul)}</b>
     <p class="dzis-d">${h(s.dotyczy||s.nastepnyKrok||'')}</p>
-    <div class="dzis-a"><button type="button" class="btn primary" data-a="go">${h(etykieta(s))}</button><button type="button" class="btn ghost" data-a="wiecej">Szczegóły</button></div>
-    <p class="dzis-z">${zrodloH(s)}</p></section>`;
-   box.querySelector('[data-a=go]').onclick=()=>uruchom(s.id);
-   box.querySelector('[data-a=wiecej]').onclick=()=>openTodo();
-  }
-  if(rs){
-   const n=a.length,reszta=n-1;
-   rs.innerHTML=`<button class="rsum" aria-label="Do załatwienia: ${n}"><span class="rdot">${n}</span><span class="tx"><b>${n?'Do załatwienia':'Nic do załatwienia'}</b><small>${n?(reszta>0?'jeszcze '+reszta+' '+(reszta===1?'sprawa':reszta<5?'sprawy':'spraw'):'tylko ta jedna sprawa'):'Brak spraw z terminem'}</small></span>${svg('chev')}</button>`;
-   rs.querySelector('.rsum').onclick=openTodo;
+    <div class="dzis-a"><button type="button" class="btn primary" data-a="go">${h(etykieta(s))}</button>${menuH(s)}</div></section>`;
+   podepnijKarty(box);
   }
   if(typeof layout==='function')layout();
+  fokus();
  }
 
  /* ---------- lista w arkuszu „Do załatwienia” ---------- */
@@ -211,29 +268,31 @@
   return `<article class="zad" data-id="${h(s.id)}"><div class="zad-h"><span class="ti">${svg(s.ikona||'bell')}</span><b>${h(s.tytul)}</b>${c}</div>
    ${s.dotyczy?`<p class="zad-d">${h(s.dotyczy)}</p>`:''}${s.nastepnyKrok&&opcje.krok&&s.nastepnyKrok!==s.dotyczy?`<p class="zad-k">${h(s.nastepnyKrok)}</p>`:''}
    ${typeof s.przypomnienie==='string'?`<p class="zad-k"><span>Przypomnienie:</span> ${h(Stan.pl(s.przypomnienie))}</p>`:''}
-   <p class="zad-z">${zrodloH(s)}</p>
-   <div class="zad-a">${opcje.bezAkcji?'':`<button type="button" class="btn primary" data-a="go">${h(etykieta(s))}</button>`}</div>
-   <div class="zad-b">${s.status!=='zakonczona'?'<button type="button" data-a="zal">Już załatwione</button>':''}${opcje.wlacz?'<button type="button" data-a="wlacz">Włącz przypomnienia</button>':'<button type="button" data-a="nie">Nie przypominaj</button>'}${s.termin?'<button type="button" data-a="ics">Dodaj do kalendarza</button>':''}</div></article>`;
+   <div class="zad-a"><button type="button" class="btn primary" data-a="go">${h(etykieta(s))}</button>${menuH(s)}</div></article>`;
  }
- function podepnijKarty(root){
-  root.querySelectorAll('.zad').forEach(el=>{
+ function podepnijKarty(root,dodatkowa){
+  root.querySelectorAll('.zad,.dzis-card').forEach(el=>{
    const id=el.dataset.id;
    el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
     const a=b.dataset.a;
-    if(a==='go')uruchom(id);else if(a==='zal')zalatwione(id);else if(a==='nie')niePrzypominaj(id);else if(a==='wlacz')wlaczPrzypomnienia(id);else if(a==='ics')pobierzIcs(id);
+    if(a==='more'){przelaczMenu(b);return}
+    if(b.matches('[role=menuitem]'))zamknijMenu(true);
+    if(a==='go')uruchom(id);else if(a==='zal')zalatwione(id);else if(a==='nie')niePrzypominaj(id);else if(a==='wlacz')wlaczPrzypomnienia(id);else if(a==='ics')pobierzIcs(id);else dodatkowa?.(a,id);
    });
   });
  }
  let listaEl=null;
  function renderujListe(el){
   if(el)listaEl=el;if(!listaEl)return;
+  const fokus=zachowajFokus(listaEl,document.getElementById('todoClose'));
   const a=aktywne();
   listaEl.classList.add('zadlista');
   listaEl.innerHTML=a.length?a.map(s=>karta(s)).join(''):'<p class="zad-pusto">Nic nie czeka na Twoją decyzję. Gdy pojawi się nowy termin, zobaczysz go tutaj i na ekranie głównym.</p>';
   podepnijKarty(listaEl);
+  fokus();
  }
 
- window.Dzis={seed,aktywne,chip,chipH,karta,podepnijKarty,uruchom,uruchomRodzaj,otworz:AKCJE.otworz,zalatwione,niePrzypominaj,renderujListe,renderDzis,icsTekst,pobierzIcs,etykieta,zrodloH,stanNa,dni};
+ window.Dzis={seed,aktywne,chip,chipH,karta,menuH,podepnijKarty,zachowajFokus,uruchom,uruchomRodzaj,otworz:AKCJE.otworz,zalatwione,niePrzypominaj,renderujListe,renderDzis,icsTekst,pobierzIcs,etykieta,zrodloH,stanNa,dni};
 
  seed();renderDzis();
  Stan.on('zmiana',e=>{
