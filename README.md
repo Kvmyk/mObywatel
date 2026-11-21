@@ -1,8 +1,7 @@
 # mObywatel: najpierw sprawa, AI jako skrót
 
 Klikalny prototyp aplikacji mObywatel na konkurs [mObywatel Challenge](https://mobywatel.ai) (zgłoszenia do 30.11.2026).
-Punktem wyjścia jest prototyp Janusza Cieszyńskiego (kod MIT, katalog `prototyp/`). Nasza wersja zostawia jego mocne strony, ale nie stawia czatu w centrum:
-każdą sprawę da się kliknąć, a asystent AI jest jednym z wejść, uczciwie oznaczonym i ze źródłem pod każdą odpowiedzią.
+Punktem wyjścia jest prototyp Janusza Cieszyńskiego (kod MIT, katalog `prototyp/`). Interfejs stawia sprawy i dokumenty na pierwszym planie: każda pozycja ma jedną główną akcję i menu „⋯”, ekran główny pokazuje dokumenty oraz jedną kartę „Dziś”, a puste sekcje pozostają ukryte. Asystent AI jest jednym z wejść, ma jeden nagłówek, krótkie wprowadzenie na jednym ekranie i źródło pod odpowiedziami.
 
 **To nie jest usługa administracji publicznej.** Osoby, numery PESEL, dokumenty i płatności są zmyślone. Nie wpisuj prawdziwych danych.
 
@@ -14,7 +13,7 @@ Wystarczy Python 3.9 lub nowszy, bez dodatkowych bibliotek i bez kluczy API (try
 python prototyp/serwer/server.py          # albo z innym portem: python prototyp/serwer/server.py 8791
 ```
 
-Otwórz w przeglądarce `http://127.0.0.1:8790/aplikacja?osoba=marta`. Inne osoby w pokazie:
+Otwórz w przeglądarce `http://127.0.0.1:8790/aplikacja?osoba=marta`. Domyślnie serwer działa w trybie skryptowym, więc klucze API nie są potrzebne. Inne osoby w pokazie:
 
 | Adres | Kto |
 |---|---|
@@ -38,8 +37,11 @@ Uruchom polecenie w katalogu głównym repozytorium.
 docker compose up --build
 ```
 
-Otwórz [http://localhost:2115/aplikacja](http://localhost:2115/aplikacja). Bez `prototyp/.env` aplikacja działa w trybie demo. Port hosta zmienisz przez `MOBYWATEL_PORT`.
-Serwer nie ma logowania. Jeśli dodasz klucze API do `prototyp/.env`, ustaw przed uruchomieniem `MOBYWATEL_PORT=127.0.0.1:2115`, aby udostępnić aplikację tylko lokalnie.
+Otwórz [http://localhost:2115/aplikacja](http://localhost:2115/aplikacja). Tryb skryptowy działa bez kluczy API. Port hosta zmienisz przez `MOBYWATEL_PORT`. Serwer nie ma logowania; po dodaniu kluczy API do `prototyp/.env` ustaw `MOBYWATEL_PORT=127.0.0.1:2115`, aby udostępnić go tylko lokalnie.
+
+## Interfejs i dostępność
+
+Katalog zaczyna się od 6 najczęstszych spraw i wyszukuje także synonimy oraz literówki. Widok prosty ma 4 duże kafelki i nie ma dolnego paska. Szczegóły potwierdzeń są zwinięte, a przed podpisaniem pisma pojawia się jedna karta z projektem odpowiedzi. Panel „Pokaż prototyp” poza ekranem telefonu przełącza osoby i układ dokumentów. Dostępne są pełne tłumaczenia polskie, angielskie i ukraińskie, obsługa klawiatury i czytników ekranu, duży tekst, szerokość 320 px oraz tryb ciemny.
 
 ## Dokumentacja
 

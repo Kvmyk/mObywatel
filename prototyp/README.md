@@ -1,9 +1,7 @@
 # mObywatel.ai: pełna wersja prototypu do uruchomienia u siebie
 
-To prototyp aplikacji, w której zamiast menu i formularzy jest asystent AI: rozmawiasz z nim tekstem albo głosem,
-a on sprawdza dane w (fikcyjnych) rejestrach i załatwia sprawy, każdą czynność potwierdzasz na karcie.
-Wersja na stronie mobywatel.ai działa bez asystenta AI (scenariusze ze skryptu). Ta paczka zawiera pełną wersję:
-serwer w Pythonie z asystentem, rozpoznawaniem i syntezą mowy oraz front aplikacji.
+To klikalny prototyp aplikacji, w którym sprawy i dokumenty są dostępne z interfejsu, a asystent AI jest dodatkowym sposobem ich obsługi. Każdy element ma jedną główną akcję i menu „⋯”; karta potwierdzenia pokazuje najważniejsze informacje, a szczegóły można rozwinąć.
+Tryb skryptowy z gotowymi scenariuszami działa bez kluczy API; po ich dodaniu można włączyć asystenta, rozpoznawanie i syntezę mowy. Aplikacja ma katalog 6 najczęstszych spraw z wyszukiwaniem synonimów i literówek, jedną kartę „Dziś”, Widok prosty z 4 kafelkami oraz panel pokazu poza ekranem telefonu.
 
 **Ważne:** to prototyp z fikcyjnymi danymi (osoby, numery PESEL, dokumenty, pojazdy i płatności są zmyślone).
 To nie jest usługa administracji publicznej ani aplikacja mObywatel, nie łączy się z żadnym rejestrem państwowym
@@ -13,11 +11,13 @@ i nie wolno w nim wpisywać prawdziwych danych osobowych. Teksty z kart usług g
 ## Co jest w paczce
 
 - `serwer/`: serwer HTTP w Pythonie (sama biblioteka standardowa, bez `pip install`), asystent, narzędzia, fikcyjne dane.
-  - `serwer/i18n/`: słowniki interfejsu (15 języków poza polskim),
+  - `serwer/i18n/`: słowniki interfejsu; prototyp udostępnia polski, angielski i ukraiński,
   - `serwer/glosariusz/`: słowniczek dla tłumaczenia rozmowy z asystentem,
   - `serwer/wiedza/`: baza wiedzy z kart usług gov.pl (wyszukiwanie lokalne, bez sieci).
 - `mockup/`: front aplikacji (HTML, CSS, JavaScript, grafiki).
 - `Dockerfile`, `docker-compose.yml`, `.env.example`.
+
+Interfejs obsługuje klawiaturę i czytniki ekranu z zarządzaniem fokusem, duży tekst, szerokość ekranu od 320 px oraz tryb ciemny. Przełączanie osoby i układu dokumentów odbywa się w panelu „Pokaż prototyp” poza ekranem telefonu.
 
 ## Wymagania
 
@@ -29,14 +29,14 @@ i nie wolno w nim wpisywać prawdziwych danych osobowych. Teksty z kart usług g
 
 | Zmienna | Czy potrzebna | Do czego |
 |---|---|---|
-| `OPENAI_API_KEY` | zalecana (domyślny dostawca) | asystent (`PROVIDER=openai`), rozpoznawanie i synteza mowy, tłumaczenie rozmowy na inne języki |
+| `OPENAI_API_KEY` | opcjonalna | asystent (`PROVIDER=openai`), rozpoznawanie i synteza mowy, tłumaczenie rozmowy na inne języki |
 | `ELEVENLABS_API_KEY` | opcjonalna | lepszy polski głos i rozpoznawanie mowy; bez klucza albo po błędzie serwer używa OpenAI |
 | `ANTHROPIC_API_KEY` | opcjonalna | asystent na modelu Claude (`PROVIDER=anthropic`) |
 | `MODEL_API_KEY` | opcjonalna | klucz do API zgodnego z OpenAI (`PROVIDER=zgodny`), jeśli serwer modelu go wymaga |
 
 Co działa bez kluczy:
 
-- **Bez żadnego klucza** aplikacja się uruchomi w trybie skryptowym, tak jak na stronie: gotowe scenariusze, bez asystenta i bez głosu.
+- **Bez żadnego klucza** aplikacja uruchamia się w trybie skryptowym: gotowe scenariusze bez połączenia z modelem i bez głosu. To ustawienie domyślne.
 - **Tylko `OPENAI_API_KEY`**: wszystko (asystent, głos, tłumaczenie rozmowy).
 - **Tylko `ANTHROPIC_API_KEY` z `PROVIDER=anthropic`**: asystent działa po polsku, ale bez głosu i bez tłumaczenia rozmowy na inne języki (interfejs dalej jest tłumaczony ze słowników).
 - **Tylko model zgodny z OpenAI (`PROVIDER=zgodny`)**: jak wyżej, asystent tak, głos i tłumaczenie rozmowy nie.
@@ -139,8 +139,7 @@ python3 serwer/server.py
 | `WIEDZA_BASE_URL`, `WIEDZA_API_KEY` | `OPENAI_BASE_URL`, `MODEL_API_KEY` | adres i klucz API zgodnego z OpenAI dla `WIEDZA_MODEL` |
 | `ANONIMIZUJ` | `1` przy `PROVIDER=zgodny` | zamiana danych osobowych na znaczniki przed wysłaniem do modelu (patrz niżej) |
 
-Co widać w aplikacji: `/api/health` zwraca `model_pl` i `wiedza_model_pl` („Bielik”, „PLLuM”), a pasek nad rozmową i podpis pod każdą odpowiedzią pokazują
-„Odpowiada: Bielik (odpowiedzi z gov.pl: PLLuM)” (`mockup/asystent-info.js`). Etykieta jest też wymogiem przejrzystości: od 2.08.2026 art. 50 AI Act
+Co widać w aplikacji: `/api/health` zwraca `model_pl` i `wiedza_model_pl` („Bielik”, „PLLuM”), a źródło pod odpowiedzią wskazuje model, który jej udzielił (`mockup/asystent-info.js`). Etykieta jest też wymogiem przejrzystości: od 2.08.2026 art. 50 AI Act
 wymaga, żeby od pierwszej rozmowy było jasne, że odpowiada AI ([Komisja Europejska, FAQ](https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act)).
 
 ### Anonimizacja danych osobowych przed modelem
