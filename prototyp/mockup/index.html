@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="nawigacja.css?v=1">
 </head>
 <body>
 <div class="phone" id="app">
@@ -28,8 +29,7 @@
     <button class="ico" id="bellBtn" aria-label="Powiadomienia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20.5a2 2 0 0 0 4 0"/></svg></button>
   </header>
 
-  <button class="title" id="title" aria-haspopup="true" aria-expanded="false" aria-controls="lmenu">Dokumenty<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></button>
-  <div class="lmenu" id="lmenu"><div class="scrim"></div><div class="panel" role="menu" aria-label="Układ dokumentów i osoba"><div class="mh">Układ dokumentów</div><div class="ml"></div><div class="mh">Osoba w pokazie</div><div class="mo"></div></div></div>
+  <h1 class="title" id="title">Dokumenty</h1>
 
   <div class="hmenu" id="hmenu"><div class="scrim"></div><div class="panel" role="dialog" aria-label="Historia rozmów"><div class="hh"><span>Rozmowy</span><button id="hnew" type="button">+ Nowa rozmowa</button></div><div class="hl" id="hlist" data-t="0"></div></div></div>
 
@@ -37,6 +37,7 @@
   <div class="alt" id="alt"></div>
 
   <section class="reminders" id="reminders" aria-label="Przypomnienia">
+    <div class="dzis" id="dzis"></div>
     <div class="tiles" id="tiles"></div>
   </section>
 
@@ -77,9 +78,27 @@
     <svg class="ok" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="m16 24.5 5.5 5.5L32 19"/></svg>
     <span>Face ID</span>
   </div></div>
+  <!-- ekrany zakładek (Sprawy, Skrzynka, Moje dane) i dolny pasek nawigacji; logika w nawigacja.js, sprawy.js, dzis.js -->
+  <section class="scr" id="scr-sprawy" data-tab="sprawy" hidden aria-labelledby="h-sprawy"><h1 class="scrh" id="h-sprawy">Sprawy</h1><div class="scrb" id="sprawy-body"></div></section>
+  <section class="scr" id="scr-skrzynka" data-tab="skrzynka" hidden aria-labelledby="h-skrzynka"><h1 class="scrh" id="h-skrzynka">Skrzynka</h1><div class="scrb" id="skrzynka-body"></div></section>
+  <section class="scr" id="scr-dane" data-tab="dane" hidden aria-labelledby="h-dane"><h1 class="scrh" id="h-dane">Moje dane</h1><div class="scrb" id="dane-body"></div></section>
+  <section class="scr ekran" id="ekran" hidden role="dialog" aria-modal="true" aria-labelledby="ekran-h">
+    <div class="ekran-nav"><button type="button" class="ekran-back" id="ekranBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>Wróć</button><b id="ekran-h"></b><span></span></div>
+    <div class="scrb" id="ekran-body"></div>
+  </section>
+  <div class="sheetscrim" id="sheetscrim" aria-hidden="true"></div>
+  <div class="undo" id="undo" role="status" aria-live="polite" hidden><span class="u-t" id="undoT"></span><button type="button" class="u-b" id="undoB">Cofnij</button><i class="u-bar" aria-hidden="true"></i></div>
+  <nav class="bnav" id="bnav" aria-label="Główna nawigacja">
+    <button type="button" data-tab="dokumenty" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M7 14.5h4"/></svg><span>Dokumenty</span></button>
+    <button type="button" data-tab="sprawy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5h8a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 16 20.5H8A1.5 1.5 0 0 1 6.5 19V6A1.5 1.5 0 0 1 8 4.5z"/><path d="M9.5 9h5M9.5 12.5h5M9.5 16h3"/></svg><span>Sprawy</span><i class="bdg" hidden></i></button>
+    <button type="button" data-tab="asystent" class="mid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16A2 2 0 0 1 5 14z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span>Asystent</span></button>
+    <button type="button" data-tab="skrzynka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/></svg><span>Skrzynka</span><i class="bdg" hidden></i></button>
+    <button type="button" data-tab="dane"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5c.9-3.2 3.4-5 6.5-5s5.6 1.8 6.5 5"/></svg><span>Moje dane</span></button>
+  </nav>
   <div class="homebar"></div>
 </div>
 <script src="osoby.js?v=21"></script>
+<script src="stan.js?v=1"></script>
 <script src="sylwetki.js?v=19"></script>
 <script src="core.js?v=21"></script>
 <script src="variants.js?v=20"></script>
@@ -87,5 +106,8 @@
 <script src="agent.js?v=25"></script>
 <script src="znak-kod.js?v=19"></script>
 <script src="znak.js?v=21"></script>
+<script src="sprawy.js?v=1"></script>
+<script src="dzis.js?v=1"></script>
+<script src="nawigacja.js?v=1"></script>
 </body>
 </html>
