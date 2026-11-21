@@ -48,6 +48,69 @@
   }
   return null;
  }
- const api={svg,decode,bits,check,crc10};
+ const toCode = token => String(token).padStart(5, '0');
+ function fromCode(code) {
+  return /^\d{5}$/.test(code) && Number(code) <= 65535 ? Number(code) : null;
+ }
+ function clock(redraw) {
+  let token, expires, timer;
+  const seconds = () => Math.max(0, Math.ceil((expires - Date.now()) / 1000));
+  function schedule() {
+   clearTimeout(timer);
+   timer = setTimeout(rotate, Math.max(0, expires - Date.now()));
+   if (token !== undefined) redraw(token, seconds());
+  }
+  function rotate() {
+   const n = Math.floor(Math.random() * 65536);
+   token = n === token ? (n + 1) % 65536 : n;
+   expires = Date.now() + 30000;
+   schedule();
+  }
+  return {
+   rotate, seconds,
+   get token() { return token; },
+   extend() { expires += 60000; schedule(); }
+  };
+ }
+
+ // Na hostingu statycznym znak działa między kartami tej samej przeglądarki.
+ // Serwer prototypu dodatkowo łączy różne urządzenia.
+ function channel(dev, current, receive) {
+  const bus = typeof BroadcastChannel === 'function' ? new BroadcastChannel('mob-znak') : null;
+  const waiters = new Map();
+  let counter = 0;
+  if (bus) bus.onmessage = ({data: m}) => {
+   if (!m || m.from === dev) return;
+   if (m.type === 'reply' && m.to === dev) {
+    waiters.get(m.id)?.(m.value);
+   } else if (m.type === 'lookup') {
+    const recipient = current();
+    if (recipient && recipient.token === m.token) {
+     bus.postMessage({type:'reply', id:m.id, from:dev, to:m.from, value:{...recipient, dev, local:true}});
+    }
+   } else if (m.type === 'share' && m.to === dev && receive(m.share, m.cel)) {
+    bus.postMessage({type:'reply', id:m.id, from:dev, to:m.from, value:true});
+   }
+  };
+  function request(message) {
+   if (!bus) return Promise.resolve(null);
+   return new Promise(resolve => {
+    const id = ++counter;
+    const finish = value => {
+     clearTimeout(timeout);
+     waiters.delete(id);
+     resolve(value);
+    };
+    const timeout = setTimeout(() => finish(null), 500);
+    waiters.set(id, finish);
+    bus.postMessage({...message, id, from:dev});
+   });
+  }
+  return {
+   lookup: token => request({type:'lookup', token}),
+   share: (recipient, share) => request({type:'share', to:recipient.dev, cel:recipient.cel, share})
+  };
+ }
+ const api={svg,decode,bits,check,crc10,toCode,fromCode,clock,channel};
  if(typeof module!=='undefined')module.exports=api;else root.ZNAK=api;
 })(this);
