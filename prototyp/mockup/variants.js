@@ -21,7 +21,7 @@ function docActions(d){
   auto:['car','OC i badanie',()=>startTopic(OS.ask.auto)]}[d.id];
  if(d.id==='dowod')base[0]=['scan','Potwierdź dane',()=>openDocQR(d.id)];
  const ask=['dots','Zapytaj',()=>startTopic(OS.ask[d.id]||'Opowiedz mi o tym dokumencie')];
- return [...base,ctx,ask];
+ return ctx?[...base,ctx,ask]:[...base,ask];
 }
 const statusH=d=>d.alert?`<span class="bad">${svg('alert')}${d.alert}</span>`:`<span class="good">${svg('check')}${d.sub}</span>`;
 
@@ -113,23 +113,10 @@ function layoutAlt(top,h,W){
  return 0;
 }
 
-/* przełączanie wariantów układu i osoby: ekran „Tryb pokazowy” w zakładce Moje dane (Ekrany.demo) */
-let DEMO_EL=null;
+/* przełączanie układu dokumentów z panelu pokazu */
 function setVariant(v){
- if(v===VARIANT)return;
- VARIANT=v;app.dataset.v=v;carIdx=0;buildAlt();layout();if(window.odswiezStatusy)odswiezStatusy();renderMenu();
+ if(v===VARIANT||!LAYOUTS.some(([id])=>id===v))return;
+ VARIANT=v;app.dataset.v=v;carIdx=0;buildAlt();layout();if(window.odswiezStatusy)odswiezStatusy();
  try{const u=new URL(location.href);u.searchParams.set('uklad',v);history.replaceState(history.state,'',u.toString())}catch(e){}
 }
-function renderMenu(el){
- if(el)DEMO_EL=el;const m=DEMO_EL;if(!m||!m.isConnected)return;
- m.innerHTML=`<p class="demo-note">To ustawienia tylko do pokazu prototypu. W prawdziwej aplikacji wybierasz układ dokumentów w ustawieniach, a osobą jesteś Ty.</p>
-  <h2 class="demo-h">Układ dokumentów</h2><div class="demo-ml" role="radiogroup" aria-label="Układ dokumentów"></div>
-  <h2 class="demo-h">Osoba w pokazie</h2><div class="demo-mo" role="radiogroup" aria-label="Osoba w pokazie"></div>`;
- m.querySelector('.demo-ml').innerHTML=LAYOUTS.map(([k,t,s])=>`<button type="button" role="radio" aria-checked="${k===VARIANT}" data-k="${k}" class="${k===VARIANT?'on':''}"><span class="mi mi-${k}"><i></i><i></i><i></i><i></i></span><span class="mt"><b>${t}</b><small>${s}</small></span>${k===VARIANT?svg('check'):''}</button>`).join('');
- m.querySelectorAll('.demo-ml button').forEach(b=>b.onclick=()=>setVariant(b.dataset.k));
- m.querySelector('.demo-mo').innerHTML=Object.values(OSOBY).map(o=>`<button type="button" role="radio" aria-checked="${o.id===OS.id}" data-o="${o.id}" class="${o.id===OS.id?'on':''}" aria-label="${o.imie} ${o.nazwisko}, ${o.opis}"><span class="oav" style="background-image:url(assets/foto-${o.id}.jpg)"></span><b>${o.imie}</b><small>${o.opis.split(',')[0]}</small></button>`).join('');
- m.querySelectorAll('.demo-mo button').forEach(b=>b.onclick=()=>{if(b.dataset.o!==OS.id)zmienOsobe(b.dataset.o)});
-}
-window.Ekrany=window.Ekrany||{};
-Ekrany.demo={tytul:'Tryb pokazowy',opis:'Osoba w pokazie i układ dokumentów',render:renderMenu};
 buildAlt();

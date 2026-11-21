@@ -1,0 +1,154 @@
+.demo-panel {
+  --demo-canvas: #f4f5f6;
+  --demo-control: #fff;
+  --demo-selected: #e0e5eb;
+  --demo-ink: #252c34;
+  --demo-muted: #4b5560;
+  --demo-line: #657180;
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-start: calc(50% + 220px + 1.75rem);
+  inline-size: min(16rem, calc(50% - 220px - 2.75rem));
+  max-block-size: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: .75rem;
+  border: 1px dashed var(--demo-line);
+  border-radius: .6rem;
+  background: var(--demo-canvas);
+  color: var(--demo-ink);
+  font: .875rem/1.3 system-ui, sans-serif;
+  color-scheme: light;
+}
+.demo-panel-head { margin-block-end: .75rem; }
+.demo-panel-head h2 { margin: 0; font-size: 1rem; }
+.demo-panel-head p { margin: .15rem 0 0; color: var(--demo-muted); }
+.demo-panel-toggle { display: none; }
+.demo-panel-options, .demo-panel-people { display: grid; gap: .35rem; }
+.demo-panel-options { gap: .75rem; }
+.demo-panel :is(button, select) {
+  min-block-size: 44px;
+  border: 1px solid var(--demo-line);
+  border-radius: .375rem;
+  background: var(--demo-control);
+  color: var(--demo-ink);
+  font: inherit;
+}
+.demo-panel :is(button, select):focus-visible {
+  outline: 2px solid var(--demo-ink);
+  outline-offset: -3px;
+}
+.demo-panel-people button {
+  width: 100%;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .25rem .4rem;
+  text-align: start;
+}
+.demo-panel-people button[aria-pressed="true"] {
+  background: var(--demo-selected);
+  box-shadow: inset 3px 0 var(--demo-ink);
+}
+.demo-panel-people img {
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.demo-panel-people button span { min-inline-size: 0; }
+.demo-panel :is(strong, small) { display: block; }
+.demo-panel small {
+  color: var(--demo-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.demo-panel-layout {
+  display: grid;
+  align-content: center;
+  gap: .2rem;
+  font-weight: 600;
+}
+.demo-panel-layout select { width: 100%; padding-inline: .4rem; }
+
+@media (max-width: 63.999rem) {
+  /* Rezerwujemy miejsce na pasek także wtedy, gdy lista jest zwinięta. */
+  body.demo-preview { --demo-rail: 72px; display: block; }
+  body.demo-preview > #app {
+    height: calc(100dvh - var(--demo-rail));
+    min-height: max(calc(100dvh - var(--demo-rail)), 35rem);
+  }
+  body.demo-preview > #app.chatting {
+    min-height: max(calc(100dvh - var(--demo-rail)), 21rem);
+  }
+  html.tryb-prosty body.demo-preview > #app.chatting {
+    min-height: max(calc(100dvh - var(--demo-rail)), 26rem);
+  }
+  .demo-panel {
+    position: relative;
+    inset: auto;
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    inline-size: min(100%, 440px);
+    block-size: var(--demo-rail);
+    max-block-size: none;
+    margin-inline: auto;
+    padding: 4px .4rem;
+    overflow: hidden;
+    border-radius: 0;
+  }
+  .demo-panel-head { display: none; }
+  .demo-panel-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    inline-size: 100%;
+    padding: .25rem .65rem;
+    text-align: start;
+  }
+  .demo-panel-chevron {
+    inline-size: 8px;
+    block-size: 8px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .demo-panel[data-expanded] .demo-panel-toggle {
+    flex: 0 0 44px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .demo-panel[data-expanded] .demo-panel-chevron { transform: rotate(225deg); }
+  .demo-panel[data-expanded] .demo-panel-summary { display: none; }
+  .demo-panel-options { display: none; }
+  .demo-panel[data-expanded] .demo-panel-options {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-inline-size: 0;
+    height: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    overscroll-behavior-inline: contain;
+  }
+  .demo-panel-people { display: flex; }
+  .demo-panel-people button { flex: 0 0 14rem; }
+  .demo-panel-layout { flex: 0 0 12rem; }
+  .demo-panel-layout { margin-inline-end: .25rem; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .demo-panel {
+    --demo-canvas: #26292e;
+    --demo-control: #30343a;
+    --demo-selected: #434b57;
+    --demo-ink: #f0f2f4;
+    --demo-muted: #c3cbd4;
+    --demo-line: #929eab;
+    color-scheme: dark;
+  }
+}

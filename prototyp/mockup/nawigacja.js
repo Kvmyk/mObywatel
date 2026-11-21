@@ -108,18 +108,17 @@
  document.getElementById('ekranBack').onclick=()=>zamknijEkran();
 
  const KOLEJNOSC=['dostep','bliscy','asystent-info','tryb-prosty'];
- const IKONY={dostep:'shield',bliscy:'baby',['asystent-info']:'dots',['tryb-prosty']:'doc',demo:'scan'};
+ const IKONY={dostep:'shield',bliscy:'baby',['asystent-info']:'dots',['tryb-prosty']:'doc'};
  function rzadEkranu(id,e){
   return `<li><button type="button" class="dn-b" data-e="${h(id)}"><span class="ti">${svg(IKONY[id]||'doc')}</span><span class="kt"><b>${h(e.tytul||id)}</b><small>${h(e.opis||'')}</small></span>${svg('chev')}</button></li>`;
  }
  function renderDane(){
   const box=document.getElementById('dane-body');if(!box)return;
   const E=window.Ekrany,ids=Object.keys(E).filter(id=>E[id]&&typeof E[id].render==='function');
-  const glowne=KOLEJNOSC.filter(id=>ids.indexOf(id)>=0).concat(ids.filter(id=>KOLEJNOSC.indexOf(id)<0&&id!=='demo'));
+  const glowne=KOLEJNOSC.filter(id=>ids.indexOf(id)>=0).concat(ids.filter(id=>KOLEJNOSC.indexOf(id)<0));
   const m=(OS.moje&&OS.moje.pesel)||'';
   box.innerHTML=`<div class="dn-profil"><span class="oav" style="background-image:url(assets/foto-${OS.id}.jpg)" role="img" aria-label="Zdjęcie: ${h(OS.imie)} ${h(OS.nazwisko)}"></span><div><b>${h(OS.imie)} ${h(OS.nazwisko)}</b><small>${m?'PESEL '+h(m.slice(0,6))+'•••'+h(m.slice(-2)):h(OS.opis)}</small></div></div>`+
    (glowne.length?`<h2 class="kat-h">Prywatność, dostęp i pomoc</h2><ul class="dn-l">${glowne.map(id=>rzadEkranu(id,E[id])).join('')}</ul>`:'')+
-   (E.demo?`<h2 class="kat-h">Pokaz prototypu</h2><ul class="dn-l">${rzadEkranu('demo',E.demo)}</ul>`:'')+
    `<p class="dn-stopka">To prototyp z fikcyjnymi danymi. Nie jest usługą administracji publicznej.</p>`;
   box.querySelectorAll('.dn-b').forEach(b=>b.onclick=()=>otworzEkran(b.dataset.e));
  }
