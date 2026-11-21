@@ -215,7 +215,6 @@ async function initAgent(){
  app.dataset.agent='1';
  window.dispatchEvent(new CustomEvent('mob:tryb'));
  route=t=>agentSend(t);
- startTopic=function(t){if(VIS.title)newConv();enterChat();act(()=>{addUser(t);route(t)})};
  $('#mic').onclick=()=>enterVoice();
  $('#vmic').onclick=vmicTap;
  $('#vkbd').onclick=()=>{exitVoice();setTimeout(()=>input.focus(),50)};

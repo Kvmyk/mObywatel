@@ -94,7 +94,7 @@
    status('dowod',{tekst:'Zablokowany do '+pl(termin).slice(0,5),ton:'warn'});
    ostatnia=dodajSprawe({id:'blokada-dowodu',tytul:'Odblokuj dowód albo go unieważnij',status:'do-zalatwienia',termin,numer:'',
     nastepnyKrok:'Jeśli dowód się znajdzie, odblokuj go tutaj. Bez tego po 14 dniach zostanie unieważniony.',kategoria:'dokumenty',
-    dotyczy:'mDowód',zrodlo:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',akcja:{etykieta:'Odblokuj dowód',klucz:'odblokuj-dowod'},cofnijKlucz:'odblokuj-dowod',ukryta:false});
+    dotyczy:'mDowód',zrodlo:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',akcja:{etykieta:'Odblokuj dowód',rodzaj:'odblokuj-dowod'},cofnijKlucz:'odblokuj-dowod',ukryta:false});
   }else if(/odblokowan/.test(tl)){
    status('dowod',null);
    const s=sprawa('blokada-dowodu');if(s)dodajSprawe(Object.assign({},s,{status:'zakonczona',nastepnyKrok:'Dowód odblokowany, możesz go używać.',cofnijKlucz:''}));

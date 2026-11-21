@@ -4,7 +4,7 @@
 
   const builtIn = '#detail, #todo, #hmenu, #lmenu, .qrx';
   const dialogs = '[role="dialog"], [aria-modal="true"], dialog[open]';
-  const closeControl = '[data-close], .qclose, .tx-close, #dclose, .back, .close';
+  const closeControl = '[data-close], .qclose, .tx-close, #dclose, #ekranBack, .ai-x, .back, .close';
   const focusControl = 'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]';
   const stack = [];
   const blocked = new Set();

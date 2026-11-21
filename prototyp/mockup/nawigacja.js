@@ -6,32 +6,30 @@
  const EKRAN_ID={sprawy:'scr-sprawy',skrzynka:'scr-skrzynka',dane:'scr-dane'};
  const bnav=document.getElementById('bnav'),ekranEl=document.getElementById('ekran'),ekranBody=document.getElementById('ekran-body');
  const h=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const ARKUSZ_DY=48;   // o tyle px niżej niż nagłówek zaczyna się arkusz czatu: widać kawałek ekranu pod spodem
- let tab='dokumenty',ekranId=null,zastosowuje=false,ord=[];
+ let tab='dokumenty',ekranId=null,zastosowuje=false,wraca=false,ord=[];
 
  /* ---------- miejsce na pasek: layout() liczy wysokość z app.clientHeight, więc odejmujemy wysokość paska ---------- */
  const realCH=Object.getOwnPropertyDescriptor(Element.prototype,'clientHeight').get;
  Object.defineProperty(app,'clientHeight',{configurable:true,get(){return realCH.call(this)-(bnav?bnav.offsetHeight:0)}});
- if(typeof layout==='function'){
-  const _layout=layout;
-  layout=function(){
-   _layout();
-   if(app.classList.contains('chatting')){   // czat jako arkusz: niżej niż nagłówek, z uchwytem u góry
-    const ch=document.getElementById('chat');
-    ch.style.top=(parseFloat(ch.style.top)+ARKUSZ_DY)+'px';ch.style.height=Math.max(160,parseFloat(ch.style.height)-ARKUSZ_DY)+'px';
-   }
-  };
-  window.addEventListener('resize',()=>layout());
- }
-
  /* ---------- nagłówek arkusza czatu ---------- */
  {
   const chat=document.getElementById('chat');
   const hd=document.createElement('div');hd.className='sheethd';
   hd.innerHTML='<span class="grab" aria-hidden="true"></span><b>Asystent</b><button type="button" class="sheetx" id="sheetX" aria-label="Zamknij asystenta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
+  const tools=document.createElement('div');tools.className='sheet-tools';
+  tools.append(document.getElementById('histBtn'),document.getElementById('newBtn'));
+  hd.prepend(tools);
   chat.insertBefore(hd,chat.firstChild);
-  document.getElementById('sheetX').onclick=()=>exitChat();
+  const close=document.getElementById('sheetX');
+  close.onclick=()=>exitChat();
   document.getElementById('sheetscrim').onclick=()=>exitChat();
+  const enter=enterChat;
+  enterChat=function(){
+   const opening=!app.classList.contains('chatting');
+   if(ekranId!==null)bezZapisu(zamknijEkran);
+   enter();
+   if(opening&&document.activeElement!==input)close.focus({preventScroll:true});
+  };
  }
 
  /* ---------- zakładki ---------- */
@@ -67,7 +65,7 @@
  function idz(t){
   if(t==='asystent')return asystent();
   if(TABY.indexOf(t)<0)t='dokumenty';
-  zamknijWarstwy();
+  bezZapisu(zamknijWarstwy);
   const zmiana=t!==tab;tab=t;pokazEkrany();zaznacz();renderujZakladke();
   const cel=t==='dokumenty'?document.getElementById('title'):document.getElementById(EKRAN_ID[t]).querySelector('.scrh');
   if(cel){cel.tabIndex=-1;try{cel.focus({preventScroll:true})}catch(e){}}
@@ -77,7 +75,7 @@
  }
  function asystent(){
   if(app.classList.contains('chatting')){exitChat();return}
-  zamknijWarstwy();enterChat();
+  bezZapisu(zamknijWarstwy);enterChat();
  }
  bnav.querySelectorAll('button').forEach(b=>b.onclick=()=>idz(b.dataset.tab));
 
@@ -148,7 +146,7 @@
  const stan=(t,w)=>({mob:1,tab:t,w:w.slice()});
  const rowne=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
  function sync(){
-  if(zastosowuje)return;
+  if(zastosowuje||wraca)return;
   const teraz=obecne(),st=(history.state&&history.state.mob)?history.state:stan('dokumenty',[]);
   const cur=st.w,zmianaZakladki=st.tab!==tab;
   try{
@@ -157,9 +155,11 @@
     history.pushState(stan(tab,teraz),'',url(tab));
    }else if(rowne(teraz,cur))return;
    else if(teraz.length>cur.length&&cur.every((x,i)=>teraz[i]===x))history.pushState(stan(tab,teraz),'',url(tab));
-   else if(teraz.length<cur.length&&teraz.every((x,i)=>cur[i]===x))history.go(-(cur.length-teraz.length));
+   else if(teraz.length<cur.length&&teraz.every((x,i)=>cur[i]===x)){
+    wraca=true;history.go(-(cur.length-teraz.length));
+   }
    else history.replaceState(stan(tab,teraz),'',url(tab));
-  }catch(e){}
+  }catch(e){wraca=false}
  }
  function zamknij(w){
   if(w==='chat'){if(typeof exitChat==='function')exitChat()}
@@ -169,6 +169,10 @@
   else if(w.indexOf('ekran:')===0)zamknijEkran();
  }
  function zamknijWarstwy(){obecne().slice().reverse().forEach(zamknij)}
+ function bezZapisu(fn){
+  const poprzednie=zastosowuje;zastosowuje=true;
+  try{fn()}finally{zastosowuje=poprzednie}
+ }
  function zastosuj(st){
   const s=(st&&st.mob)?st:stan('dokumenty',[]);
   zastosowuje=true;
@@ -179,11 +183,15 @@
   const po=obecne();
   if(!rowne(po,s.w)||s.tab!==tab){try{history.replaceState(stan(tab,po),'',url(tab))}catch(e){}}
  }
- window.addEventListener('popstate',e=>zastosuj(e.state));
+ window.addEventListener('popstate',e=>{wraca=false;zastosuj(e.state)});
  new MutationObserver(()=>{zaznacz();sync()}).observe(app,{attributes:true,attributeFilter:['class'],subtree:true,childList:true});
 
  /* ---------- Escape zamyka ekran szczegółowy ---------- */
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ekranId!==null)zamknijEkran()});
+ document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.key!=='Escape')return;
+  if(ekranId!==null)zamknijEkran();
+  else if(obecne().at(-1)==='chat'&&!app.classList.contains('hist'))exitChat();
+ });
 
  /* ---------- nowe wiadomości w czacie nie zdejmują przycisków z kart potwierdzenia (karta z data-trzyma) ---------- */
  if(typeof lockOld==='function'){

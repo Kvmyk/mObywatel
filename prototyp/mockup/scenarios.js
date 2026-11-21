@@ -1,7 +1,8 @@
 /* tryb skryptowy (bez serwera): zastrzec = w bankach (SDZ), zablokować = zawieszenie e-dowodu na 14 dni, unieważnić = na stałe.
    Wszystkie dane (imię, urząd, kwoty, pojazdy, terminy, punkty) bierzemy z bieżącej osoby (OS, osoby.js), terminy liczymy od dzisiaj (dPlus).
    Karty potwierdzenia dostają pola v2 (streszczenie, skutek, decyduje, oplata, odwracalne, cofnij), a złożona sprawa trafia do window.Stan (Moje sprawy). */
-const OFF={zastrz:false,zab:false,uniew:false,pesel:false};
+const OFF={zastrz:false,zab:false,uniew:false,pesel:!!window.Stan?.get('dostep')?.pesel,...window.Stan?.get('blokadySkryptowe')};
+function zapiszBlokady(zmiany){Object.assign(OFF,zmiany);window.Stan?.set('blokadySkryptowe',OFF)}
 const DOC=id=>DOCS.find(d=>d.id===id);
 const POJ=()=>DOC('auto');
 const imieNazw=()=>OS.imie+' '+OS.nazwisko;
@@ -33,17 +34,20 @@ const S={
  },
  async zastrzez(){
   await say('Zastrzegę dowód w bankach i zablokuję go na 14 dni. Jeśli portfel się znajdzie, odblokujesz go tutaj.');
-  const id=idSpr('zastrz'),T='Zastrzeżenie i blokada dowodu';
+  const id='blokada-dowodu',T='Zastrzeżenie i blokada dowodu';
+  const przed={zastrz:OFF.zastrz,zab:OFF.zab},plakietka=window.Stan?.status('dowod'),sprawa=window.Stan?.sprawa(id);
   await confirmCard({icon:'shield',title:T,source:'System Dokumenty Zastrzeżone (ZBP), Rejestr Dowodów Osobistych',rows:[['Dowód osobisty',OS.moje.nr_dowodu],['Zastrzeżenie','w bankach'],['Blokada','do '+dPlus(14)]],
    note:'Jeśli w ciągu 14 dni nie odblokujesz dowodu, zostanie unieważniony.',label:'Zastrzeż i zablokuj',
    streszczenie:'Banki zobaczą, że Twój dowód jest zastrzeżony, a sam dowód będzie zablokowany na 14 dni.',
    skutek:'Nikt nie weźmie na niego kredytu ani nie założy konta. Ty też nie użyjesz tego dowodu, dopóki go nie odblokujesz.',
    decyduje:'System Dokumenty Zastrzeżone i Rejestr Dowodów Osobistych',oplata:'bezpłatnie',odwracalne:true,
-   cofnij:()=>{OFF.zastrz=false;OFF.zab=false;cofnietaSprawa(id,T)},
+   cofnij:()=>{
+    zapiszBlokady(przed);window.Stan?.status('dowod',plakietka||null);
+    if(sprawa)window.Stan?.dodajSprawe(sprawa);else window.Stan?.usunSprawe(id);
+   },
    then:async()=>{
-    OFF.zastrz=true;OFF.zab=true;
+    zapiszBlokady({zastrz:true,zab:true});
     await result({title:'Dowód zastrzeżony i zablokowany',source:'godz. '+now(),rows:[['Zastrzeżenie','w bankach'],['Blokada','do '+dPlus(14)]]});
-    zapiszSprawe({id,tytul:T,status:'w-toku',termin:dIso(14),nastepnyKrok:'Jeśli portfel się znajdzie, odblokuj dowód. Bez tego po 14 dniach zostanie unieważniony.',kategoria:'dokumenty'});
     await S.reszty();
     await S.koniec();
    }});
@@ -75,7 +79,7 @@ const S={
    skutek:'PESEL zastrzeże się automatycznie. Żeby mieć dowód, złożysz wniosek o nowy.',
    decyduje:'Rejestr Dowodów Osobistych (urząd gminy)',oplata:'bezpłatnie',odwracalne:false,
    then:async()=>{
-    OFF.uniew=true;OFF.zab=false;
+    zapiszBlokady({uniew:true,zab:false});
     await result({title:'Dowód unieważniony',source:'Rejestr Dowodów Osobistych, godz. '+now(),rows:[['Dowód osobisty','unieważniony'],['PESEL','zastrzeżony z urzędu']]});
     zapiszSprawe({id:idSpr('uniew'),tytul:'Unieważnienie dowodu',status:'zakonczona',nastepnyKrok:'Złóż wniosek o nowy dowód',kategoria:'dokumenty'});
     await say('Jeśli ktoś go ukradł, zgłoś kradzież na policji.');
@@ -85,45 +89,53 @@ const S={
  async znaleziony(){
   if(OFF.uniew){await say('Ten dowód jest już unieważniony i nie da się go przywrócić. Oddaj go w dowolnym urzędzie gminy. Nowy wniosek złożysz tutaj.');chips([{label:'Wniosek o nowy dowód',go:()=>S.renew('utrata')}]);return}
   if(!OFF.zastrz&&!OFF.zab){await say('Świetnie. Dowód nie był zastrzeżony ani zablokowany, więc nic nie trzeba cofać.');return}
+  const przed={zastrz:OFF.zastrz,zab:OFF.zab},plakietka=window.Stan?.status('dowod'),sprawa=window.Stan?.sprawa('blokada-dowodu');
   await confirmCard({icon:'shield',title:'Odblokowanie dowodu',source:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistych',rows:[['Dowód osobisty',OS.moje.nr_dowodu]].concat(OFF.zastrz?[['Zastrzeżenie w bankach','cofnę']]:[]).concat(OFF.zab?[['Blokada','cofnę']]:[]),
    note:'Cofniesz tylko zastrzeżenie zrobione w aplikacji. Zastrzeżenie z banku cofniesz w banku.',label:'Odblokuj dowód',
    streszczenie:'Twój dowód znowu będzie działał w banku i w urzędzie.',skutek:'Banki przestaną widzieć zastrzeżenie.',
    decyduje:'System Dokumenty Zastrzeżone i Rejestr Dowodów Osobistych',oplata:'bezpłatnie',odwracalne:true,
-   cofnij:()=>{OFF.zastrz=true;OFF.zab=true},
+   cofnij:()=>{
+    zapiszBlokady(przed);window.Stan?.status('dowod',plakietka||null);
+    if(sprawa)window.Stan?.dodajSprawe(sprawa);
+   },
    then:async()=>{
-    OFF.zastrz=false;OFF.zab=false;
+    zapiszBlokady({zastrz:false,zab:false});
     await result({title:'Dowód odblokowany',source:'godz. '+now(),rows:[['Dowód osobisty','ważny, możesz go używać']]});
-    zapiszSprawe({id:idSpr('odblok'),tytul:'Odblokowanie dowodu',status:'zakonczona',kategoria:'dokumenty'});
    }});
  },
  async cards(after){await say((after?'Zostały karty płatnicze. ':'')+'Kart nie zastrzegę za Ciebie, zrobi to bank. Najszybciej w aplikacji banku albo pod numerem <b>+48 828 828 828</b>, jeśli Twój bank jest w systemie Zastrzegam.pl. Zastrzeżonej karty nie da się odblokować, bank wyda nową.')},
  async pesel(next){
-  if(OFF.uniew){await say('Twój PESEL jest już zastrzeżony z urzędu, bo dowód został unieważniony.');return}
+  if(OFF.uniew&&!(OFF.peselDo>Date.now())){await say('Twój PESEL jest już zastrzeżony z urzędu, bo dowód został unieważniony.');return}
   const id=idSpr('pesel'),T='Zastrzeżenie numeru PESEL';
+  const przed={pesel:OFF.pesel,peselDo:OFF.peselDo};
   await confirmCard({icon:'shield',title:T,source:'Rejestr Zastrzeżeń PESEL',rows:[['PESEL',maskPesel(OS.moje.pesel)],['Od','teraz'],['Do','do odwołania']],
    note:'Do lekarza, apteki czy urzędu pójdziesz jak dotąd.',label:'Zastrzeż PESEL',
    streszczenie:'Bank ani firma pożyczkowa nie dadzą nikomu kredytu na Twój PESEL.',
    skutek:'Przed kredytem musisz sam'+rodz('a','')+' na chwilę cofnąć zastrzeżenie. Zrobisz to tutaj w kilka sekund.',
    decyduje:'Rejestr Zastrzeżeń PESEL',oplata:'bezpłatnie',odwracalne:true,
-   cofnij:()=>{OFF.pesel=false;cofnietaSprawa(id,T)},
+   cofnij:()=>{zapiszBlokady(przed);cofnietaSprawa(id,T)},
    then:async()=>{
-    OFF.pesel=true;
-    await result({title:'PESEL zastrzeżony',source:'Rejestr Zastrzeżeń PESEL',rows:[['Status','zastrzeżony od '+now()],['Historia sprawdzeń','zobaczysz tutaj, kto i kiedy sprawdzał']]});
+    zapiszBlokady({pesel:true,peselDo:null});
+    await result({title:'PESEL zastrzeżony',sprawa:false,source:'Rejestr Zastrzeżeń PESEL',rows:[['Status','zastrzeżony od '+now()],['Historia sprawdzeń','zobaczysz tutaj, kto i kiedy sprawdzał']]});
     zapiszSprawe({id,tytul:T,status:'zakonczona',nastepnyKrok:'Przed kredytem cofnij zastrzeżenie na kilka dni',kategoria:'bezpieczenstwo'});
     if(typeof next==='function')await next();
    }});
  },
  async peselOdblokuj(){
+  if(!(OFF.uniew||OFF.pesel)||OFF.peselDo>Date.now()){await say('Twój PESEL jest teraz niezastrzeżony.');return}
   await say('Na ile dni mam cofnąć zastrzeżenie PESEL? Potem zastrzeże się znowu samo.');
   const dalej=async n=>{
    const id=idSpr('peselodb'),T='Czasowe cofnięcie zastrzeżenia PESEL';
+   const przed={pesel:OFF.pesel,peselDo:OFF.peselDo};
    await confirmCard({icon:'shield',title:T,source:'Rejestr Zastrzeżeń PESEL',rows:[['PESEL',maskPesel(OS.moje.pesel)],['Od','teraz'],['Do',dPlus(n)+', '+now()]],
     label:'Cofnij zastrzeżenie na '+(n===1?'1 dzień':n+' dni'),
     streszczenie:'Bank będzie mógł sprawdzić Twój PESEL i udzielić kredytu do '+dPlus(n)+'.',
     skutek:'W tym czasie kredyt na Twój PESEL może wziąć każdy, kto ma Twoje dane. Po '+dPlus(n)+' PESEL zastrzeże się sam.',
-    decyduje:'Rejestr Zastrzeżeń PESEL',oplata:'bezpłatnie',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
+    decyduje:'Rejestr Zastrzeżeń PESEL',oplata:'bezpłatnie',odwracalne:true,cofnij:()=>{zapiszBlokady(przed);cofnietaSprawa(id,T)},
     then:async()=>{
-     await result({title:'Zastrzeżenie cofnięte czasowo',source:'Rejestr Zastrzeżeń PESEL, godz. '+now(),rows:[['Do',dPlus(n)],['Potem','PESEL zastrzeże się sam']]});
+     const doKiedy=new Date();doKiedy.setDate(doKiedy.getDate()+n);
+     zapiszBlokady({pesel:true,peselDo:doKiedy.getTime()});
+     await result({title:'Zastrzeżenie cofnięte czasowo',sprawa:false,source:'Rejestr Zastrzeżeń PESEL, godz. '+now(),rows:[['Do',dPlus(n)],['Potem','PESEL zastrzeże się sam']]});
      zapiszSprawe({id,tytul:T,status:'w-toku',termin:dIso(n),nastepnyKrok:'PESEL zastrzeże się znowu sam '+dPlus(n),kategoria:'bezpieczenstwo'});
     }});
   };
@@ -162,13 +174,19 @@ const S={
   S.miejsce=miejsce;
   await say('Dobrze. mStłuczka zadziała, jeśli oboje macie mObywatela, oba auta mają polską rejestrację i zgadzacie się, kto zawinił. Pokażę Twój znak, a drugi kierowca zeskanuje go w swoim mObywatelu i przekaże Ci swoje dane.');
   await sleep(500);
-  const p=typeof przyjmijFlow==='function'?przyjmijFlow({cel:'mstluczka'}):Promise.resolve({ok:true});
-  p.then(async()=>{
-   await say('Mam dane obu stron z CEPiK i rejestru PESEL.');
-   await info({icon:'car',title:'Uczestnicy zdarzenia',source:'CEPiK, rejestr PESEL, lokalizacja: '+miejsce,rows:[['Ty',moj],['Drugi kierowca','Piotr Nowak, Skoda Octavia, WPI 22R31, OC PZU']]});
+  const pokaz=async(dane,przyklad=false)=>{
+   const sprawca=[dane.Kierowca,dane.Pojazd].filter(Boolean).join(', ');
+   const drugi=[sprawca,dane.OC&&'OC '+dane.OC].filter(Boolean).join(', ');
+   await say('Mam dane obu kierowców.');
+   await info({icon:'car',title:'Uczestnicy zdarzenia',source:(przyklad?'Dane przykładowe':'Znak mObywatela')+', lokalizacja: '+miejsce,rows:[['Ty',moj],['Drugi kierowca',esc(drugi)]]});
    await say('Kto spowodował zdarzenie?');
-   chips([{label:'Drugi kierowca',go:()=>S.stl3('Piotr Nowak, WPI 22R31',true)},{label:'Ja',go:()=>S.stl3(imieNazw()+', '+a.plate,false)},{label:'Nie jesteśmy zgodni',go:()=>say('Wtedy mStłuczka nie zadziała. Wezwij policję pod numer <b>112</b>. Dane obu pojazdów mam zapisane, przekażę je funkcjonariuszom.')}]);
-  });
+   chips([{label:'Drugi kierowca',go:()=>S.stl3(esc(sprawca),true)},{label:'Ja',go:()=>S.stl3(imieNazw()+', '+a.plate,false)},{label:'Nie jesteśmy zgodni',go:()=>say('Wtedy mStłuczka nie zadziała. Wezwij policję pod numer <b>112</b>.')}]);
+  };
+  const odbior=typeof przyjmijFlow==='function'?await przyjmijFlow({cel:'mstluczka'}):null;
+  const dane=odbior?.wynik?.dane;
+  if(odbior?.ok&&dane?.Kierowca&&dane.Pojazd&&!/^brak/i.test(dane.Pojazd))return pokaz(dane);
+  await say('Brakuje danych kierowcy lub pojazdu. Pokaż znak ponownie albo wypróbuj scenariusz na przykładowych danych.');
+  chips([{label:'Pokaż znak ponownie',go:S.stl2},{label:'Użyj danych przykładowych',go:()=>pokaz({Kierowca:'Piotr Nowak',Pojazd:'Skoda Octavia, WPI 22R31',OC:'PZU'},true)}]);
  },
  async stl3(sprawca,poszkodowany){
   await say('Co się stało? Wybierz albo opisz własnymi słowami.');
@@ -260,6 +278,15 @@ const S={
  },
  /* ---------- lista spraw: zawsze z kafelków bieżącej osoby ---------- */
  async todo(){
+  if(window.Dzis){
+   const sprawy=window.Dzis.aktywne();
+   if(!sprawy.length){await say('Nie masz teraz spraw do załatwienia.');return}
+   await say('Oto, co czeka na Ciebie:');
+   const c=await card(`<div class="ui list">${hd('bell','Do załatwienia')}
+    ${sprawy.map((s,i)=>`<button class="it" data-i="${i}"><span class="pip"></span><span class="x"><b>${esc(s.tytul)}</b><small>${esc(s.termin?window.Stan.pl(s.termin):(s.opisTerminu||''))}</small></span><span class="go">${esc(window.Dzis.etykieta(s))}</span></button>`).join('')}</div>`);
+   c.querySelectorAll('.it').forEach(b=>b.onclick=()=>window.Dzis.uruchom(sprawy[+b.dataset.i].id));
+   return;
+  }
   await say('Oto, co czeka na Ciebie:');
   const go={mail:'Otwórz',car:'Sprawdź',coin:'Zapłać',id:'Złóż wniosek'};
   const c=await card(`<div class="ui list">${hd('bell','Do załatwienia')}
@@ -460,7 +487,7 @@ function route(t){
  if(/znalaz|odblok\w* dowod/.test(n))return S.znaleziony();
  if(/portfel|zgubil|ukradl|ukradzi|zastrz/.test(n))return S.portfel();
  if(/stluczk|kolizj|wypadek|stluk|uderzyl|obtar/.test(n))return S.stluczka();
- if(/zamel/.test(n)&&typeof S.zameldowanie==='function')return S.zameldowanie();
+ if(/zamel/.test(n)&&!/glosow|wybor|obwod/.test(n)&&typeof S.zameldowanie==='function')return S.zameldowanie();
  if(/(zarejestr|rejestracj)\w*.*(auto|samoch|pojazd)/.test(n)&&typeof S.rejestracjaAuta==='function')return S.rejestracjaAuta();
  if(/kupuj|uzywan|historia pojazdu|sprawdz (auto|samoch)|kupic auto/.test(n))return S.auto();
  if(/urodzil|urodzi|noworod|urodzenie/.test(n))return S.dziecko();

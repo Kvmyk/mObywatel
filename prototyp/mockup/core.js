@@ -95,7 +95,8 @@ function layout(){
   const pocket=78;
   $('#stackwrap').style.top=stackTop+'px';$('#stackwrap').style.height=pocket+'px';$('#stackwrap').style.overflow='hidden';
   cards.forEach((c,i)=>{const j=n-1-i;c.style.zIndex=i+1;c.style.top=(j*7)+'px';c.style.transform=`scale(${.975-j*0.025})`;c.style.transformOrigin='50% 0'});
-  $('#chat').style.top=titleTop+'px';$('#chat').style.height=Math.max(0,H-titleTop-comp)+'px';
+  const chat=$('#chat'),chatTop=chat.querySelector('.sheethd')?T:titleTop;
+  chat.style.top=chatTop+'px';chat.style.height=Math.max(0,H-chatTop-comp)+'px';
  }else{
   $('#stackwrap').style.top=stackTop+'px';$('#stackwrap').style.height=((n-1)*off+cardH)+'px';$('#stackwrap').style.overflow='visible';
   cards.forEach((c,i)=>{
@@ -201,8 +202,12 @@ async function confirmCard({icon='doc',title,source,rows=[],note='',body='',labe
  ok.onclick=()=>act(async()=>{
   c.querySelector('.actions').remove();await faceid();c.classList.add('done');
   window.__sprawaNowa=null;
-  if(cofnij)pokazCofnij({tekst:'Zrobione: '+String(title||label)+'.',cofnij});
-  then&&then();
+  const wykonanie=then?.();
+  const id=window.__sprawaNowa;
+  if(cofnij)pokazCofnij({tekst:'Zrobione: '+String(title||label)+'.',cofnij:async()=>{
+   await wykonanie;await cofnij();
+   if(id&&window.Stan?.sprawa(id))window.Stan.usunSprawe(id);
+  }});
  });
  no.onclick=()=>act(()=>{c.querySelector('.actions').remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
 }
@@ -215,9 +220,7 @@ function pokazCofnij({tekst='Zrobione.',cofnij,sek=10}){
  $('#undoT').textContent=tekst;u.style.setProperty('--sek',sek+'s');
  u.hidden=false;u.classList.remove('run');void u.offsetWidth;u.classList.add('run');
  $('#undoB').onclick=()=>{ukryjCofnij();act(async()=>{
-  const id=window.__sprawaNowa;
   try{await cofnij()}catch(e){console.warn('cofnij:',e)}
-  if(id&&window.Stan&&Stan.sprawa&&Stan.sprawa(id)&&Date.now()-new Date(Stan.sprawa(id).utworzono)<30000)Stan.usunSprawe(id);
  })};
  cofnijT=setTimeout(ukryjCofnij,sek*1000);
 }
