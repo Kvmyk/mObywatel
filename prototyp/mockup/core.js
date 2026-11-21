@@ -137,15 +137,51 @@ async function say(t){clearEmpty();const ty=el('<div class="typing"><i></i><i></
 function hd(icon,title){return `<div class="hd"><div class="ic">${svg(icon)}</div><div class="tt">${title}</div></div>`}
 const srcH=s=>s?`<div class="src">${svg('db')}${s}</div>`:'';
 async function card(h){await sleep(160);const c=el(h);msgs.append(c);end();return c}
-function info({icon='doc',title,source,rows=[],body='',flag='',note='',tone='',pojazd=null,tl=0}){
+function info({icon='doc',title,source,rows=[],body='',flag='',note='',tone='',pojazd=null,tl=0,sprawa}){
+ /* karta wyniku (zielona) zostawia ślad w Stanie: sprawa z numerem, terminem i kolejnym krokiem (widać ją w zakładce Sprawy) */
+ if(tone==='ok'&&window.Stan&&Stan.zRezultatu)try{Stan.zRezultatu({icon,title,source,rows,note,sprawa})}catch(e){console.warn('Stan:',e)}
  return card(`<div class="ui ${tone}"${tl?' data-t="0"':''}>${hd(icon,title)}${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${flag?`<div class="flag">${flag}</div>`:''}${note?`<div class="note">${note}</div>`:''}${srcH(source)}</div>`);
 }
 const result=o=>info({icon:'check',tone:'ok',...o});
-async function confirmCard({icon='doc',title,source,rows,note='',body='',label='Potwierdź',then,onCancel,pojazd=null,tl=0}){
- const c=await card(`<div class="ui"${tl?' data-t="0"':''}>${hd(icon,title)}${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}<div class="rows">${rowsH(rows)}</div>${note?`<div class="note">${note}</div>`:''}<div class="actions"><button class="btn ghost">${(window.T||(s=>s))('Anuluj')}</button><button class="btn primary">${label}</button></div>${srcH(source)}</div>`);
+/* karta potwierdzenia v2: zdanie-streszczenie, skutek i termin czytelnie, wiersze „Decyzję wyda / Opłata / Czy da się cofnąć”,
+   przyciski nazwane skutkiem, a po sukcesie 10 s na „Cofnij” (gdy podano cofnij). Pola dodatkowe są opcjonalne:
+   streszczenie, skutek, decyduje, oplata, odwracalne (true/false), cofnij (funkcja), labelAnuluj. */
+const ANULUJ_ZA={'Zastrzeż':'Nie zastrzegaj','Zablokuj':'Nie blokuj','Zapłać':'Nie płać','Wyślij':'Nie wysyłaj','Podpisz':'Nie podpisuj','Złóż':'Nie składaj','Potwierdź':'Nie potwierdzaj','Przedłuż':'Nie przedłużaj','Odblokuj':'Nie odblokowuj','Unieważnij':'Nie unieważniaj','Zgłoś':'Nie zgłaszaj','Zapisz':'Nie zapisuj','Zmień':'Nie zmieniaj','Przygotuj':'Nie przygotowuj','Zamów':'Nie zamawiaj','Zarezerwuj':'Nie rezerwuj'};
+const nazwaAnulowania=l=>ANULUJ_ZA[String(l||'').split(' ')[0]]||'Nie, wróć';
+function odznakaCofania(ok){return ok?'<span class="cc-badge ok">można cofnąć</span>':'<span class="cc-badge no">nieodwracalne</span>'}
+async function confirmCard({icon='doc',title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0}){
+ const T_=window.T||(s=>s);
+ rows=rows.slice();
+ const ma=re=>rows.some(r=>re.test(String(r[0])));
+ if(decyduje&&!ma(/decyzj/i))rows.push(['Decyzję wyda',decyduje]);
+ if(oplata&&!ma(/op[łl]ata/i))rows.push(['Opłata',oplata]);
+ if(odwracalne!==undefined&&!ma(/cofn/i))rows.push(['Czy da się cofnąć',odznakaCofania(!!odwracalne)]);
+ const sum=streszczenie||('Za chwilę: '+label.charAt(0).toLowerCase()+label.slice(1)+'. Sprawdź dane poniżej.');
+ const eff=skutek?`<div class="cc-eff">${svg('alert')}<span>${skutek}</span></div>`:'';
+ const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1">${hd(icon,title)}<p class="cc-sum">${sum}</p>${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${eff}<div class="rows">${rowsH(rows)}</div>${note?`<div class="note">${note}</div>`:''}<div class="actions"><button class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button class="btn primary">${label}</button></div>${srcH(source)}</div>`);
  const [no,ok]=c.querySelectorAll('.btn');
- ok.onclick=()=>act(async()=>{c.querySelector('.actions').remove();await faceid();c.classList.add('done');then&&then()});
+ ok.onclick=()=>act(async()=>{
+  c.querySelector('.actions').remove();await faceid();c.classList.add('done');
+  window.__sprawaNowa=null;
+  if(cofnij)pokazCofnij({tekst:'Zrobione: '+String(title||label)+'.',cofnij});
+  then&&then();
+ });
  no.onclick=()=>act(()=>{c.querySelector('.actions').remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
+}
+/* pasek „Cofnij” po udanej czynności: 10 s, potem znika */
+let cofnijT=null;
+function ukryjCofnij(){clearTimeout(cofnijT);cofnijT=null;const u=$('#undo');if(u)u.hidden=true}
+function pokazCofnij({tekst='Zrobione.',cofnij,sek=10}){
+ const u=$('#undo');if(!u||typeof cofnij!=='function')return;
+ clearTimeout(cofnijT);
+ $('#undoT').textContent=tekst;u.style.setProperty('--sek',sek+'s');
+ u.hidden=false;u.classList.remove('run');void u.offsetWidth;u.classList.add('run');
+ $('#undoB').onclick=()=>{ukryjCofnij();act(async()=>{
+  const id=window.__sprawaNowa;
+  try{await cofnij()}catch(e){console.warn('cofnij:',e)}
+  if(id&&window.Stan&&Stan.sprawa&&Stan.sprawa(id)&&Date.now()-new Date(Stan.sprawa(id).utworzono)<30000)Stan.usunSprawe(id);
+ })};
+ cofnijT=setTimeout(ukryjCofnij,sek*1000);
 }
 function chips(opts,noT){
  const row=el('<div class="chips"></div>');if(noT)row.dataset.t='0';
@@ -239,6 +275,7 @@ app.addEventListener('scroll',()=>{if(app.scrollTop||app.scrollLeft){app.scrollT
 /* ---------- lista spraw do załatwienia (arkusz od dołu) ---------- */
 function openTodo(){
  const t=$('#todo');
+ if(window.Dzis&&Dzis.renderujListe){Dzis.renderujListe(t.querySelector('.tl'));app.classList.add('todo');t.setAttribute('aria-hidden','false');return}
  t.querySelector('.tl').innerHTML=TILES.map((x,i)=>`<button data-i="${i}" class="${x.u?'urgent':''}"><span class="ti">${svg(x.i)}</span><span class="tx"><b>${x.h}</b><small>${x.d}</small><em>${x.s||''}</em></span>${svg('chev')}</button>`).join('');
  t.querySelectorAll('.tl button').forEach(b=>b.onclick=()=>{const x=TILES[+b.dataset.i];closeTodo();setTimeout(()=>startTopic(x.q||x.h,()=>S[x.k]()),180)});
  app.classList.add('todo');t.setAttribute('aria-hidden','false');
