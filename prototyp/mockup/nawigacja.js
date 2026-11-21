@@ -6,11 +6,14 @@
  const EKRAN_ID={sprawy:'scr-sprawy',skrzynka:'scr-skrzynka',dane:'scr-dane'};
  const bnav=document.getElementById('bnav'),ekranEl=document.getElementById('ekran'),ekranBody=document.getElementById('ekran-body');
  const h=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const prosty=()=>document.documentElement.classList.contains('tryb-prosty');
  let tab='dokumenty',ekranId=null,zastosowuje=false,wraca=false,ord=[];
 
  /* ---------- miejsce na pasek: layout() liczy wysokość z app.clientHeight, więc odejmujemy wysokość paska ---------- */
  const realCH=Object.getOwnPropertyDescriptor(Element.prototype,'clientHeight').get;
  Object.defineProperty(app,'clientHeight',{configurable:true,get(){return realCH.call(this)-(bnav?bnav.offsetHeight:0)}});
+ const ukladDokumentow=layoutAlt;
+ layoutAlt=(top,h,width)=>ukladDokumentow(top,Math.max(220,h),width);
  /* ---------- nagłówek arkusza czatu ---------- */
  {
   const chat=document.getElementById('chat');
@@ -24,7 +27,7 @@
   hd.prepend(tools);
   const actions=document.createElement('div');actions.className='sheet-tools sheet-actions';
   if(help)actions.append(help);
-  actions.insertAdjacentHTML('beforeend','<button type="button" class="sheetx" id="sheetX" aria-label="Zamknij asystenta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>');
+  actions.insertAdjacentHTML('beforeend','<button type="button" class="sheetx" id="sheetX" aria-label="Wróć z asystenta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg><span class="tp-label">Wróć</span></button>');
   hd.append(actions);
   if(!hd.isConnected)chat.insertBefore(hd,chat.firstChild);
   const close=document.getElementById('sheetX');
@@ -72,22 +75,23 @@
   if(TABY.indexOf(t)<0)t='dokumenty';
   bezZapisu(zamknijWarstwy);
   const zmiana=t!==tab;tab=t;pokazEkrany();zaznacz();renderujZakladke();
-  const cel=t==='dokumenty'?document.getElementById('title'):document.getElementById(EKRAN_ID[t]).querySelector('.scrh');
-  if(cel){cel.tabIndex=-1;try{cel.focus({preventScroll:true})}catch(e){}}
+  const cel=t==='dokumenty'?document.getElementById(prosty()?'homeBtn':'title'):document.getElementById(EKRAN_ID[t]).querySelector('.scrh');
+  if(cel){if(cel.id!=='homeBtn')cel.tabIndex=-1;try{cel.focus({preventScroll:true})}catch(e){}}
   const body=document.getElementById(EKRAN_ID[t]+'')&&document.querySelector('#'+EKRAN_ID[t]+' .scrb');if(body&&zmiana)body.scrollTop=0;
   if(t==='dokumenty')layout();
   sync();
  }
  function asystent(){
-  if(app.classList.contains('chatting')){exitChat();return}
-  bezZapisu(zamknijWarstwy);enterChat();
+  const otwarty=app.classList.contains('chatting');
+  bezZapisu(zamknijWarstwy);
+  if(otwarty)sync();else enterChat();
  }
  bnav.querySelectorAll('button').forEach(b=>b.onclick=()=>idz(b.dataset.tab));
 
  /* Starsze skrypty używają tych znaczników podczas startu. Zakładki przejmują ich funkcje. */
  document.getElementById('mailBtn')?.remove();
  document.getElementById('tiles')?.remove();
- const home=document.getElementById('homeBtn');if(home)home.onclick=()=>{closeHist();idz('dokumenty')};
+ const home=document.getElementById('homeBtn');if(home)home.onclick=()=>{closeHist();idz('dokumenty');document.getElementById('document-home').scrollTop=0};
 
  /* ---------- ekrany szczegółowe (Moje dane): window.Ekrany ---------- */
  window.Ekrany=window.Ekrany||{};
@@ -117,10 +121,11 @@
   const E=window.Ekrany,ids=Object.keys(E).filter(id=>E[id]&&typeof E[id].render==='function');
   const glowne=KOLEJNOSC.filter(id=>ids.indexOf(id)>=0).concat(ids.filter(id=>KOLEJNOSC.indexOf(id)<0));
   const m=(OS.moje&&OS.moje.pesel)||'';
+  const infolinia='<li><a class="dn-b" href="tel:+48422535474"><span class="kt"><b>Zadzwoń do infolinii</b><small>42 253 54 74</small></span></a></li>';
   box.innerHTML=`<div class="dn-profil"><span class="oav" style="background-image:url(assets/foto-${OS.id}.jpg)" role="img" aria-label="Zdjęcie: ${h(OS.imie)} ${h(OS.nazwisko)}"></span><div><b>${h(OS.imie)} ${h(OS.nazwisko)}</b><small>${m?'PESEL '+h(m.slice(0,6))+'•••'+h(m.slice(-2)):h(OS.opis)}</small></div></div>`+
-   (glowne.length?`<h2 class="kat-h">Prywatność, dostęp i pomoc</h2><ul class="dn-l">${glowne.map(id=>rzadEkranu(id,E[id])).join('')}</ul>`:'')+
+   `<h2 class="kat-h">Prywatność, dostęp i pomoc</h2><ul class="dn-l">${infolinia}${glowne.map(id=>rzadEkranu(id,E[id])).join('')}</ul>`+
    `<p class="dn-stopka">To prototyp z fikcyjnymi danymi. Nie jest usługą administracji publicznej.</p>`;
-  box.querySelectorAll('.dn-b').forEach(b=>b.onclick=()=>otworzEkran(b.dataset.e));
+  box.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>otworzEkran(b.dataset.e));
  }
 
  /* ---------- plakietki statusu na kartach dokumentów (atrybuty, bez zmiany znaczników kart) ---------- */
@@ -130,7 +135,7 @@
   DOCS.forEach(d=>{
    const s=st[d.id];
    const ustaw=(el,tekst,ton)=>{if(!el)return;if(tekst){el.setAttribute('data-status',tekst);el.setAttribute('data-ton',ton||'warn')}else{el.removeAttribute('data-status');el.removeAttribute('data-ton')}};
-   document.querySelectorAll('#stack .card').forEach(c=>{if(c.getAttribute('aria-label')===d.name)ustaw(c,s?s.tekst:(d.alert||''),s?s.ton:'warn')});
+   ustaw(document.querySelector('#stack [data-id="'+d.id+'"]'),s?s.tekst:(d.alert||''),s?s.ton:'warn');
    document.querySelectorAll('#alt [data-id="'+d.id+'"]').forEach(e=>ustaw(e.classList.contains('gitem')?e.querySelector('.gmini'):e,s?s.tekst:'',s&&s.ton));
   });
  };
@@ -173,20 +178,20 @@
   else if(w==='skaner'){try{if(typeof PS!=='undefined'&&PS)pFinish({ok:false});if(typeof ZS!=='undefined'&&ZS)zFinish({ok:false})}catch(e){}}
   else if(w.indexOf('ekran:')===0)zamknijEkran();
  }
- function zamknijWarstwy(){obecne().slice().reverse().forEach(zamknij)}
+ function zamknijWarstwy(){window.AsystentInfo?.zamknij(false);obecne().slice().reverse().forEach(zamknij)}
  function bezZapisu(fn){
   const poprzednie=zastosowuje;zastosowuje=true;
   try{fn()}finally{zastosowuje=poprzednie}
  }
  function zastosuj(st){
-  const s=(st&&st.mob)?st:stan('dokumenty',[]);
+  const s=st?.mob&&(!prosty()||st.tab==='dokumenty')?st:stan('dokumenty',[]);
   zastosowuje=true;
   try{
    obecne().filter(w=>s.w.indexOf(w)<0).reverse().forEach(zamknij);
    if(s.tab!==tab){tab=TABY.indexOf(s.tab)>=0?s.tab:'dokumenty';pokazEkrany();zaznacz();renderujZakladke();if(tab==='dokumenty')layout()}
   }finally{zastosowuje=false}
   const po=obecne();
-  if(!rowne(po,s.w)||s.tab!==tab){try{history.replaceState(stan(tab,po),'',url(tab))}catch(e){}}
+  if(!rowne(po,s.w)||st?.tab!==tab){try{history.replaceState(stan(tab,po),'',url(tab))}catch(e){}}
  }
  window.addEventListener('popstate',e=>{wraca=false;zastosuj(e.state)});
  new MutationObserver(()=>{zaznacz();sync()}).observe(app,{attributes:true,attributeFilter:['class'],subtree:true,childList:true});
@@ -210,7 +215,7 @@
  window.Nawigacja={idz,asystent,zakladka:()=>tab,zamknijWarstwy,otworzEkran};
  Stan.on('zmiana',()=>{odswiezPlakietki();odswiezStatusy()});
  const start=(location.hash||'').replace('#','');
- if(TABY.indexOf(start)>0){tab=start;pokazEkrany();renderujZakladke()}
+ if(TABY.indexOf(start)>0&&!prosty()){tab=start;pokazEkrany();renderujZakladke()}
  try{history.replaceState(stan(tab,[]),'',url(tab))}catch(e){}
  pokazEkrany();zaznacz();odswiezPlakietki();odswiezStatusy();
  layout();

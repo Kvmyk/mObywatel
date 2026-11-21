@@ -1,7 +1,11 @@
 /* ---------- nawigacja.css: dolny pasek, czat jako arkusz, ekrany zakładek, karta „Dziś”, przypomnienia, karta potwierdzenia v2 ----------
    Ładowany po style.css; jednostki rem i zmienne z style.css. Nie zmienia style.css (to plik zespołu dostępności). */
 .phone{--navH:4.75rem}
-@media (max-width:520px){.phone{--navH:calc(3.75rem + env(safe-area-inset-bottom,0px))}}
+@media (max-width:520px){.phone{--navH:calc(4.5rem + env(safe-area-inset-bottom,0px))}}
+@media (max-height:35rem){
+  body.demo-preview > #app.phone{min-height:18rem}
+  body.demo-preview > #app.phone.chatting{min-height:21rem}
+}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 h1.title{cursor:default}
 
@@ -9,7 +13,7 @@ h1.title{cursor:default}
 .bnav{position:absolute;left:0;right:0;bottom:0;height:var(--navH);z-index:72;display:flex;align-items:flex-start;padding:.375rem .25rem 0;background:var(--surface);border-top:1px solid var(--edge);box-shadow:0 -.5rem 1.5rem -1rem rgba(15,25,60,.2)}
 .bnav button{position:relative;flex:1 1 0;min-width:0;min-height:3.25rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;color:var(--ink2);font-size:.8125rem;line-height:1.1;letter-spacing:-.005em}
 .bnav button svg{position:relative;z-index:1;width:1.5rem;height:1.5rem}
-.bnav button span{position:relative;z-index:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bnav button span{position:relative;z-index:1;max-width:100%;overflow-wrap:anywhere;text-wrap:balance;text-align:center}
 .bnav button.on{color:var(--red-dark);font-weight:700}
 .bnav button.on::before{content:"";position:absolute;top:.125rem;left:50%;width:3.25rem;height:1.875rem;margin-left:-1.625rem;border-radius:1rem;background:var(--red-wash);box-shadow:inset 0 0 0 1px var(--red)}
 .bnav .mid svg{width:2.25rem;height:2.25rem;padding:.4375rem;border-radius:50%;background:var(--red);color:var(--on-red);box-shadow:0 .25rem .75rem -.25rem rgba(220,20,60,.6)}
@@ -22,16 +26,19 @@ h1.title{cursor:default}
 
 /* miejsce na pasek: pole czatu, głos, szczegóły dokumentu i arkusz „Do załatwienia” kończą się nad paskiem */
 .phone .composer{bottom:var(--navH);padding-bottom:.5rem}
-.phone:not([data-tab="dokumenty"]):not(.chatting) .composer{visibility:hidden;pointer-events:none}
+.phone:not(.chatting) .composer{display:none}
 .voice{bottom:var(--navH)}
-.sheet{bottom:var(--navH)}
+.sheet,.qrx,.ai-sheet{bottom:var(--navH)}
 .tpanel{bottom:var(--navH);max-height:calc(88% - var(--navH))}
 .hmenu,.phone.voicing .hmenu{z-index:30}
 
-/* na innych zakładkach niż Dokumenty nie ma nagłówka z orzełkiem ani stosu kart */
-.phone:not([data-tab="dokumenty"]):not(.chatting) .top,
-.phone:not([data-tab="dokumenty"]) .title{display:none}
-.phone:not([data-tab="dokumenty"]) .stackwrap,.phone:not([data-tab="dokumenty"]) .alt,.phone:not([data-tab="dokumenty"]) .reminders{visibility:hidden;pointer-events:none}
+/* Dokumenty i przypomnienia przewijają się razem nad dolnym paskiem. */
+.document-home{position:absolute;inset:0 0 var(--navH);overflow:auto;padding:calc(var(--qtopPad,56px) - 6px) 0 .5rem;scrollbar-width:none}
+.document-home :is(.top,.title,.stackwrap,.alt,.reminders){position:relative;inset:auto!important}
+.document-home .title{margin:0 16px 6px}
+.document-home .reminders{margin-top:14px}
+.phone[data-v="lista"] .document-home .alt{max-height:none;overflow:visible}
+.phone:not([data-v="stos"]) .stackwrap,.phone:not([data-tab="dokumenty"]) .document-home,.phone.chatting .document-home{display:none}
 
 /* ---------- ekrany zakładek ---------- */
 .scr{position:absolute;inset:0 0 var(--navH) 0;z-index:18;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--qtopPad,56px) + .5rem) 1rem 1.5rem;scrollbar-width:none}
@@ -51,6 +58,7 @@ h1.title{cursor:default}
 .kat-l,.dn-l,.skr-l{margin:0 0 .5rem;padding:0;list-style:none;background:var(--surface);border-radius:1rem;overflow:hidden;box-shadow:0 1px 2px rgba(15,25,60,.06)}
 .kat-l li+li,.dn-l li+li,.skr-l li+li{border-top:1px solid var(--hair)}
 .kat-b,.dn-b,.skr-b{display:flex;align-items:center;gap:.75rem;width:100%;min-height:3.5rem;padding:.625rem .875rem;text-align:left}
+.dn-b[href]{color:var(--red-dark);text-underline-offset:.15em}
 .kat-b:active,.dn-b:active,.skr-b:active{background:rgba(0,0,0,.03)}
 .kt{flex:1;min-width:0}
 .kt b{display:block;font-size:1rem;line-height:1.3;font-weight:600;letter-spacing:-.01em}
@@ -103,7 +111,7 @@ h1.title{cursor:default}
 .sheethd{flex:none;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;min-height:3.25rem;padding:.75rem .375rem .125rem}
 .sheet-tools{display:flex;min-width:0}
 .sheet-actions{justify-content:flex-end}
-.phone.chatting .sheet-tools .tp-label{display:none}
+.phone.chatting .sheet-tools :not(.sheetx) > .tp-label{display:none}
 .sheethd .grab{position:absolute;top:.4375rem;left:50%;width:2.375rem;height:.3125rem;margin-left:-1.1875rem;border-radius:.1875rem;background:var(--edge)}
 .sheethd b{font-size:1rem;font-weight:700}
 .sheetx{justify-self:end;width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
