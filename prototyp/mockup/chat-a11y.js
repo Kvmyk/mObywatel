@@ -19,7 +19,7 @@
   if(batch){batch.push(text);return}
   clearTimeout(timer);live.textContent='';
   timer=setTimeout(()=>{live.textContent=text},80);
-  latest=chat.querySelector('.msgs')?.lastElementChild;
+  latest=[...chat.querySelectorAll('.msgs > .msg.bot, .msgs > .ui')].at(-1);
   jump.hidden=!newAnswer||!latest;
  }};
  jump.onclick=()=>{
