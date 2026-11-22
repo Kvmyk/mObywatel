@@ -1,7 +1,7 @@
 /* Obsługa dostępnych kontrolek niezależna od transportu AI i scenariuszy demo. */
 (() => {
  document.getElementById('voiceBack')?.addEventListener('click',()=>{exitVoice();input.focus()});
- document.getElementById('voiceHelp')?.addEventListener('click',()=>window.AsystentInfo?.pokazPomoc());
+ document.getElementById('voiceHelp')?.addEventListener('click',()=>{exitVoice();input.focus();window.AsystentInfo?.pokazPomoc()});
  document.getElementById('undoClose')?.addEventListener('click',()=>{
   window.AppFocus?.target(app.classList.contains('chatting')?input:document.getElementById('homeBtn'));
   ukryjCofnij();
