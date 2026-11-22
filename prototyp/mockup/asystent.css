@@ -119,3 +119,10 @@ a.ai-row b{color:var(--red-dark)}
 @media(max-width:360px){.glos-preview{inset-inline:.5rem;padding:.75rem}.voice .vfoot{padding-inline:1rem}.chat-jump{font-size:.875rem}}
 .chat .msg,.chat .empty p,.chat .empty h2,.chat .ui .tt,.chat .ui .note{line-height:1.5}
 .phone.voicing .chat{visibility:hidden;pointer-events:none}
+/* Nagłówek zachowuje miejsce na tytuł również przy tekście 200%. */
+.chat .sheethd{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem;padding-top:1rem}
+.chat .sheethd .ai-title{grid-column:1 / -1;grid-row:1;min-width:0;overflow-wrap:normal;word-break:normal}
+.chat .sheethd .ai-title h2{max-width:100%;line-height:1.4}
+.chat .sheethd .sheet-tools{grid-row:2;flex-wrap:wrap}
+.chat .sheethd .sheet-actions{grid-column:2}
+.chat .sheethd .sheet-actions .ai-pomoc,html:not(.tryb-prosty) .chat .sheethd .sheetx{flex:none;min-width:44px;min-height:44px;width:clamp(44px,2.75rem,56px);height:clamp(44px,2.75rem,56px)}
