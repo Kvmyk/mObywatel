@@ -462,17 +462,66 @@ const S={
   chips([{label:'Ostrzeżenia MSZ',go:()=>S.msz()}]);
  },
  async msz(){await say('Aktualne ostrzeżenia dla podróżujących publikuje MSZ na gov.pl w serwisie „Polak za granicą”. Zarejestruj też wyjazd w systemie Odyseusz. Wtedy konsul łatwiej Ci pomoże, gdyby coś się stało.')},
- async fallback(){
-  await say('Tego w tej wersji jeszcze nie załatwię. Możesz zadzwonić na infolinię mObywatela: <b>42 253 54 74</b>. Najbliżej pasuje:');
-  chips([{label:'Co mam do załatwienia?',go:S.todo}].concat(OS.sugg.slice(0,2).map(([a])=>({label:a,go:()=>route(a)}))));
+ /* nierozpoznany tekst: najpierw pasujące sprawy z katalogu (sprawy.js), potem cały katalog, infolinia na końcu */
+ async fallback(t){
+  const trafienia=t&&typeof window.SzukajSpraw==='function'?window.SzukajSpraw(t,3):[];
+  const dalej=[{label:'Pokaż wszystkie sprawy',go:pokazWszystkieSprawy},{label:'Infolinia mObywatela',go:()=>S.infolinia()}];
+  if(trafienia.length){
+   await say('Nie mam pewności, o co chodzi. Czy chodzi o:');bezOceny();
+   chips(trafienia.map(x=>({label:x.tytul,go:x.uruchom})).concat(dalej));
+   return;
+  }
+  await say('Tego w tej wersji jeszcze nie załatwię. Wybierz podpowiedź albo zobacz wszystkie sprawy.');bezOceny();
+  chips([{label:'Co mam do załatwienia?',go:S.todo}].concat(OS.sugg.slice(0,2).map(([a])=>({label:a,go:()=>route(a)})),dalej));
+ },
+ async infolinia(){
+  await say('Na infolinii mObywatela odbierze człowiek: 42 253 54 74. Przed telefonem przygotuję podsumowanie sprawy i kod rozmowy, żeby nie trzeba było opowiadać wszystkiego od nowa.');
+  bezOceny();
+  if(window.Konsultant)chips([{label:'Porozmawiaj z konsultantem',go:()=>window.Konsultant.pokaz()}]);
+ },
+ async konsultant(){
+  await say('Podsumowanie sprawy i kod rozmowy są gotowe. Podaj kod konsultantowi na infolinii mObywatela.');
+  bezOceny();
+  window.Konsultant.pokaz();
+ },
+ /* krótkie odpowiedzi: powitanie, podziękowanie, „co potrafisz” */
+ async powitanie(){
+  await say('Dzień dobry! Napisz albo powiedz, co chcesz załatwić. Na przykład:');bezOceny();
+  chips(OS.sugg.slice(0,3).map(([a])=>({label:a,go:()=>route(a)})));
+ },
+ async podziekowanie(){
+  await say('Proszę bardzo. Gdyby trzeba było załatwić coś jeszcze, jestem tutaj.');
+  bezOceny();
+ },
+ async coPotrafie(){
+  await say('Pokażę Twoje dokumenty i terminy, wyjaśnię pismo z urzędu i przygotuję wniosek albo płatność, które potwierdzasz na karcie. Nie wydaję decyzji i nie udzielam porad prawnych. Szczegóły są w opisie, który właśnie otwieram.');
+  bezOceny();
+  if(window.AsystentInfo)window.AsystentInfo.pokazInfo();
  }
 };
+/* odpowiedź bez pytania „Czy to pomogło?” (ocena.js): grzeczności i komunikaty pomocnicze */
+function bezOceny(){const m=msgs.querySelectorAll('.msg.bot');if(m.length)m[m.length-1].dataset.bezOceny='1'}
+function pokazWszystkieSprawy(){
+ if(window.Sprawy&&typeof window.Sprawy.pokazKatalog==='function'){window.Sprawy.pokazKatalog();return}
+ return say('Wszystkie sprawy znajdziesz w zakładce Sprawy, w części Katalog.');
+}
+/* krótka rozmowa rozpoznawana przed scenariuszami; dłuższe zdania („dziękuję, a jeszcze…”) idą dalej */
+function rozmowka(n){
+ const krotko=n.trim().split(/\s+/).length<=6;
+ if(/\b(konsultant\w*|z (zywym )?czlowiekiem|z kims z infolinii)\b/.test(n)&&window.Konsultant)return S.konsultant();
+ if(/\b(co (ty )?(potrafisz|umiesz|mozesz( zrobic)?)|w czym (mi )?(mozesz|pomozesz|pomagasz)|jak dzialasz|kim jestes|czym jestes)\b/.test(n))return S.coPotrafie();
+ if(!krotko)return null;
+ if(/^(dzien dobry|dobry wieczor|czesc|hej|witam|witaj|siema|halo|elo)\b/.test(n))return S.powitanie();
+ if(/\b(dziekuje|dziekujemy|dziekuwa|dzieki|dzienki|podziekowania)\b|^(to wszystko|nic wiecej|do widzenia|do uslyszenia)\b/.test(n))return S.podziekowanie();
+ return null;
+}
 
 const norm=t=>t.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'');
 function route(t){
  if(pending){const p=pending;pending=null;return p(t)}
  window.ZRODLO_ODP=null;
  const n=norm(t);
+ const krotka=rozmowka(n);if(krotka)return krotka;
  const ekran=id=>typeof window.otworzEkran==='function'&&window.Ekrany&&window.Ekrany[id]?(window.otworzEkran(id),say('Otworzyłem ekran „'+window.Ekrany[id].tytul+'”.')):null;
  if(/pokaz.*(dowod|mdowod)/.test(n))return S.docShow('dowod');
  if(/pokaz.*(prawo|prawk)/.test(n))return S.docShow('pj');
@@ -505,7 +554,7 @@ function route(t){
  if(/podatek|zaplac|oplac|oplat|skladk|\bzus\b/.test(n))return S.pay(null,n);
  if(/duzej rodziny|\bkdr\b/.test(n))return S.kdr();
  if(/do zalatwienia|co mam|zaleg|przypomn|sprawy|powiadom/.test(n))return S.todo();
- return S.fallback();
+ return S.fallback(t);
 }
 
 /* źródło odpowiedzi: asystent-info.js pokazuje je pod wiadomością asystenta (rejestr albo urząd i data danych) */
@@ -539,7 +588,7 @@ $('#mailBtn').onclick=()=>{closeHist();startTopic('Co mam w skrzynce?')};
 $('#bellBtn').onclick=()=>{closeHist();startTopic('Co mam do załatwienia?')};
 input.addEventListener('focus',enterChat);
 $('#composer').onsubmit=e=>{e.preventDefault();const t=input.value.trim();input.value='';send(t)};
-$('#mic').onclick=async()=>{enterChat();const bar=$('.bar');bar.classList.add('listening');input.placeholder='Słucham…';await sleep(1600);bar.classList.remove('listening');input.placeholder='Co chcesz załatwić?';send(OS.sugg[0][0])};
+$('#mic').onclick=()=>{enterChat();if(window.GlosDemo)GlosDemo.sluchaj()};   // rozpoznawanie mowy w przeglądarce: glos-demo.js
 $('#cam').onclick=()=>{enterChat();act(()=>{addUser('📷 zdjęcie dowodu rejestracyjnego');S.auto2()})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(app.classList.contains('hist')){closeHist();return}$('#detail').classList.remove('on');exitChat()}});
 layout();

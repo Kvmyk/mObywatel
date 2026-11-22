@@ -72,11 +72,13 @@
 
  function htmlPomoc(){const urz=(typeof OS!=='undefined'&&OS.urzad)||'urząd gminy';
   return `<a class="ai-row" href="tel:${INFOLINIA_TEL}"><b>Zadzwoń na infolinię mObywatela</b><small>${INFOLINIA}, odbierze człowiek</small></a>
+   ${window.Ekrany&&window.Ekrany.konsultant?'<button type="button" class="ai-row" data-a="konsultant"><b>Porozmawiaj z konsultantem</b><small>Podsumowanie sprawy i kod rozmowy, żeby nie opowiadać wszystkiego od nowa</small></button>':''}
    <div class="ai-row"><b>Załatw w urzędzie</b><small>Każdą sprawę z aplikacji możesz załatwić też osobiście. Twój urząd: ${esc(urz)}.</small></div>
    ${window.Ekrany&&window.Ekrany.bliscy?'<button type="button" class="ai-row" data-a="bliscy"><b>Pomoc bliskiej osoby</b><small>Upoważnij kogoś do konkretnej sprawy, bez podawania hasła</small></button>':''}
    <button type="button" class="ai-row" data-a="info"><b>Co potrafi asystent AI</b><small>Czego nie zrobi i dokąd idą dane rozmowy</small></button>`}
  function pokazPomoc(){arkusz('Pomoc',htmlPomoc(),el=>{
   const b=el.querySelector('[data-a="bliscy"]');if(b)b.onclick=()=>pokazEkran('bliscy');
+  const k=el.querySelector('[data-a="konsultant"]');if(k)k.onclick=()=>pokazEkran('konsultant');
   el.querySelector('[data-a="info"]').onclick=pokazInfo;
  })}
  /* ekran z rejestru Ekrany pokazany w arkuszu, bez wychodzenia z rozmowy */
