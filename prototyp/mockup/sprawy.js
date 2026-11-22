@@ -44,17 +44,56 @@
    default: return true;
   }
  }
+ /* scenariusz sprawy w bieżącej rozmowie (bez nowego wątku); bliscy to osobny ekran */
+ function uruchomSprawe(x){
+  if(x.s==='bliscy'){window.otworzEkran('bliscy');return}
+  if(!x.platnosc)return S[x.s]();
+  const d=danePlatnosci(x);
+  if(d)return S.pay(d);
+  window.ZRODLO_ODP='ePłatności';
+  return say('Nie widzę tej należności w ePłatnościach.');
+ }
  function otworzSprawe(x){
   if(x.s==='bliscy'){window.otworzEkran('bliscy');return}
   window.KONTEKST_TEMATU='Katalog spraw w aplikacji. Wybrana sprawa: '+x.tytul+(x.opis?'. '+x.opis:'')+'.';
-  startTopic(typeof x.q==='function'?x.q():(x.q||x.tytul),()=>{
-   if(!x.platnosc)return S[x.s]();
-   const d=danePlatnosci(x);
-   if(d)return S.pay(d);
-   window.ZRODLO_ODP='ePłatności';
-   return say('Nie widzę tej należności w ePłatnościach.');
-  });
+  startTopic(typeof x.q==='function'?x.q():(x.q||x.tytul),()=>uruchomSprawe(x));
  }
+
+ /* ---------- wyszukiwanie spraw dla asystenta: window.SzukajSpraw(tekst,n) ----------
+    Zdanie zamiast hasła: pomijamy słowa bez znaczenia, a odmianę i literówki łapie wspólny początek słowa
+    (5 liter) albo jedna litera różnicy. Wynik: do n spraw z największą liczbą pasujących słów, [{tytul,opis,s,uruchom}]. */
+ const POMIJANE=new Set(('a i o u w z ze na do od po za ja ty mi mnie moj moja moje mojego mojej moim jak gdzie co czy ile kiedy jest sa sie to ten ta te tego '+
+  'dla chce chcialbym chcialabym chcialem chcialam mam musze moge mozna prosze potrzebuje zalatwic zalatwienia sprawa sprawe sprawy sprawie '+
+  'pomoc pomoz pomozesz jaki jaka jakie ktory ktora nie tak juz jeszcze bardzo albo lub oraz przez trzeba')
+  .split(' '));
+ function jednaLitera(a,b){
+  if(Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,r=0;
+  while(i<a.length&&j<b.length){
+   if(a[i]===b[j]){i++;j++;continue}
+   if(++r>1)return false;
+   if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}
+  }
+  return r+(a.length-i)+(b.length-j)<=1;
+ }
+ function pasujeSlowo(w,haslo){
+  if(w.length<4)return w===haslo;
+  if(haslo.startsWith(w)||(haslo.length>=4&&w.startsWith(haslo)))return true;
+  if(w.length>=5&&haslo.length>=5&&w.slice(0,5)===haslo.slice(0,5))return true;
+  return w.length>=5&&jednaLitera(w,haslo);
+ }
+ function szukajSpraw(tekst,n=3){
+  const slowa=t=>plain(t).match(/[\p{L}\p{N}]+/gu)||[];
+  const q=[...new Set(slowa(tekst).filter(w=>(w.length>2||w==='oc')&&!POMIJANE.has(w)))];
+  if(!q.length)return [];
+  const T_=window.T||(s=>s);
+  return dostepne().filter(pasujeDoOsoby).map((x,i)=>{
+   const hasla=slowa([x.tytul,T_(x.tytul),x.opis,x.slowa,typeof x.q==='string'?x.q:''].join(' '));
+   return {x,i,pkt:q.filter(w=>hasla.some(haslo=>pasujeSlowo(w,haslo))).length};
+  }).filter(r=>r.pkt>0).sort((a,b)=>b.pkt-a.pkt||a.i-b.i).filter((r,_,l)=>r.pkt===l[0].pkt).slice(0,n)   // tylko najlepiej pasujące
+   .map(({x})=>({tytul:x.tytul,opis:x.opis,s:x.s,uruchom:()=>uruchomSprawe(x)}));
+ }
+ window.SzukajSpraw=szukajSpraw;
 
  /* ---------- Katalog ---------- */
  const POPULARNE=['renew','portfel','rejestracjaAuta','oc','wznow800','zameldowanie'];
@@ -162,7 +201,9 @@
   box.querySelector('#skrAsyst').onclick=()=>startTopic('Co mam w skrzynce?');
  }
 
- window.Sprawy={render:renderSprawy,renderSkrzynka,liczbaNieprzeczytanych:()=>nieprzeczytane().length,
+ /* katalog spraw w zakładce Sprawy (np. z podpowiedzi asystenta „Pokaż wszystkie sprawy”) */
+ function pokazKatalog(){widok='katalog';if(window.Nawigacja)window.Nawigacja.idz('sprawy');else renderSprawy()}
+ window.Sprawy={render:renderSprawy,renderSkrzynka,pokazKatalog,liczbaNieprzeczytanych:()=>nieprzeczytane().length,
   liczbaPilnych:()=>Dzis.aktywne().filter(s=>{const c=Dzis.chip(s);return c&&c.ton==='red'}).length};
  Stan.on('zmiana',()=>{
   if(typeof app!=='undefined'&&app.dataset.tab==='sprawy'&&widok==='moje'){

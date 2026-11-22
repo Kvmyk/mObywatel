@@ -318,7 +318,7 @@ async function initAgent(){
  $('#vkbd').onclick=()=>{exitVoice();setTimeout(()=>input.focus(),50)};
  const _exit=exitChat;exitChat=function(){if(VOICE)exitVoice();_exit()};
  const _sw=switchTo;switchTo=function(c){if(VOICE)exitVoice();_sw(c);odswiezWejscie()};
- $('#cam').onclick=()=>{if(VIS.zajeta)return;enterChat();act(()=>{addUser('📷 zdjęcie dowodu rejestracyjnego');agentSend('',{hidden:'[zdjęcie] Zdjęcie dowodu rejestracyjnego pojazdu. Odczyt: numer rejestracyjny WE 4K221, VIN WVWZZZAUZKW118204, data pierwszej rejestracji 14.03.2019, Volkswagen Golf. Właściciel: Marek Zieliński.'})})};
+ $('#cam').onclick=()=>{if(VIS.zajeta)return;window.ZdjecieAgent&&window.ZdjecieAgent()};   // miniatura wybranego zdjęcia i „odczyt przykładowy”: zdjecie.js
  document.addEventListener('pointerdown',()=>audioCtx(),{once:true});
 }
 initAgent();
