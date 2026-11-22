@@ -124,13 +124,23 @@
    startTopic(s.akcja?.q||s.tytul,typeof S[k]==='function'?()=>S[k]():undefined);
   }
  };
+ /* ukryty kontekst dla asystenta AI (agent.js, startTopic): co dokładnie stuknął użytkownik, bez zgadywania z samego tytułu */
+ function kontekstSprawy(s){
+  const c=['Kafel „Do załatwienia” w aplikacji. Tytuł: '+s.tytul];
+  if(s.termin)c.push('termin: '+Stan.pl(s.termin));else if(s.opisTerminu)c.push('termin: '+s.opisTerminu);
+  if(s.dotyczy)c.push('dotyczy: '+s.dotyczy);
+  if(s.kwota)c.push('kwota: '+s.kwota);
+  if(s.nastepnyKrok)c.push('następny krok: '+s.nastepnyKrok);
+  if(s.zrodlo)c.push('źródło: '+s.zrodlo);
+  return c.join('; ')+'. Przycisk: „'+etykieta(s)+'”. Zacznij od odczytu danych z rejestrów i przygotuj czynność do potwierdzenia, jeśli to ma sens.';
+ }
  function uruchom(id){
   const s=Stan.sprawa(id);if(!s)return;
   const rodzaj=s.akcja?.rodzaj||s.akcja?.klucz||'otworz';
   if(typeof closeTodo==='function')closeTodo();
-  setTimeout(()=>(AKCJE[rodzaj]||AKCJE.otworz)(Object.assign({akcja:{}},s)),typeof closeTodo==='function'?180:0);
+  setTimeout(()=>{window.KONTEKST_TEMATU=kontekstSprawy(s);(AKCJE[rodzaj]||AKCJE.otworz)(Object.assign({akcja:{}},s));window.KONTEKST_TEMATU=null},typeof closeTodo==='function'?180:0);
  }
- function uruchomRodzaj(r,s){if(typeof closeTodo==='function')closeTodo();setTimeout(()=>(AKCJE[r]||AKCJE.otworz)(Object.assign({akcja:{}},s)),0)}
+ function uruchomRodzaj(r,s){if(typeof closeTodo==='function')closeTodo();setTimeout(()=>{window.KONTEKST_TEMATU=kontekstSprawy(s);(AKCJE[r]||AKCJE.otworz)(Object.assign({akcja:{}},s));window.KONTEKST_TEMATU=null},0)}
  const etykieta=s=>(s.akcja&&s.akcja.etykieta)||'Otwórz';
 
  /* ---------- „Już załatwione”, „Nie przypominaj” (z 10 s na cofnięcie) ---------- */
