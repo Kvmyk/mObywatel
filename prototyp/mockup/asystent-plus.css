@@ -56,3 +56,12 @@
 .tryb-prosty .ui > .czytaj{margin:.25rem 1rem .875rem}
 .tryb-prosty .czytaj svg{width:1.375rem;height:1.375rem}
 .tryb-prosty .czytaj.czyta{color:var(--red-dark);box-shadow:0 0 0 2px var(--red)}
+
+/* ---------- aparat w trybie AI: miniatura zdjęcia i odczyt przykładowy (zdjecie.js) ---------- */
+.foto-odczyt .hd{flex-wrap:wrap}
+.foto-odczyt .fo-znak{margin-left:auto;padding:.1875rem .5rem;border-radius:.5rem;background:var(--warn-wash);color:var(--warn);font-size:max(var(--text-floor,0rem),.75rem);font-weight:700;line-height:1.2}
+.foto-odczyt .fo-tresc{display:flex;gap:.75rem;align-items:flex-start;padding:0 1rem .25rem}
+.foto-odczyt .fo-min{flex:none;width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.75rem;background:var(--muted-surface);box-shadow:0 0 0 1px var(--hair)}
+.foto-odczyt .rows{flex:1;min-width:0;padding:0}
+.foto-odczyt .row:first-child{border-top:0;padding-top:0}
+@media (max-width:22rem){.foto-odczyt .fo-tresc{flex-direction:column}.foto-odczyt .fo-min{width:100%;height:7rem}.foto-odczyt .rows{align-self:stretch}}
