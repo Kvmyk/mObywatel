@@ -1,0 +1,29 @@
+(() => {
+ const chat=document.getElementById('chat');
+ const live=document.createElement('div');
+ live.className='chat-sr';live.dataset.t='0';live.setAttribute('role','status');live.setAttribute('aria-atomic','true');
+ document.getElementById('app').append(live);
+ const jump=document.createElement('button');jump.type='button';jump.className='chat-jump';jump.hidden=true;
+ jump.textContent='Przejdź do nowej odpowiedzi';
+ chat.insertBefore(jump,chat.querySelector('.msgs'));
+ let latest=null,timer,batch=null;
+ function decorate(){
+  chat.querySelectorAll('.msg:not([data-sender])').forEach(message=>{
+   message.dataset.sender='1';
+   const prefix=document.createElement('span');prefix.className='chat-sr';prefix.dataset.t='0';
+   prefix.textContent=chatT(message.classList.contains('bot')?'Asystent:':'Ty:')+' ';
+   message.prepend(prefix);
+  });
+ }
+ window.ChatA11y={begin(){batch=[]},finish(){const text=(batch||[]).join(' ');batch=null;if(text)this.announce(text)},announce(text,newAnswer=true){
+  if(batch){batch.push(text);return}
+  clearTimeout(timer);live.textContent='';
+  timer=setTimeout(()=>{live.textContent=text},80);
+  latest=chat.querySelector('.msgs')?.lastElementChild;
+  jump.hidden=!newAnswer||!latest;
+ }};
+ jump.onclick=()=>{
+  if(latest?.isConnected){latest.tabIndex=-1;latest.focus();latest.scrollIntoView({block:'nearest'});jump.hidden=true}
+ };
+ new MutationObserver(decorate).observe(chat,{childList:true,subtree:true});decorate();
+})();
