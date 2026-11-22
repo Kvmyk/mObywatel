@@ -111,6 +111,7 @@ WSZYSTKIE = ODCZYTY + AKCJE + UI
 _SCHEMATY = {t['name']: t['input_schema'] for t in WSZYSTKIE}
 
 def sprawdz_argumenty(nazwa, argumenty):
+    if not isinstance(nazwa, str): return 'Nazwa narzędzia musi być tekstem.'
     schemat = _SCHEMATY.get(nazwa)
     if schemat is None: return 'Nieznane narzędzie.'
     if not isinstance(argumenty, dict): return 'Argumenty muszą być obiektem JSON.'
