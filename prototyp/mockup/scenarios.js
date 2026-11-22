@@ -479,6 +479,11 @@ const S={
   bezOceny();
   if(window.Konsultant)chips([{label:'Porozmawiaj z konsultantem',go:()=>window.Konsultant.pokaz()}]);
  },
+ async konsultant(){
+  await say('Podsumowanie sprawy i kod rozmowy są gotowe. Podaj kod konsultantowi na infolinii mObywatela.');
+  bezOceny();
+  window.Konsultant.pokaz();
+ },
  /* krótkie odpowiedzi: powitanie, podziękowanie, „co potrafisz” */
  async powitanie(){
   await say('Dzień dobry! Napisz albo powiedz, co chcesz załatwić. Na przykład:');bezOceny();
@@ -503,6 +508,7 @@ function pokazWszystkieSprawy(){
 /* krótka rozmowa rozpoznawana przed scenariuszami; dłuższe zdania („dziękuję, a jeszcze…”) idą dalej */
 function rozmowka(n){
  const krotko=n.trim().split(/\s+/).length<=6;
+ if(/\b(konsultant\w*|z (zywym )?czlowiekiem|z kims z infolinii)\b/.test(n)&&window.Konsultant)return S.konsultant();
  if(/\b(co (ty )?(potrafisz|umiesz|mozesz( zrobic)?)|w czym (mi )?(mozesz|pomozesz|pomagasz)|jak dzialasz|kim jestes|czym jestes)\b/.test(n))return S.coPotrafie();
  if(!krotko)return null;
  if(/^(dzien dobry|dobry wieczor|czesc|hej|witam|witaj|siema|halo|elo)\b/.test(n))return S.powitanie();
