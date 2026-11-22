@@ -30,6 +30,11 @@ GRUPY = {
     'tymczasowy': r'tymczasow\w*',
     'zawieszenie': r'zawies\w*|zablok\w*|odblok\w*',
     'sms': r'sms',
+    'kdr': r'kdr',
+    'recepta': r'e?recept\w*',
+    'eplatnosci': r'eplatnosc\w*',
+    'oc': r'oc',
+    'pcc': r'pcc\w*',
 }
 _WZORCE = [(n, re.compile(p)) for n, p in GRUPY.items()]
 
@@ -92,7 +97,7 @@ def _wczytaj():
             for t, f in tf.items(): post[t].append((i, f))
             df.update(tf.keys()); dl += frag[-1]['n']
             u = r.get('url', '')
-            tyt.setdefault(u, set()).update(tokeny(r.get('usługa', '')))
+            tyt.setdefault(u, set()).update(tokeny(' '.join((r.get('usługa', ''), r.get('hasla', '')))))
         _idx = dict(karty=karty, frag=frag, df=df, avg=dl / max(len(frag), 1), N=len(frag), post=post, tyt=tyt)
         return _idx
 
@@ -124,6 +129,13 @@ def szukaj(zapytanie, n=4, wariantow=3, znakow=1500):
     wyniki.sort(key=lambda x: -x[0])
     out = []
     wazne = ('Co musisz zrobić', 'Kto może', 'Ile zapłacisz', 'Ile będziesz czekać', 'Co musisz przygotować', 'Gdzie', 'Jak odbierzesz', 'Termin')
+    fraza = _bez(zapytanie.lower())
+    intencja = next((prefiksy for wzor, prefiksy in (
+        (r'koszt|oplata|zaplac', ('Ile zapłacisz', 'Opłaty')),
+        (r'czek|termin|kiedy|ile dni', ('Termin', 'Ile będziesz czekać')),
+        (r'odbior|odebrac', ('Jak odbierzesz',)),
+        (r'przygotowac|potrzebuj|jakie dokument', ('Co musisz przygotować', 'Dokumenty')),
+    ) if re.search(wzor, fraza)), ('Co musisz zrobić',))
     for w, u, lst in wyniki[:n]:
         kid = [I['frag'][i]['karta_id'] for _, i in lst]
         warianty = list(dict.fromkeys(kid))[:wariantow]
@@ -132,6 +144,7 @@ def szukaj(zapytanie, n=4, wariantow=3, znakow=1500):
             k = I['karty'].get(k_id, {})
             trafione = [I['frag'][i]['sekcja'] for _, i in lst if I['frag'][i]['karta_id'] == k_id]
             sekcje = sorted(enumerate(_sekcje(k)), key=lambda p: (
+                not p[1].get('tytuł', '').startswith(intencja),
                 trafione.index(p[1].get('tytuł', '')) if p[1].get('tytuł', '') in trafione else len(trafione),
                 not p[1].get('tytuł', '').startswith(wazne)))
             sek = [dict(id=f'{k_id}:{i + 1}', sekcja=x.get('tytuł', ''),
