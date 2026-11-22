@@ -52,7 +52,7 @@ export OPENAI_API_KEY="..."          # Twój klucz; pozostałe zmienne opcjonaln
 python3 serwer/server.py             # albo: python3 serwer/server.py 8080
 ```
 
-Otwórz http://127.0.0.1:8790/aplikacja (adres `/` też pokazuje aplikację, `/komputer` to ekran „komputera” do przekazywania danych znakiem).
+Otwórz http://127.0.0.1:8790/; `/komputer` to ekran „komputera” do przekazywania danych znakiem.
 
 Możesz też trzymać ustawienia w pliku: `cp .env.example .env`, uzupełnij i uruchom `set -a; . ./.env; set +a; python3 serwer/server.py`.
 
@@ -64,7 +64,7 @@ Uruchom polecenie w katalogu głównym repozytorium.
 docker compose up --build
 ```
 
-Otwórz [http://localhost:2115/aplikacja](http://localhost:2115/aplikacja). Do trybu demo wystarczy samo polecenie powyżej. Jeśli potrzebujesz AI, skopiuj `prototyp/.env.example` do `prototyp/.env`, uzupełnij klucze i ustaw `MOBYWATEL_PORT=127.0.0.1:2115` przed uruchomieniem.
+Otwórz [http://localhost:2115/](http://localhost:2115/). Do trybu demo wystarczy samo polecenie powyżej. Jeśli potrzebujesz AI, skopiuj `prototyp/.env.example` do `prototyp/.env`, uzupełnij klucze i ustaw `MOBYWATEL_PORT=127.0.0.1:2115` przed uruchomieniem.
 
 ## Ustawienia (zmienne środowiskowe)
 
