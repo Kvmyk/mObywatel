@@ -3,7 +3,7 @@
    brakujące teksty zostają po polsku i trafiają do rejestru serwera (bez tłumaczenia maszynowego). Liczby i daty nie należą do klucza ({0}, {1}…). */
 (function(){
  const LANGS=['pl','en','de','fr','es','it','pt','nl','cs','sk','sl','hu','ro','el','sv','uk'];
- // język wynika z adresu: /de/aplikacja, /fr/komputer... (bez prefiksu = polski); ?lang= zostaje jako zapas
+ // Adresy kanoniczne używają ?lang=, a odczyt prefiksu ścieżki zostaje dla zgodności.
  let L=(location.pathname.match(/^\/([a-z]{2})\//)||[])[1]||null;
  if(!L||!LANGS.includes(L)){try{L=new URLSearchParams(location.search).get('lang')}catch(e){}}
  if(!L||!LANGS.includes(L))L='pl';

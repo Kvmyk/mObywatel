@@ -22,7 +22,8 @@ const localZnak = ZNAK.channel(DEV, () => ZS && !ZS.received ? zaproszenie() : n
   odebrano(data);
   return true;
 });
-const znakServer = /\/(?:aplikacja)\/?$/.test(location.pathname);
+const znakServer = /^https?:$/.test(location.protocol)
+  && (location.pathname === '/' || /\/aplikacja\/?$/.test(location.pathname));
 function zaproszenie() {
   return {token:tokenClock.token, kind:'telefon', kto:'Telefon z mObywatelem',
     cel:MOJ_CEL, zakres:ZAKRESY[MOJ_CEL].pola};
@@ -132,7 +133,7 @@ async function pScan() {
       <p class="lh">Nakieruj aparat na znak mObywatela u odbiorcy lub wpisz kod widoczny pod znakiem.</p>
       <button class="qalt" id="wpiszKod">Wpisz kod</button>
       <button class="qalt" id="pokazZnak">Przyjmij dane</button>
-      <a class="znak-demo-link" href="${znakServer ? 'komputer' : 'komputer.html'}" target="_blank" rel="noopener">Otwórz przykładowy ekran odbiorcy</a>
+      <a class="znak-demo-link" href="${znakServer ? '/komputer' : 'komputer.html'}" target="_blank" rel="noopener">Otwórz przykładowy ekran odbiorcy</a>
     </div>`, 'dark scan');
   const hint = o.querySelector('.camhint');
   o.querySelector('#wpiszKod').onclick = () => pWpiszKod();

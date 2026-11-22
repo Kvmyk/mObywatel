@@ -134,12 +134,19 @@ class H(SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         p = url.path
-        segmenty = p.strip('/').split('/')
-        if len(segmenty) == 2 and segmenty[0] in tlumacz.JEZYKI and segmenty[1] == 'aplikacja':
-            q = [(k, v) for k, v in parse_qsl(url.query, keep_blank_values=True) if k != 'lang']
-            q.append(('lang', segmenty[0]))
+        lang, _, alias = p[1:].partition('/')
+        cel, query = None, url.query
+        if p in ('/aplikacja', '/aplikacja/'):
+            cel = '/'
+        elif lang in tlumacz.JEZYKI:
+            cel = {'': '/', 'aplikacja': '/', 'aplikacja/': '/', 'komputer': '/komputer'}.get(alias)
+            if cel:
+                q = [('lang', lang)]
+                q.extend((k, v) for k, v in parse_qsl(query, keep_blank_values=True) if k != 'lang')
+                query = urlencode(q)
+        if cel:
             self.send_response(302)
-            self.send_header('Location', '/aplikacja?' + urlencode(q))
+            self.send_header('Location', cel + ('?' + query if query else ''))
             self.end_headers()
             return
         if p == '/api/health':
@@ -176,9 +183,6 @@ class H(SimpleHTTPRequestHandler):
             self.send_response(301); self.send_header('Location', '/'); self.end_headers(); return
         if p == '/komputer':
             self.path = '/komputer.html'
-        if p == '/aplikacja' or p == '/aplikacja/':
-            q = urlparse(self.path).query
-            self.path = '/index.html' + ('?' + q if q else '')
         return super().do_GET()
     def do_POST(self):
         p = urlparse(self.path).path

@@ -526,8 +526,14 @@ $('#newBtn').onclick=()=>{closeHist();newConv();input.focus()};
 $('#hmenu .scrim').onclick=closeHist;
 $('#hnew').onclick=()=>{closeHist();newConv();input.focus()};
 $('#homeBtn').onclick=()=>{
- // na ekranie głównym orzełek prowadzi na stronę startową (z prefiksem języka, np. /de/)
- if(!app.classList.contains('chatting')&&!$('#detail').classList.contains('on')){const m=location.pathname.match(/^\/([a-z]{2})\//);location.href=m?'/'+m[1]+'/':'/';return}
+ // na ekranie głównym orzełek prowadzi na stronę startową z bieżącymi parametrami adresu
+ if(!app.classList.contains('chatting')&&!$('#detail').classList.contains('on')){
+  const url=new URL(location.href);
+  if(url.protocol!=='file:')url.pathname='/';
+  url.hash='';
+  location.href=url.href;
+  return;
+ }
  $('#detail').classList.remove('on');exitChat();$('#tiles').scrollTo({left:0,behavior:'smooth'})};
 $('#mailBtn').onclick=()=>{closeHist();startTopic('Co mam w skrzynce?')};
 $('#bellBtn').onclick=()=>{closeHist();startTopic('Co mam do załatwienia?')};
