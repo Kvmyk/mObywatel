@@ -36,8 +36,23 @@
 
   function ask() {
     if (typeof enterChat === 'function') enterChat();
-    document.getElementById('prompt')?.focus();
+    const T=window.T||((s)=>s),sheet=document.createElement('section');
+    sheet.className='tp-help tp-ask';sheet.dataset.t='0';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label',T('Zapytaj'));
+    const title=document.createElement('h2');title.textContent=T('W czym pomóc?');sheet.append(title);
+    const example=document.createElement('p');example.textContent=T('Na przykład: kiedy kończy się ważność mojego dowodu?');sheet.append(example);
+    for(const [label,action] of [
+      ['Napisz pytanie',()=>document.getElementById('prompt')?.focus()],
+      ['Powiedz pytanie',()=>document.getElementById('mic')?.click()],
+      ['Wróć do czterech przycisków',()=>{if(typeof exitChat==='function')exitChat();home.querySelector('button')?.focus()}]
+    ]){
+      const button=document.createElement('button');button.type='button';button.className='tp-ask-choice';button.textContent=T(label);
+      if(label==='Wróć do czterech przycisków')button.dataset.close='';
+      button.onclick=()=>{sheet.remove();requestAnimationFrame(action)};sheet.append(button);
+    }
+    app.append(sheet);sheet.querySelector('button').focus();
   }
+  const back=document.createElement('button');back.type='button';back.className='tp-chat-back';back.textContent='Wróć do czterech przycisków';
+  back.onclick=()=>{if(typeof exitChat==='function')exitChat();requestAnimationFrame(()=>home.querySelector('button')?.focus())};app.append(back);
 
   function openHelp() {
     const sheet = document.createElement('section');

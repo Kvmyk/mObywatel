@@ -50,16 +50,16 @@
 
   <div class="hmenu" id="hmenu"><div class="scrim"></div><div class="panel" role="dialog" aria-label="Historia rozmów"><div class="hh"><span>Rozmowy</span><button id="hnew" type="button">+ Nowa rozmowa</button></div><div class="hl" id="hlist" data-t="0"></div><button id="hdel" class="hdel" type="button" hidden>Usuń rozmowy</button></div></div>
 
-  <section class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-atomic="false">
+  <section class="chat" id="chat" role="log" aria-label="Rozmowa z asystentem" aria-live="off" aria-relevant="additions" aria-atomic="false">
     <div class="msgs" id="msgs"></div>
   </section>
 
   <section class="voice" id="voice" aria-label="Rozmowa głosowa" data-vs="idle">
     <div class="vstage" id="vstage"></div>
     <div class="vfoot">
-      <p class="vheard" id="vheard"></p>
-      <p class="vstate" id="vstate">Dotknij, aby mówić</p>
-      <button type="button" class="vmic" id="vmic" aria-label="Mów"><span class="ring"></span><span class="ring r2"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></button>
+      <details class="vtranscript"><summary>Pełny zapis wypowiedzi</summary><p class="vheard" id="vheard"></p></details>
+      <p class="vstate" id="vstate" role="status" data-t="0">Dotknij, aby mówić</p>
+      <button type="button" class="vmic" id="vmic" data-t="0" aria-label="Mów"><span class="ring"></span><span class="ring r2"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></button>
       <button type="button" class="vkbd" id="vkbd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.3 10h.01M12.6 10h.01M15.9 10h.01M18 10h.01M6 13.5h.01M18 13.5h.01M9 14h6"/></svg>Pisz zamiast mówić</button>
     </div>
   </section>
@@ -113,6 +113,8 @@
 <script src="variants.js?v=23"></script>
 <script src="scenarios.js?v=23"></script>
 <script src="sprawy-az.js?v=2"></script>
+<script src="podglad-glosu.js?v=1"></script>
+<script src="chat-a11y.js?v=1"></script>
 <script src="agent-strumien.js?v=1"></script>
 <script src="agent.js?v=27"></script>
 <script src="historia.js?v=1"></script>

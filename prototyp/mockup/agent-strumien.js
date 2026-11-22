@@ -25,7 +25,7 @@ async function czytajNdjson(odpowiedz,naWiersz){
 /* pasek w rozmowie zamiast samych kropek: linia postępu, „To trwa dłużej niż zwykle” po 10 s i „Zatrzymaj”.
    Limit 45 s liczymy od ostatniego sygnału z serwera (zdarzenie albo postęp), więc żywy strumień nie zostaje ucięty. */
 function startTury(c,naStop,naLimit){
- const el_=el(`<div class="tura" role="group" aria-label="Asystent pracuje"><span class="typing"><i></i><i></i><i></i></span><span class="tura-tekst">Myślę…</span><button type="button" class="tura-stop">Zatrzymaj</button></div>`);
+ const el_=el(`<div class="tura" role="group" aria-label="Asystent pracuje"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><span class="tura-tekst" aria-hidden="true">Myślę…</span><button type="button" class="tura-stop">Zatrzymaj</button></div>`);
  const tekst=el_.querySelector('.tura-tekst'),stop=el_.querySelector('.tura-stop');
  const t={el:el_,zatrzymane:false,limit:false,ctl:new AbortController()};
  let dluzej=null,limit=null,dluzejEl=null,ostatni='';
@@ -33,7 +33,7 @@ function startTury(c,naStop,naLimit){
   clearTimeout(dluzej);clearTimeout(limit);
   dluzej=setTimeout(()=>{
    if(dluzejEl)return;
-   dluzejEl=el(`<p class="tura-dluzej" role="status">To trwa dłużej niż zwykle</p>`);el_.append(dluzejEl);
+   dluzejEl=el(`<p class="tura-dluzej" aria-hidden="true">To trwa dłużej niż zwykle</p>`);el_.append(dluzejEl);
   },TURA_DLUZEJ_MS);
   limit=setTimeout(()=>{t.limit=true;t.ctl.abort();if(naLimit)naLimit()},TURA_LIMIT_MS);
  };
@@ -44,7 +44,7 @@ function startTury(c,naStop,naLimit){
   if(typeof statusAsystenta!=='undefined')statusAsystenta.textContent=x;
   if(typeof VOICE!=='undefined'&&VOICE){const s=document.querySelector('#vstate'),v=document.querySelector('#voice');if(s&&v&&v.dataset.vs==='think')s.textContent=x}
  };
- t.koniec=()=>{clearTimeout(dluzej);clearTimeout(limit);el_.remove()};
+ t.koniec=()=>{clearTimeout(dluzej);clearTimeout(limit);chatFocusAfterRemoval(el_);el_.remove()};
  stop.onclick=()=>{t.zatrzymane=true;stop.disabled=true;t.ctl.abort();if(naStop)naStop()};
  zegary();
  c.el.append(el_);end();
