@@ -131,20 +131,21 @@ async function agentConfirm(id,ok,podpis,hak){
 function potwierdzNaSerwerze({c,actions,no,ok,sum,serwer,onCancel}){
  const status=el('<p class="cc-status wysylanie" role="status"></p>'),blad=el('<p class="cc-blad" role="alert" hidden></p>');
  sum.after(status);status.after(blad);
+ const T_=window.T||(s=>s);   // karta ma data-t="0": stany tłumaczymy tutaj
  async function probuj(){
   c.classList.remove('blad');blad.hidden=true;actions.hidden=true;
-  status.className='cc-status wysylanie';status.textContent='Wysyłam do rejestru…';
-  const r=await serwer({potwierdzone:()=>{c.classList.add('done');status.className='cc-status';status.textContent='Potwierdzone';window.AppFocus?.target(status)}});
+  status.className='cc-status wysylanie';status.textContent=T_('Wysyłam do rejestru…');
+  const r=await serwer({potwierdzone:()=>{c.classList.add('done');status.className='cc-status';status.textContent=T_('Potwierdzone');window.AppFocus?.target(status)}});
   if(r&&r.err){
-   c.classList.remove('done');c.classList.add('blad');status.className='cc-status blad';status.textContent='Nie udało się wykonać';
-   blad.textContent=r.blad?r.err:'Brak potwierdzenia z serwera. Spróbuj ponownie.';blad.hidden=false;
-   ok.textContent='Spróbuj ponownie';no.textContent='Anuluj';actions.hidden=false;end();ok.focus({preventScroll:true});
+   c.classList.remove('done');c.classList.add('blad');status.className='cc-status blad';status.textContent=T_('Nie udało się wykonać');
+   blad.textContent=r.blad?r.err:T_('Brak potwierdzenia z serwera. Spróbuj ponownie.');blad.hidden=false;
+   ok.textContent=T_('Spróbuj ponownie');no.textContent=T_('Anuluj');actions.hidden=false;end();ok.focus({preventScroll:true});
    return;
   }
   actions.remove();
  }
  ok.onclick=()=>act(probuj);
- no.onclick=()=>act(()=>{actions.remove();blad.hidden=true;c.classList.remove('blad');status.className='cc-status wysylanie';status.textContent='Anulowano';if(onCancel)onCancel()});
+ no.onclick=()=>act(()=>{actions.remove();blad.hidden=true;c.classList.remove('blad');status.className='cc-status wysylanie';status.textContent=T_('Anulowano');if(onCancel)onCancel()});
  return probuj();
 }
 async function renderEvent(e,x){
