@@ -2,8 +2,10 @@
 """Pętla agenta: Claude (Haiku) + narzędzia. Bezstanowa: klient przechowuje historię rozmowy i stan świata."""
 import json, os, re, time, copy, urllib.request, urllib.error, html
 import dane, akcje, persony, tlumacz, threading
+import ochrona, anonimizacja
 _JEZ = threading.local()
 from narzedzia import WSZYSTKIE, NAZWY_ODCZYTOW, NAZWY_AKCJI, NAZWY_UI, NAZWY_KLIENT
+NAZWY_WSZYSTKIE = {t['name'] for t in WSZYSTKIE}
 
 MODELE = [m for m in [os.environ.get('MODEL'), 'claude-haiku-5-5', 'claude-haiku-4-5'] if m]  # dla PROVIDER=anthropic
 _model_ok = None
@@ -54,7 +56,9 @@ def system_prompt():
         okolica=p['okolica'], dop=p['dop'], zalogowana='zalogowaną użytkowniczką' if k else 'zalogowanym użytkownikiem',
         forma='żeńskiej (np. „zgubiłaś”)' if k else 'męskiej (np. „zgubiłeś”)',
         meski='' if k else '\nUWAGA: rozmawiasz z mężczyzną. Gdzie poniższe zasady i opisy narzędzi mówią „użytkowniczka”, „ona”, „jej”, chodzi o niego. Zawsze używaj form męskich.')
-    return s
+    s += ochrona.ZASADA_NIEZAUFANE
+    mapa = getattr(_JEZ, 'mapa_llm', None)   # w trakcie wywołania modelu z anonimizacją: PESEL, imię i nazwisko, adres jako znaczniki
+    return anonimizacja.maskuj(s, mapa) if mapa is not None else s
 
 def klucz(nazwa, env):
     if os.environ.get(env): return os.environ[env]
@@ -83,7 +87,7 @@ def claude(messages, key, log):
     last = None
     for model in modele:
         body = dict(model=model, max_tokens=1200, system=[{'type': 'text', 'text': system_prompt(), 'cache_control': {'type': 'ephemeral'}}],
-                    tools=tools, tool_choice={'type': 'auto', 'disable_parallel_tool_use': True}, messages=messages)
+                    tools=tools, tool_choice={'type': 'auto', 'disable_parallel_tool_use': True}, messages=ochrona.bez_podpisow(messages))
         for proba in range(4):
             req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(),
                 headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
@@ -216,45 +220,25 @@ def model_pl(nazwa):
 
 WIEDZA_MODEL = os.environ.get('WIEDZA_MODEL') or ''           # np. PLLuM: streszcza karty gov.pl, gdy główny model (np. Bielik) wywoła karta_uslugi
 WIEDZA_BAZA = (os.environ.get('WIEDZA_BASE_URL') or ZGODNY_BAZA).rstrip('/')
-WIEDZA_KLUCZ = os.environ.get('WIEDZA_API_KEY') or os.environ.get('MODEL_API_KEY') or ''
-ANONIMIZUJ = os.environ.get('ANONIMIZUJ', '1' if PROVIDER == 'zgodny' else '0') == '1'
+# klucz modelu rozmowy trafia do serwera wiedzy tylko wtedy, gdy to ten sam host
+WIEDZA_KLUCZ = os.environ.get('WIEDZA_API_KEY') or (os.environ.get('MODEL_API_KEY') if ochrona.ten_sam_host(WIEDZA_BAZA, ZGODNY_BAZA) else '') or ''
+ANONIMIZUJ = os.environ.get('ANONIMIZUJ', '1') == '1'   # domyślnie u każdego dostawcy (openai, anthropic, zgodny)
 
-# wzór Diia.AI: model widzi znaczniki zamiast identyfikatorów, serwer wstawia dane z powrotem po odpowiedzi
-_PII = [('PESEL', re.compile(r'(?<!\d)\d{11}(?!\d)')),
-        ('KONTO', re.compile(r'\b(?:PL ?)?\d{2}(?: ?\d{4}){6}\b')),
-        ('DOWOD', re.compile(r'\b[A-Z]{3} ?\d{6}\b')),
-        ('TELEFON', re.compile(r'(?<![\d,])(?:\+48 ?)?\d{3}[ -]\d{3}[ -]\d{3}(?!\d|,\d)')),
-        ('EMAIL', re.compile(r'\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b'))]
-
+# wzór Diia.AI: model widzi znaczniki zamiast identyfikatorów, serwer wstawia dane z powrotem po odpowiedzi (anonimizacja.py)
 def anonimizuj(tekst, mapa):
-    """Zamienia PESEL, numery kont, dowodów, telefonów i e-maile na znaczniki [PESEL_1]...; mapa: znacznik -> wartość."""
-    if not isinstance(tekst, str) or not tekst: return tekst
-    odw = {v: k for k, v in mapa.items()}
-    for typ, wz in _PII:
-        def zam(m, typ=typ):
-            v = m.group(0)
-            if v not in odw:
-                z = '[%s_%d]' % (typ, sum(1 for k in mapa if k.startswith('[' + typ + '_')) + 1)
-                mapa[z] = v; odw[v] = z
-            return odw[v]
-        tekst = wz.sub(zam, tekst)
-    return tekst
+    """Zamienia dane osobowe na znaczniki [PESEL_1]...; mapa: znacznik -> wartość."""
+    return anonimizacja.maskuj(tekst, mapa)
 
 def przywroc(x, mapa):
     """Odwrotność anonimizuj, także w argumentach wywołań narzędzi (słowniki, listy)."""
-    if isinstance(x, str):
-        for z, v in mapa.items(): x = x.replace(z, v)
-        return x
-    if isinstance(x, list): return [przywroc(i, mapa) for i in x]
-    if isinstance(x, dict): return {k: przywroc(v, mapa) for k, v in x.items()}
-    return x
+    return anonimizacja.przywroc(x, mapa)
 
 def odpowiedz_z_wiedzy(pytanie, karty, log=lambda x: None):
     """Krótka odpowiedź WIEDZA_MODEL (np. PLLuM) wyłącznie na podstawie kart gov.pl; None, gdy model nie jest ustawiony albo nie odpowiedział."""
     if not WIEDZA_MODEL or not karty: return None
     mapa = {}
     tresc = json.dumps(karty, ensure_ascii=False)[:7000]
-    if ANONIMIZUJ: tresc = anonimizuj(tresc, mapa)
+    if ANONIMIZUJ: tresc, pytanie = anonimizuj(tresc, mapa), anonimizuj(pytanie, mapa)
     body = dict(model=WIEDZA_MODEL, max_tokens=400, temperature=0.1, messages=[
         {'role': 'system', 'content': 'Odpowiadasz wyłącznie na podstawie podanych kart usług z gov.pl. Jeśli karty nie zawierają odpowiedzi, napisz: Nie wiem. Pisz prostym językiem, najwyżej 5 zdań, na końcu podaj nazwę karty.'},
         {'role': 'user', 'content': 'Pytanie: %s\n\nKarty usług:\n%s' % (pytanie, tresc)}])
@@ -274,11 +258,7 @@ def odpowiedz_z_wiedzy(pytanie, karty, log=lambda x: None):
 def zgodny(messages, key, log):
     if not ZGODNY_MODEL: raise BladAPI('PROVIDER=zgodny wymaga zmiennej MODEL')
     tools = [{'type': 'function', 'function': {'name': t['name'], 'description': t['description'], 'parameters': t['input_schema']}} for t in WSZYSTKIE]
-    msgs, mapa = do_chat(messages), {}
-    if ANONIMIZUJ:
-        for m in msgs:
-            m['content'] = anonimizuj(m.get('content'), mapa)
-            for c in m.get('tool_calls') or []: c['function']['arguments'] = anonimizuj(c['function']['arguments'], mapa)
+    msgs, mapa = do_chat(messages), {}   # anonimizacja: wspólnie dla wszystkich dostawców w llm()
     body = dict(model=ZGODNY_MODEL, messages=msgs, tools=tools, tool_choice='auto', parallel_tool_calls=False, max_tokens=ZGODNY_MAX)
     naglowki = {'Content-Type': 'application/json'}
     if key and key != 'bez-klucza': naglowki['Authorization'] = 'Bearer ' + key
@@ -318,6 +298,15 @@ def zgodny(messages, key, log):
     raise BladAPI(last or 'brak odpowiedzi')
 
 def llm(messages, keys, log):
+    """Wywołanie modelu z anonimizacją: system, wiadomości i argumenty narzędzi idą jako znaczniki, odpowiedź wraca z danymi."""
+    if not ANONIMIZUJ: return _llm(messages, keys, log)
+    mapa = anonimizacja.mapa(); _JEZ.mapa_llm = mapa
+    try: out = _llm(anonimizacja.maskuj_gleboko(messages, mapa), keys, log)
+    finally: _JEZ.mapa_llm = None
+    out['content'] = [anonimizacja.przywroc(b, mapa) for b in out.get('content') or []]
+    return out
+
+def _llm(messages, keys, log):
     if PROVIDER == 'anthropic': return claude(messages, keys['anthropic'], log)
     if PROVIDER == 'zgodny': return zgodny(messages, keys.get('zgodny'), log)
     return openai(messages, keys['openai'], log)
@@ -332,7 +321,7 @@ def napraw_wyciek(content):
         m = WYCIEK.search(b['text'])
         txt = b['text'][:m.start()].strip() if m else re.sub(r'(?s)\s*(?:to=)?functions\..*$', '', b['text']).strip()
         if txt: out.append(dict(type='text', text=txt))
-        if m and not any(x['type'] == 'tool_use' for x in content):
+        if m and m.group(1) in NAZWY_WSZYSTKIE and not any(x['type'] == 'tool_use' for x in content):   # tylko znane narzędzia
             try:
                 out.append(dict(type='tool_use', id='wyciek_%d' % int(time.time() * 1000), name=m.group(1), input=json.loads(m.group(2))))
             except Exception:
@@ -345,12 +334,13 @@ def popraw_jezyk(text, keys, log):
     if not OBCE.search(text): return text
     try:
         if PROVIDER == 'openai':
+            mapa = anonimizacja.mapa() if ANONIMIZUJ else {}   # ta sama mapa co rozmowa z modelem
             body = dict(model=OPENAI_MODEL, instructions='Popraw tekst na poprawną polszczyznę: każde słowo w obcym języku lub alfabecie zastąp właściwym polskim słowem. Nie zmieniaj sensu ani formatowania (**pogrubienia** zostaw). Zwróć wyłącznie poprawiony tekst.',
-                        input=text, max_output_tokens=600, store=False, reasoning={'effort': 'low'})
+                        input=anonimizacja.maskuj(text, mapa) if ANONIMIZUJ else text, max_output_tokens=600, store=False, reasoning={'effort': 'low'})
             if OPENAI_TIER: body['service_tier'] = OPENAI_TIER
             req = urllib.request.Request('https://api.openai.com/v1/responses', data=json.dumps(body).encode(), headers={'Authorization': 'Bearer ' + keys['openai'], 'Content-Type': 'application/json'})
             with urllib.request.urlopen(req, timeout=30) as r: out = json.loads(r.read())
-            fixed = ''.join(p.get('text', '') for it in out.get('output', []) if it.get('type') == 'message' for p in it.get('content', []) if p.get('type') in ('output_text', 'text')).strip()
+            fixed = anonimizacja.przywroc(''.join(p.get('text', '') for it in out.get('output', []) if it.get('type') == 'message' for p in it.get('content', []) if p.get('type') in ('output_text', 'text')).strip(), mapa)
         else:
             fixed = ''
         if fixed and not OBCE.search(fixed):
@@ -400,6 +390,7 @@ def run(messages, stan, confirm=None, keys=None, log=lambda x: None, osoba=None,
     Agent zawsze pracuje po polsku: wiadomość użytkownika tłumaczymy na polski (i tak zostaje w historii), a odpowiedzi, przyciski i karty na język interfejsu."""
     j = jezyk if jezyk in tlumacz.JEZYKI else 'pl'
     key = (keys or {}).get('openai')
+    anonimizacja.nowa_mapa()   # jedna mapa znaczników na całe zapytanie: model, poprawka języka, tłumaczenie
     if j != 'pl' and messages and messages[-1].get('role') == 'user' and isinstance(messages[-1].get('content'), str) and not confirm \
             and not re.search(r'[ąęłśźżĄĘŁŚŹŻ]', PREFIKS.sub('', messages[-1]['content'])):   # wiadomość po polsku idzie bez tłumaczenia (prefiks [głos] ma „ł”)
         t0 = time.time(); txt = messages[-1]['content']; m = PREFIKS.match(txt); pre = m.group(1) if m else ''
@@ -431,6 +422,7 @@ def run(messages, stan, confirm=None, keys=None, log=lambda x: None, osoba=None,
         for e in ev:
             if e.get('t') in ('chips', 'multi', 'text'): e['tl'] = 1
         log(dict(t='tlumacz_wyj', jezyk=j, ms=int((time.time() - t0) * 1000), n=len(teksty)))
+    ochrona.podpisz_wyniki(m)   # wyniki narzędzi w historii z podpisem serwera (przeglądarka nie dopisze własnych)
     return m, s, ev, cz
 
 def dodaj_mowe(ev):
@@ -444,31 +436,50 @@ def dodaj_mowe(ev):
         if e.get('t') not in ('chips', 'multi') or not o: continue
         e['mow'] = ('Możesz wybrać kilka: ' + ', '.join(o) if e['t'] == 'multi' else 'Do wyboru: ' + (', '.join(o[:-1]) + ' albo ' + o[-1] if len(o) > 1 else o[0])) + '.'
 
+def wykonaj_potwierdzona(tu, stan, podpis, events, log):
+    """Czynność po potwierdzeniu na karcie: podpis serwera musi pasować do karty (id, nazwa, argumenty, stan), podgląd jest liczony
+    ponownie, a każdy błąd daje zdarzenie blad_akcji i nigdy nie raportuje sukcesu. Zwraca (treść tool_result, czy błąd)."""
+    powod = ochrona.sprawdz_akcje(tu, stan, podpis)
+    if not powod:
+        try:
+            akcje.A[tu['name']]['podglad'](tu['input'], stan)
+            d, karta = akcje.A[tu['name']]['wykonaj'](tu['input'], stan)
+        except ValueError as e:
+            powod = str(e)
+        except Exception as e:
+            log(dict(t='akcja_blad', name=tu['name'], msg=str(e)[:300]))
+            powod = 'Rejestr nie przyjął tej czynności. Spróbuj ponownie za chwilę.'
+    if powod:
+        log(dict(t='akcja', name=tu['name'], ok=False, blad=True))
+        events.append(dict(t='blad_akcji', tekst=powod))
+        return 'NIE wykonano: %s Powiedz to użytkowniczce własnymi słowami i nie twierdź, że czynność się udała.' % powod, True
+    events.append(dict(t='card', **karta))
+    log(dict(t='akcja', name=tu['name'], input=tu['input'], ok=True))
+    return json.dumps(dict(wykonano=True, potwierdzono_face_id=True, wynik=d), ensure_ascii=False), False
+
 def _run(messages, stan, confirm, keys, log, osoba):
     _JEZ.j = 'pl'
     persony.ustaw(osoba)
     stan = stan or dane.stan_poczatkowy()
-    events = []
+    events = ochrona.Zdarzenia()   # każde zdarzenie dla aplikacji jest escapowane przy dodaniu
     if confirm:
         last = messages[-1] if messages else None
         tu = next((b for b in (last or {}).get('content', []) if isinstance(b, dict) and b.get('type') == 'tool_use' and b.get('id') == confirm.get('id')), None)
         if tu and tu['name'] in NAZWY_KLIENT:
             if confirm.get('ok'):
-                res = json.dumps(dict(zakonczono=True, wynik=confirm.get('wynik')), ensure_ascii=False)
+                res = ochrona.niezaufane(json.dumps(dict(zakonczono=True, wynik=confirm.get('wynik')), ensure_ascii=False), 'znak mObywatela')
             else:
                 res = 'Użytkowniczka zamknęła swój znak, dane od drugiej osoby nie dotarły.' if tu['name'] == 'przyjmij_dane' else 'Użytkowniczka zamknęła skaner bez przekazania danych.'
             log(dict(t='qr', name=tu['name'], ok=bool(confirm.get('ok'))))
             messages.append({'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': tu['id'], 'content': res}]})
         elif tu and tu['name'] in NAZWY_AKCJI:
+            blad = False
             if confirm.get('ok'):
-                d, karta = akcje.A[tu['name']]['wykonaj'](tu['input'], stan)
-                events.append(dict(t='card', **karta))
-                res = json.dumps(dict(wykonano=True, potwierdzono_face_id=True, wynik=d), ensure_ascii=False)
-                log(dict(t='akcja', name=tu['name'], input=tu['input'], ok=True))
+                res, blad = wykonaj_potwierdzona(tu, stan, confirm.get('podpis'), events, log)
             else:
                 res = 'Użytkowniczka anulowała na karcie potwierdzenia. NIE wykonano.'
                 log(dict(t='akcja', name=tu['name'], ok=False))
-            messages.append({'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': tu['id'], 'content': res}]})
+            messages.append({'role': 'user', 'content': [dict({'type': 'tool_result', 'tool_use_id': tu['id'], 'content': res}, **({'is_error': True} if blad else {}))]})
     napraw(messages)
     po_akcji = bool(confirm)
     czeka = None
@@ -495,7 +506,7 @@ def _run(messages, stan, confirm, keys, log, osoba):
                         events.append(dict(karta, t='qr'))
                     else:
                         events.append(dict(t='card', **karta))
-                wyniki.append({'type': 'tool_result', 'tool_use_id': b['id'], 'content': json.dumps(d, ensure_ascii=False) + ('' if not karta else ' [karta wyświetlona]')})
+                wyniki.append({'type': 'tool_result', 'tool_use_id': b['id'], 'content': ochrona.niezaufane(json.dumps(d, ensure_ascii=False), n) + ('' if not karta else ' [karta wyświetlona]')})
             elif n == 'pokaz_dokument':
                 events.append(dict(t='doc', id={'dowod': 'dowod', 'prawo_jazdy': 'pj', 'kdr': 'kdr', 'pojazd': 'auto', 'legitymacja': 'leg'}.get(a.get('dokument'), 'dowod')))
                 wyniki.append({'type': 'tool_result', 'tool_use_id': b['id'], 'content': 'Dokument wyświetlony z przyciskiem Potwierdź swoje dane.'})
@@ -518,7 +529,7 @@ def _run(messages, stan, confirm, keys, log, osoba):
                     karta = akcje.A[n]['podglad'](a, stan)
                 except Exception as e:
                     wyniki.append({'type': 'tool_result', 'tool_use_id': b['id'], 'content': 'Błąd danych: %s' % e, 'is_error': True}); continue
-                events.append(dict(t='confirm', id=b['id'], **karta))
+                events.append(dict(t='confirm', id=b['id'], podpis=ochrona.podpis_akcji(b, stan), **karta))
                 czeka = 'potwierdzenie'
             else:
                 wyniki.append({'type': 'tool_result', 'tool_use_id': b['id'], 'content': 'Nieznane narzędzie', 'is_error': True})

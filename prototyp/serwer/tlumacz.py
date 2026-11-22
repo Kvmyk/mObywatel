@@ -97,6 +97,7 @@ def tlumacz_teksty(lang, teksty, key):
 INSTR_WOLNY = ('Translate each string of the JSON array from {src} into {dst}. These are messages of the AI assistant of mObywatel, the Polish government app, '
                'or short reply buttons. Keep meaning, tone and brevity. Keep **bold** markers, numbers, dates, amounts, names of people (never transliterate them, keep Latin script), streets, companies, licence plates, '
                'document numbers unchanged; keep Polish institution and service names in the original. {glos}Address the user informally in the second person singular (German du, French tu, Ukrainian ти…), like the Polish "Ty". '
+               'Keep tokens in square brackets such as [PESEL_1], [OSOBA_1] or [TELEFON_2] exactly unchanged. '
                'Answer with JSON {{"t": [...]}} with exactly one translation per input string, same order.')
 def _json_call(instr, teksty, key, tokens=4000):
     import agent
@@ -125,7 +126,10 @@ def tlumacz_wolne(teksty, src, dst, key):
     """Jednorazowe tłumaczenie zdań (bez zapisu w słowniku). src/dst: kody języków albo 'auto' dla src."""
     if not teksty or not key: return list(teksty)
     s = 'the source language (detect it)' if src == 'auto' else JEZYKI[src][0]
-    res = _json_call(INSTR_WOLNY.format(src=s, dst=JEZYKI[dst][0], glos='' if dst == 'pl' else glosariusz(dst)), list(teksty), key)
+    import agent, anonimizacja   # dane osobowe jako znaczniki, z tą samą mapą co rozmowa z modelem
+    wej = anonimizacja.maskuj_teksty(list(teksty)) if agent.ANONIMIZUJ else list(teksty)
+    res = _json_call(INSTR_WOLNY.format(src=s, dst=JEZYKI[dst][0], glos='' if dst == 'pl' else glosariusz(dst)), wej, key)
+    if res and agent.ANONIMIZUJ: res = anonimizacja.przywroc_teksty(res)
     return res if res else list(teksty)
 
 POLA = ('title', 'source', 'body', 'flag', 'note', 'label')
