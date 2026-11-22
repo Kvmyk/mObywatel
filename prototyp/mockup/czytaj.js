@@ -15,7 +15,7 @@
  function ustaw(b,czyta){
   if(!b)return;
   b.setAttribute('aria-pressed',String(czyta));b.classList.toggle('czyta',czyta);
-  b.innerHTML=(czyta?STOP:IKONA)+`<span>${czyta?'Zatrzymaj czytanie':'Przeczytaj na głos'}</span>`;
+  b.innerHTML=(czyta?STOP:IKONA)+`<span>${czyta?'Zatrzymaj':'Posłuchaj'}</span>`;   // krótko, żeby zmieścić się w jednym wierszu ze „Sprawdź tę odpowiedź”
  }
  function zatrzymaj(){
   const g=gra;gra=null;if(!g)return;
@@ -72,6 +72,11 @@
  }
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{
   if(!(n instanceof HTMLElement))return;
+  if(n.matches('.ai-zrodla')){   // źródła z serwera przychodzą po dymku: „Posłuchaj” idzie za nie, do tego samego wiersza
+   const b=n.parentElement&&n.parentElement.querySelector(':scope > .czytaj');
+   if(b&&(b.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING))n.after(b);
+   return;
+  }
   dodaj(n);
   if(!n.matches('.msg,.ui'))n.querySelectorAll&&n.querySelectorAll('.msg.bot,.ui').forEach(dodaj);
  }))).observe(chat,{childList:true,subtree:true});

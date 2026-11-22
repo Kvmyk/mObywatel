@@ -65,3 +65,13 @@
 .foto-odczyt .rows{flex:1;min-width:0;padding:0}
 .foto-odczyt .row:first-child{border-top:0;padding-top:0}
 @media (max-width:22rem){.foto-odczyt .fo-tresc{flex-direction:column}.foto-odczyt .fo-min{width:100%;height:7rem}.foto-odczyt .rows{align-self:stretch}}
+
+/* ---------- porządek pod odpowiedzią i w Pomocy (runda UX) ---------- */
+/* „Sprawdź tę odpowiedź” i „Posłuchaj” w jednym wierszu zamiast dwóch */
+.msg.bot > .ai-zrodla:not([open]){display:inline-block;vertical-align:middle;margin-right:.75rem}
+.msg.bot > .ai-zrodla:not([open]) + .czytaj{display:inline-flex;vertical-align:middle;margin:0}
+.tryb-prosty .msg.bot > .ai-zrodla:not([open]) + .czytaj{margin:.375rem 0 0}
+/* „Przejdź do nowej odpowiedzi”: widoczne, gdy nowej odpowiedzi nie ma na ekranie albo przy fokusie z klawiatury */
+.chat-jump:not(.poza):not(:focus-visible){position:absolute!important;width:1px;height:1px;min-width:0;min-height:0;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+/* wiersz informacyjny w Pomocy nie udaje przycisku */
+.ai-row.ai-row-tekst{background:none;box-shadow:none;border:0;padding-inline:0;min-height:0}
