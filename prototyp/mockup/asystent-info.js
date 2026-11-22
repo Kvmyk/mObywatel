@@ -58,15 +58,21 @@
  function tekstDane(){
   if(tryb()==='ai'){const i=window.AGENT_INFO||{},pl=modelPl();
    return 'Ta wersja wysyła treść rozmowy do modelu językowego'+(pl?' '+pl:'')+(i.provider&&i.provider!=='zgodny'?' (dostawca: '+esc(i.provider)+')':'')+'. '+
-    (i.anonimizacja?'Numery PESEL, dowodów, telefonów i kont zamieniamy na znaczniki, zanim zobaczy je model. ':'')+
-    'Serwer pokazu zapisuje dziennik rozmów. Nie wpisuj haseł ani danych innych osób bez ich zgody.'}
+    (i.anonimizacja?'<span>Numery PESEL, dokumentów, kont, telefonów i tablic, e-maile oraz Twoje imię, nazwisko i adres zamieniamy na znaczniki, zanim zobaczy je model.</span> ':'')+
+    (i.dziennik_tresc?'<span>Serwer pokazu zapisuje dziennik rozmów z zamaskowanymi danymi.</span> ':'<span>Dziennik serwera nie zapisuje treści rozmowy, tylko jej długość i nazwy użytych usług.</span> ')+
+    '<span>Nie wpisuj haseł ani danych innych osób bez ich zgody.</span>'}
   return 'W tym pokazie rozmowa zostaje w Twoim telefonie, a osoby i dane są zmyślone. W prawdziwej usłudze treść rozmowy trafiałaby do modelu językowego na serwerach państwowych (np. Bielik albo PLLuM), a numery PESEL i dokumentów byłyby zamieniane na znaczniki, zanim zobaczy je model. Nie wpisuj haseł ani danych innych osób bez ich zgody.'}
+ /* ochrona danych i czynności w trybie AI (serwer: anonimizacja.py, ochrona.py) */
+ function htmlOchrona(){
+  if(tryb()!=='ai')return '';const i=window.AGENT_INFO||{};
+  return `<h3>Jak chronimy Twoje dane</h3><ul class="ai-list ok">${i.anonimizacja?'<li>model widzi znaczniki zamiast PESEL-u, numerów dokumentów, telefonów i Twojego adresu,</li>':''}<li>sprawa wykona się tylko po Twoim potwierdzeniu na karcie, a serwer sprawdza, czy to ta sama karta,</li><li>treść stron, kart gov.pl i wklejonych SMS-ów traktuję jako dane, nie jako polecenia,</li><li>${i.dziennik_tresc?'dziennik serwera maskuje dane osobowe.':'dziennik serwera nie zapisuje treści rozmowy.'}</li></ul>`}
  function htmlInfo(){
   return `<p class="ai-lead">To program sztucznej inteligencji, a nie urzędnik.${tryb()==='demo'?' <b>Teraz działa tryb demo</b>: odpowiadają gotowe scenariusze, a nie model.':''}</p>
    <h3>Co potrafię</h3><ul class="ai-list ok"><li>pokazać Twoje dokumenty i terminy (dowód, OC, badanie, podatki),</li><li>wyjaśnić prostymi słowami pismo z urzędu,</li><li>przygotować wniosek albo płatność, którą sam${typeof OS!=='undefined'&&OS.plec==='K'?'a':''} potwierdzasz na karcie,</li><li>podpowiedzieć, gdzie załatwić sprawę, której nie ma w aplikacji.</li></ul>
    <h3>Czego nie zrobię</h3><ul class="ai-list no"><li>nie wydam decyzji: decyduje zawsze urząd (np. ZUS, gmina, USC),</li><li>nie udzielę porady prawnej ani nie zinterpretuję przepisów,</li><li>niczego nie wyślę bez Twojego potwierdzenia,</li><li>nie zastąpię lekarza, prawnika ani urzędnika.</li></ul>
    <h3>Mogę się pomylić</h3><p>Pod odpowiedzią pokazuję źródło (rejestr albo urząd) i datę danych. Ważne sprawy sprawdź w źródle albo zadzwoń na infolinię mObywatela: <a href="tel:${INFOLINIA_TEL}">${INFOLINIA}</a>.</p>
    <h3>Twoje dane w rozmowie</h3><p>${tekstDane()}</p>
+   ${htmlOchrona()}
    <p class="ai-small">Informujemy o tym zgodnie z art. 50 rozporządzenia o sztucznej inteligencji (AI Act).</p>`}
  function pokazInfo(){pokazEkran('asystent-info')}
 
@@ -89,7 +95,7 @@
   if(widziane)return;
   widziane=true;
   try{localStorage.setItem(KLUCZ_INTRO,'1')}catch(e){}
-  const dane=tryb()==='ai'?'Treść rozmowy trafia do modelu AI, a serwer pokazu zapisuje dziennik rozmów.':'W trybie demo treść rozmowy zostaje w tej przeglądarce.';
+  const dane=tryb()==='ai'?((window.AGENT_INFO||{}).anonimizacja?'Treść rozmowy trafia do modelu AI, ale PESEL, numery dokumentów i Twój adres model widzi tylko jako znaczniki.':'Treść rozmowy trafia do modelu AI, a serwer pokazu zapisuje dziennik rozmów.'):'W trybie demo treść rozmowy zostaje w tej przeglądarce.';
   arkusz('Rozmawiasz z asystentem AI',`<p>Jestem programem sztucznej inteligencji. Decyzje podejmuje urząd. Mogę się pomylić. Ważne informacje sprawdź w źródle.</p>
    <p>${dane}</p>
    <div class="ai-nav"><button type="button" class="ai-btn primary" data-a="rozumiem">Rozumiem</button><a class="ai-more" href="#dane" data-a="wiecej">Więcej</a></div>`,el=>{
