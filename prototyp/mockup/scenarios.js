@@ -467,11 +467,11 @@ const S={
   const trafienia=t&&typeof window.SzukajSpraw==='function'?window.SzukajSpraw(t,3):[];
   const dalej=[{label:'Pokaż wszystkie sprawy',go:pokazWszystkieSprawy},{label:'Infolinia mObywatela',go:()=>S.infolinia()}];
   if(trafienia.length){
-   await say('Nie mam pewności, o co chodzi. Czy chodzi o:');
+   await say('Nie mam pewności, o co chodzi. Czy chodzi o:');bezOceny();
    chips(trafienia.map(x=>({label:x.tytul,go:x.uruchom})).concat(dalej));
    return;
   }
-  await say('Tego w tej wersji jeszcze nie załatwię. Wybierz podpowiedź albo zobacz wszystkie sprawy.');
+  await say('Tego w tej wersji jeszcze nie załatwię. Wybierz podpowiedź albo zobacz wszystkie sprawy.');bezOceny();
   chips([{label:'Co mam do załatwienia?',go:S.todo}].concat(OS.sugg.slice(0,2).map(([a])=>({label:a,go:()=>route(a)})),dalej));
  },
  async infolinia(){
@@ -481,7 +481,7 @@ const S={
  },
  /* krótkie odpowiedzi: powitanie, podziękowanie, „co potrafisz” */
  async powitanie(){
-  await say('Dzień dobry! Napisz albo powiedz, co chcesz załatwić. Na przykład:');
+  await say('Dzień dobry! Napisz albo powiedz, co chcesz załatwić. Na przykład:');bezOceny();
   chips(OS.sugg.slice(0,3).map(([a])=>({label:a,go:()=>route(a)})));
  },
  async podziekowanie(){
