@@ -52,8 +52,7 @@ a.ai-row b{color:var(--red-dark)}
 .auth .fx:empty{display:none}
 .auth .fx .fxs{margin:0;padding:.75rem 1rem;border-radius:1rem;background:var(--surface);color:var(--ink);font-size:1rem;font-weight:600;text-align:center}
 .auth.fail .fx .fxs{color:var(--red-dark)}
-.auth.fail .box{animation:none}
-.auth.fail .face{animation:none;color:#ff8a8a}
+.auth.fail .fid-face{animation:none;color:#ff8a8a}
 .auth.pin .box{display:none}
 .auth .pinf{display:flex;flex-direction:column;gap:.5rem;padding:1rem;border-radius:1.25rem;background:var(--surface);color:var(--ink)}
 .auth .pinf label{font-size:1.0625rem;font-weight:700}

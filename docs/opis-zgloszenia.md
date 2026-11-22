@@ -13,6 +13,6 @@ Co działa lepiej:
 8. „Moje dane” zaczyna się od wiersza infolinii. Panel „Pokaż prototyp” poza ekranem telefonu pozwala przełączać osoby i układ dokumentów.
 9. Interfejs ma polskie, angielskie i ukraińskie tłumaczenia, obsługuje klawiaturę i czytniki ekranu z właściwym fokusem, duży tekst, ekrany od 320 px i tryb ciemny.
 
-Prototyp działa w przeglądarce bez logowania i bez kluczy API, dla pięciu osób. Docker uruchamia się poleceniem `docker compose up --build` w katalogu głównym; aplikacja jest dostępna pod `http://localhost:2115/aplikacja`. Przy skonfigurowanych kluczach API port należy ograniczyć do `127.0.0.1:2115`.
+Prototyp działa w przeglądarce bez logowania i bez kluczy API, dla pięciu osób. Docker uruchamia się poleceniem `docker compose up --build` w katalogu głównym; aplikacja jest dostępna pod `http://localhost:2115/`. Przy skonfigurowanych kluczach API port należy ograniczyć do `127.0.0.1:2115`.
 
 Każdą decyzję opisują cztery raporty z badań ze źródłami (GUS, IBE, KE, W3C, GDS i recenzje sklepów) w katalogu docs/research. Polskie modele Bielik i PLLuM są opcjonalnym zestawem; dane osobowe są anonimizowane przed wysłaniem do modelu.
