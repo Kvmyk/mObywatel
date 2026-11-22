@@ -347,7 +347,7 @@ class H(SimpleHTTPRequestHandler):
                 try: d = json.loads(self.body()[:500] or b'{}')
                 except ValueError: d = {}
                 ocena = d.get('ocena') if d.get('ocena') in ('tak', 'nie') else None
-                powod = d.get('powod') if d.get('powod') in ('bledna', 'niezrozumiala', 'czlowiek') else None
+                powod = d.get('powod') if d.get('powod') in ('nie-o-to', 'bledna', 'niezrozumiala', 'czlowiek') else None
                 if not ocena: return self.js(dict(error='zla ocena'), 400)
                 log(dict(t='opinia', ocena=ocena, powod=powod))
                 return self.js(dict(ok=True))
