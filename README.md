@@ -13,7 +13,7 @@ Wystarczy Python 3.9 lub nowszy, bez dodatkowych bibliotek i bez kluczy API (try
 python prototyp/serwer/server.py          # albo z innym portem: python prototyp/serwer/server.py 8791
 ```
 
-Otwórz w przeglądarce `http://127.0.0.1:8790/aplikacja?osoba=marta`. Domyślnie serwer działa w trybie skryptowym, więc klucze API nie są potrzebne. Inne osoby w pokazie:
+Otwórz w przeglądarce `http://127.0.0.1:8790/?osoba=marta`. Stare linki `/aplikacja` przekierowują na `/`. Domyślnie serwer działa w trybie skryptowym, więc klucze API nie są potrzebne. Inne osoby w pokazie:
 
 | Adres | Kto |
 |---|---|
@@ -37,7 +37,7 @@ Uruchom polecenie w katalogu głównym repozytorium.
 docker compose up --build
 ```
 
-Otwórz [http://localhost:2115/aplikacja](http://localhost:2115/aplikacja). Tryb skryptowy działa bez kluczy API. Port hosta zmienisz przez `MOBYWATEL_PORT`. Serwer nie ma logowania; po dodaniu kluczy API do `prototyp/.env` ustaw `MOBYWATEL_PORT=127.0.0.1:2115`, aby udostępnić go tylko lokalnie.
+Otwórz [http://localhost:2115/](http://localhost:2115/). Tryb skryptowy działa bez kluczy API. Port hosta zmienisz przez `MOBYWATEL_PORT`. Serwer nie ma logowania; po dodaniu kluczy API do `prototyp/.env` ustaw `MOBYWATEL_PORT=127.0.0.1:2115`, aby udostępnić go tylko lokalnie.
 
 ## Interfejs i dostępność
 
