@@ -176,10 +176,10 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 .auth .box{width:156px;height:156px;border-radius:34px;background:rgba(36,37,42,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:max(var(--text-floor,0rem),0.9375rem);font-weight:500;transform:scale(.92);transition:transform .3s var(--ease)}
 .auth.on .box{transform:none}
-.auth svg{width:62px;height:62px}
+.auth .box svg{width:62px;height:62px;flex:none;display:block}
 .auth .ok{display:none;color:#5fd38a}
-.auth.done .face{display:none}.auth.done .ok{display:block}
-.auth .face{animation:scan 1s ease-in-out infinite}
+.auth.done .fid-face{display:none}.auth.done .ok{display:block}
+.auth .fid-face{animation:scan 1s ease-in-out infinite}
 @keyframes scan{50%{opacity:.45}}
 
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
