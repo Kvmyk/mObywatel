@@ -9,7 +9,6 @@
  const INFOLINIA='42 253 54 74',INFOLINIA_TEL='+48422535474';
  const KLUCZ_INTRO='mob.asystentIntro';
  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- const dzis=()=>new Date().toLocaleDateString('pl-PL',{day:'2-digit',month:'2-digit',year:'numeric'});
 
  /* tryb: 'ai' gdy odpowiada model przez serwer, 'demo' gdy gotowe scenariusze */
  const tryb=()=>window.AGENT_TRYB||(app.dataset.agent==='1'?'ai':'demo');
@@ -105,18 +104,60 @@
   czasIntro=setTimeout(()=>{czasIntro=null;if(!otwarty&&app.classList.contains('chatting'))pokazIntro()},350);
  }).observe(app,{attributes:true,attributeFilter:['class']});
 
- /* ---------- źródło i data danych pod odpowiedzią ---------- */
+ /* ---------- „Sprawdź tę odpowiedź”: źródła, data aktualizacji, instytucja i model pod odpowiedzią ----------
+    Tryb AI: zdarzenie zrodla z serwera (agent.js wywołuje dodajZrodla tuż po dymku, który ono wspiera).
+    Tryb demo: gdy scenariusz ustawił window.ZRODLO_ODP. Pod powitaniem, pytaniem, błędem, anulowaniem i odpowiedzią „nie umiem” nie ma nic.
+    Daty pochodzą z danych (aktualizacja karty usługi), nie z zegara przeglądarki. */
+ const Tt=t=>window.T?window.T(t):t;
+ const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+ const BEZ_ZRODEL=/^(anulowałem|przerwałem|tego w tej wersji|nie masz internetu|nie udało|nic nie|gotowe\.?$|dziękuję|cześć)/i;
+ function dataZrodla(s){
+  const t=String(s==null?'':s).trim();if(!t)return '';
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  return m?m[3]+'.'+m[2]+'.'+m[1]:t;
+ }
+ function bezpiecznyUrl(u){
+  try{const x=new URL(String(u||''),location.href);return /^https?:$/.test(x.protocol)?x:null}catch(e){return null}
+ }
+ function szkielet(wnetrze){
+  const d=document.createElement('details');d.className='ai-zrodla';d.dataset.t='0';   // teksty tłumaczymy sami (Tt), bo dymek asystenta ma data-t="0"
+  d.innerHTML='<summary><span>'+Tt('Sprawdź tę odpowiedź')+'</span>'+CHEV+'</summary><div class="ai-zr-body">'+wnetrze+'</div>';
+  return d;
+ }
+ function dodajZrodla(m,dane){
+  if(!(m instanceof HTMLElement)||m.querySelector('.ai-zrodla'))return null;
+  const karty=((dane&&dane.karty)||[]).filter(k=>k&&(k.usluga||k.url));
+  if(!karty.length)return null;
+  const model=dane&&dane.model?String(dane.model):'';
+  const pozycje=karty.map(k=>{
+   const u=bezpiecznyUrl(k.url),nazwa=esc(k.usluga||(u&&u.hostname)||''),data=dataZrodla(k.aktualizacja);
+   const tytul=u?`<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer" lang="pl" data-t="0">${nazwa}<span class="ai-sr" lang="${document.documentElement.lang||'pl'}"> ${Tt('(otwiera się w nowej karcie)')}</span></a>`:`<span lang="pl" data-t="0">${nazwa}</span>`;
+   const hostSpan=u?`<small class="ai-zr-host" data-t="0">${esc(u.hostname.replace(/^www\./,''))}</small>`:'';
+   const inst=k.instytucja?`<small lang="pl" data-t="0">${esc(k.instytucja)}</small>`:'';
+   const dt=data?`<small>${Tt('Zaktualizowano:')} <time>${esc(data)}</time></small>`:`<small>${Tt('Zaktualizowano: brak daty w źródle')}</small>`;
+   return `<li>${tytul}${hostSpan}${inst}${dt}</li>`;
+  }).join('');
+  const d=szkielet(`<ul class="ai-zr-lista">${pozycje}</ul>${model?`<p class="ai-zr-model">${Tt('Odpowiada:')} <b>${esc(model)}</b></p>`:''}<p class="ai-zr-uwaga">${Tt('Asystent może się mylić. Ważne sprawy sprawdź w źródle.')}</p>`);
+  m.append(d);return d;
+ }
+ function dodajZrodloDemo(m,zrodlo){
+  const d=szkielet(`<ul class="ai-zr-lista"><li><span lang="pl" data-t="0">${esc(zrodlo)}</span></li></ul><p class="ai-zr-model">${Tt('Odpowiada: gotowy scenariusz demo, nie model AI')}</p><p class="ai-zr-uwaga">${Tt('Dane w pokazie są fikcyjne.')}</p>`);
+  m.append(d);return d;
+ }
  function opisz(n){
   if(!(n instanceof HTMLElement))return;
-  const msgs=n.matches('.msg.bot')?[n]:[...n.querySelectorAll?n.querySelectorAll('.msg.bot'):[]];
-  msgs.forEach(m=>{if(m.querySelector('.ai-src'))return;
+  if(tryb()==='demo'){
    const zr=window.ZRODLO_ODP;
-   const d=document.createElement('span');d.className='ai-src';
-   d.textContent='Źródło: '+(zr||'gov.pl i info.mobywatel.gov.pl');
-   m.append(d)});
-  const karty=n.matches('.ui')?[n]:[...n.querySelectorAll?n.querySelectorAll('.ui'):[]];
-  karty.forEach(k=>{const s=k.querySelector('.src');if(!s||s.dataset.data)return;s.dataset.data='1';
-   if(!/stan na|godz\.|\d{2}\.\d{2}/.test(s.textContent))s.append(document.createTextNode(', stan na '+dzis()))});
+   if(zr){
+    const msgs=n.matches('.msg.bot')?[n]:[...n.querySelectorAll?n.querySelectorAll('.msg.bot'):[]];
+    msgs.forEach(m=>{
+     if(m.querySelector('.ai-zrodla')||m.dataset.zrodlo==='0')return;
+     const t=(m.textContent||'').replace(/\s+/g,' ').trim();
+     if(!t||t.includes('?')||BEZ_ZRODEL.test(t))return;   // pytanie (także złożone z kilku zdań) nie jest odpowiedzią opartą na danych
+     dodajZrodloDemo(m,zr);
+    });
+   }
+  }
  }
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(opisz))).observe(chat,{childList:true,subtree:true});
 
@@ -124,5 +165,5 @@
  window.Ekrany=window.Ekrany||{};
  window.Ekrany['asystent-info']={tytul:'Co potrafi asystent AI',opis:'Co załatwi, czego nie zrobi i dokąd idą dane rozmowy',render(el){el.innerHTML='<div class="ai-info">'+htmlInfo()+'</div>'}};
 
- window.AsystentInfo={pokazInfo,pokazPomoc,pokazIntro,pokazEkran,zamknij,odswiezPasek,INFOLINIA};
+ window.AsystentInfo={pokazInfo,pokazPomoc,pokazIntro,pokazEkran,zamknij,odswiezPasek,dodajZrodla,INFOLINIA};
 })();

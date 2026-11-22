@@ -55,6 +55,7 @@
  }
  function otworzSprawe(x){
   if(x.s==='bliscy'){window.otworzEkran('bliscy');return}
+  window.KONTEKST_TEMATU='Katalog spraw w aplikacji. Wybrana sprawa: '+x.tytul+(x.opis?'. '+x.opis:'')+'.';
   startTopic(typeof x.q==='function'?x.q():(x.q||x.tytul),()=>uruchomSprawe(x));
  }
 

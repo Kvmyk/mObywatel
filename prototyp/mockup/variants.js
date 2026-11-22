@@ -103,12 +103,16 @@ function layoutAlt(top,h,W){
   const used=4*rowH+3*8;ALT.style.height=used+'px';return Math.max(used,h);
  }
  if(VARIANT==='siatka'){
-  const tw=(W-32-12)/2;let cw=tw,capH=40;
-  if(2*(cw/1.5+capH)+12>h){capH=34;cw=Math.max(72,((h-12)/2-capH)*1.5)}
-  ALT.classList.toggle('tight',capH<40);
-  ALT.querySelectorAll('.gitem').forEach(b=>{b.style.width=tw+'px'});
-  ALT.querySelectorAll('.gmini').forEach(m=>{m.style.width=cw+'px';m.style.height=cw/1.5+'px'});
-  const used=2*(cw/1.5+capH)+12;ALT.style.height=used+'px';return Math.max(used,h);
+  /* podpisy zawijają się (stan dokumentu bywa długi), więc wysokość bierzemy z rzeczywistego układu, a nie z założonych 40 px:
+     inaczej karta „Dziś” leży na dolnym rzędzie. Gdy brakuje miejsca, najpierw zmniejszamy miniatury, potem strona się przewija. */
+  const gap=10,tw=(W-32-gap)/2,grid=ALT.querySelector('.grid'),gitems=[...ALT.querySelectorAll('.gitem')],minis=[...ALT.querySelectorAll('.gmini')];
+  const ustaw=cw=>{minis.forEach(m=>{m.style.width=cw+'px';m.style.height=cw/1.5+'px'})};
+  ALT.style.height='auto';gitems.forEach(b=>{b.style.width=tw+'px'});
+  let cw=tw;ustaw(cw);
+  const rzedy=Math.max(1,Math.ceil(gitems.length/2)),zajete=()=>grid?grid.offsetHeight:0;
+  if(zajete()>h){cw=Math.max(72,cw-1.5*(zajete()-h)/rzedy);ustaw(cw)}
+  ALT.classList.toggle('tight',cw<tw);
+  const used=zajete();ALT.style.height=Math.max(used,h)+'px';return Math.max(used,h);
  }
  return 0;
 }

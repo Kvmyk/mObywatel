@@ -17,43 +17,94 @@ say=async function(t){
  try{await powiedz(t)}finally{oczekiwanieAsystenta(-1)}
 };
 
-function botText(html,txt){clearEmpty();msgs.append(el(`<div class="msg bot" data-t="0">${html}</div>`));end();touch('bot',txt||plain(html))}
+function botText(html,txt){clearEmpty();const m=el(`<div class="msg bot" data-t="0">${html}</div>`);msgs.append(m);end();touch('bot',txt||plain(html));return m}
 function lockOld(box){box.querySelectorAll('.ui .actions').forEach(x=>x.remove());box.querySelectorAll('.chips').forEach(x=>x.remove())}
 
-async function agentCall(c,extra,voice){
+/* jedna tura naraz w rozmowie: pole wiadomości mówi „Asystent odpowiada…”, a przyciski z poprzednich odpowiedzi czekają */
+function odswiezWejscie(){
+ const z=!!(VIS&&VIS.zajeta),f=$('#composer');
+ input.readOnly=z;if(z||input.placeholder==='Asystent odpowiada…')input.placeholder=z?'Asystent odpowiada…':'Co chcesz załatwić?';
+ f.classList.toggle('zajety',z);const b=f.querySelector('.send');if(b)b.disabled=z;
+}
+function przyciskiTury(c,flaga){c.el.querySelectorAll('.chips button,.cc-actions .btn').forEach(b=>{b.disabled=flaga})}
+function zajetaTura(c,flaga){c.zajeta=flaga;c.el.classList.toggle('tura-trwa',flaga);przyciskiTury(c,flaga);odswiezWejscie()}
+
+/* kontekst wyświetlania jednej tury: zdarzenia przychodzą po kolei (strumień) albo naraz (JSON) */
+function nowyRender(voice){return {voice,speak:[],qrEv:null,zrodla:null,bezZrodel:false,n:0,start:false}}
+async function agentCall(c,extra,voice,hak){
  inflight++;CALLS++;KONIEC=false;if(VOICE)vstate('think');
- const ty=el('<div class="typing"><i></i><i></i><i></i></div>');c.el.append(ty);end();
- oczekiwanieAsystenta(1);
- let res=null,err=null;
+ const potwierdza=!!(extra&&extra.confirm&&extra.confirm.ok);
+ if(extra&&extra.confirm)c.el.querySelectorAll('.chips').forEach(r=>r.remove());   // przyciski dołączone do karty tracą sens, gdy użytkownik już zdecydował
+ const tura=startTury(c);if(potwierdza)tura.el.querySelector('.tura-stop').hidden=true;   // przerwanie w trakcie wykonywania czynności zostawiłoby ją w nieznanym stanie
+ oczekiwanieAsystenta(1);zajetaTura(c,true);
+ const x=nowyRender(voice);x.bezZrodel=!!(extra&&extra.confirm&&extra.confirm.ok===false);
+ let res=null,err=null,przerwane=false,bladAkcji=null,kolejka=Promise.resolve();
+ const start=()=>{if(x.start)return;x.start=true;if(hak&&hak.potwierdzone)hak.potwierdzone()};
+ const pokaz=e=>{kolejka=kolejka.then(async()=>{
+  if(bladAkcji)return;
+  start();await renderEvent(e,x);x.n++;
+  if(tura.el.isConnected)c.el.append(tura.el);przyciskiTury(c,true);
+ })};
+ const obsluz=e=>{
+  tura.sygnal();
+  if(e.t==='postep')tura.postep(e.tekst);
+  else if(e.t==='wynik')res=e;
+  else if(e.t==='blad_akcji')bladAkcji=e.tekst||'Nie udało się wykonać czynności.';
+  else if(e.t==='zrodla'){if(!x.bezZrodel)kolejka=kolejka.then(()=>{x.zrodla=e})}
+  else pokaz(e);
+ };
  try{
-  const r=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({conv:c.id,messages:c.api,stan:c.stan,osoba:OS.id,lang:window.LANG||'pl'},extra))});
-  res=await r.json();if(!r.ok)err=res.error||('HTTP '+r.status);
- }catch(e){err=String(e)}finally{oczekiwanieAsystenta(-1)}
- CALLS--;ty.remove();
+  const r=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},signal:tura.ctl.signal,
+   body:JSON.stringify(Object.assign({conv:c.id,messages:c.api,stan:c.stan,osoba:OS.id,lang:window.LANG||'pl',stream:true},extra))});
+  if(!r.ok){let j={};try{j=await r.json()}catch(e){}err=j.error||('HTTP '+r.status)}
+  else if(/ndjson/i.test(r.headers.get('content-type')||'')&&r.body&&r.body.getReader){
+   await czytajNdjson(r,obsluz);await kolejka;
+   if(!res&&!bladAkcji)err='Połączenie z serwerem przerwane przed końcem odpowiedzi';
+  }else{                                           // stary serwer: cały wynik naraz
+   res=await r.json();tura.sygnal();
+   const evs=res.events||[];const b=evs.find(e=>e&&e.t==='blad_akcji');
+   if(b)bladAkcji=b.tekst||'Nie udało się wykonać czynności.';
+   else for(const e of evs){if(e.t==='zrodla'){if(!x.bezZrodel)x.zrodla=e}else if(e.t!=='postep'){start();await renderEvent(e,x);x.n++}}
+  }
+  if(!err&&!bladAkcji)start();
+ }catch(e){
+  if(tura.zatrzymane)przerwane=true;else if(tura.limit)err='timeout: brak odpowiedzi serwera przez 45 s';else err=String(e);
+ }finally{oczekiwanieAsystenta(-1)}
+ CALLS--;tura.koniec();zajetaTura(c,false);
  try{
-  if(err){if(VOICE)vstate('idle');return {err}}
+  if(bladAkcji)err=bladAkcji;
+  if(przerwane){if(VOICE)vstate('idle');return {przerwano:true}}
+  if(err){if(VOICE)vstate('idle');return {err,blad:!!bladAkcji}}
   c.api=res.messages;c.stan=res.stan;
-  await renderEvents(res.events||[],voice);
+  await zakonczRender(x);
   return {};
  }finally{settle()}
 }
 async function agentSend(t,opts={}){
  if(!navigator.onLine){await say('Nie masz internetu, więc asystent AI teraz nie odpowie. Dokumenty działają bez sieci. Spróbuj, gdy połączenie wróci.');return}
  const c=WR,typed=!opts.chip;let voice=opts.voice||NEXT_VOICE;NEXT_VOICE=false;
+ if(c.zajeta)return;   // jedna tura naraz
  if(typed)c.voiceMode=voice;else voice=!!c.voiceMode;
  clearStage();lockOld(c.el);
  c.api.push({role:'user',content:(voice?'[głos] ':'')+(opts.hidden||t)});
  const ft=voice&&VOICE&&typed?setTimeout(fillerPlay,600):null;   // agent myśli dłużej niż chwilę: krótkie „Już sprawdzam.”
  const r=await agentCall(c,{},voice);
  clearTimeout(ft);
- if(r&&r.err){c.api.pop();console.warn('agent:',r.err);await bladAgenta(t,r.err)}
+ if(r&&r.przerwano){c.api.pop();lockOld(c.el);window.ZRODLO_ODP=null;await say('Przerwałem. Nic nie zostało wysłane.')}
+ else if(r&&r.err){c.api.pop();lockOld(c.el);console.warn('agent:',r.err);await bladAgenta(t,r.err,opts)}
 }
-/* błąd asystenta: żadnego cichego przełączenia na skrypt. Mówimy, co się stało, i pytamy, co dalej. */
-async function bladAgenta(t,err){
- const pow=/klucz|key|401|403/i.test(err)?'brak dostępu do modelu':/timeout|timed out|czas/i.test(err)?'model nie odpowiedział na czas':/Failed to fetch|NetworkError|HTTP 5|50[0-9]/i.test(err)?'serwer jest niedostępny':'błąd po stronie modelu';
- await info({icon:'alert',tone:'warn',title:'Asystent AI nie odpowiada',body:'Nie udało się połączyć z modelem językowym ('+pow+'). Nic nie zostało wysłane. Możesz spróbować jeszcze raz albo przejść do trybu demo: wtedy odpowiadają gotowe scenariusze z fikcyjnymi danymi, a nie rejestry.'});
- chips([{label:'Spróbuj ponownie',say:t,go:()=>agentSend(t,{chip:true})},{label:'Przejdź do trybu demo',go:()=>{trybDemo('Asystent AI nie odpowiadał ('+pow+').');scriptRoute(t)}}],true);
+/* błąd asystenta: żadnego cichego przełączenia na skrypt. Mówimy, co się stało i pytamy, co dalej.
+   „Spróbuj ponownie” nie dubluje dymki użytkownika i zabiera starą kartę błędu. */
+async function bladAgenta(t,err,opts={}){
+ const pow=/klucz|key|401|403/i.test(err)?'brak dostępu do modelu':/timeout|timed out|czas/i.test(err)?'model nie odpowiedział na czas':/Failed to fetch|NetworkError|HTTP 5|50[0-9]|przerwane/i.test(err)?'serwer jest niedostępny':'błąd po stronie modelu';
+ const karta=await info({icon:'alert',tone:'warn',title:'Asystent AI nie odpowiada',body:'Nie udało się połączyć z modelem językowym ('+pow+'). Nic nie zostało wysłane. Możesz spróbować jeszcze raz albo przejść do trybu demo: wtedy odpowiadają gotowe scenariusze z fikcyjnymi danymi, a nie rejestry.'});
+ const row=el('<div class="chips" data-t="0"></div>');
+ const ponow=el('<button type="button">Spróbuj ponownie</button>'),demo=el('<button type="button">Przejdź do trybu demo</button>');
+ ponow.onclick=()=>act(()=>{row.remove();karta.remove();agentSend(t,Object.assign({},opts,{chip:true}))});
+ demo.onclick=()=>act(()=>{row.remove();trybDemo('Asystent AI nie odpowiadał ('+pow+').');if(opts.hidden&&typeof S!=='undefined'&&S.auto2)S.auto2();else scriptRoute(t)});
+ row.append(ponow,demo);msgs.append(row);end();
 }
+
 /* tryb demo: widoczna etykieta w pasku rozmowy (asystent-info.js) i scenariusze ze scenarios.js */
 function trybDemo(powod){
  AGENT=false;window.AGENT_TRYB='demo';window.AGENT_POWOD=powod||'';
@@ -68,34 +119,59 @@ function trybDemo(powod){
  const pokaz=()=>{b.classList.toggle('on',!navigator.onLine);app.classList.toggle('offline',!navigator.onLine)};
  window.addEventListener('online',pokaz);window.addEventListener('offline',pokaz);pokaz();
 })();
-async function agentConfirm(id,ok){
- const c=WR;const r=await agentCall(c,{confirm:{id,ok}},!!c.voiceMode);
- if(r&&r.err)await say(ok?'Nie udało się połączyć z rejestrem. Spróbuj jeszcze raz za chwilę.':'Anulowałem. Nic nie zostało wysłane.');
+/* potwierdzenie na serwerze: „Potwierdzone” pojawia się dopiero, gdy serwer przyśle pierwszy wynik; przy błędzie karta wraca do stanu
+   „Nie udało się wykonać” z „Spróbuj ponownie” (tylko ponowne wywołanie confirm, bez drugiego Face ID) i „Anuluj” */
+async function agentConfirm(id,ok,podpis,hak){
+ const c=WR;
+ const r=await agentCall(c,{confirm:{id,ok,podpis},podpis},!!c.voiceMode,hak);
+ if(!ok&&r&&r.err){window.ZRODLO_ODP=null;await say('Anulowałem. Nic nie zostało wysłane.')}
+ return r;
 }
-async function renderEvents(evs,voice){
- const speak=[];let qrEv=null;
- for(const e of evs){
-  const before=msgs.lastChild;
-  if(e.t==='text'){await sleep(140);botText(e.html,e.plain);speak.push(e.plain)}
-  else if(e.t==='card'){await info(e)}
-  else if(e.t==='qr'){await card(`<div class="ui">${hd('qr',e.title)}<div class="qr">${qrSVG(11)}<div class="code">${e.code}</div></div></div>`);if(e.after){await sleep(1400);await info(e.after)}}
-  else if(e.t==='doc'){await S.docShow(e.id)}
-  else if(e.t==='chips'){chips(e.opcje.map(o=>({label:o,go:()=>agentSend(o,{chip:true})})),true);if(e.mow)speak.push(e.mow)}
-  else if(e.t==='multi'){multi(e.opcje,sel=>agentSend(sel.join(', '),{chip:true}),true);if(e.mow)speak.push(e.mow)}
-  else if(e.t==='qrflow'){qrEv=e}
-  else if(e.t==='koniec'){KONIEC=VOICE}
-  else if(e.t==='confirm'){await confirmCard({icon:e.icon,title:e.title,source:e.source,rows:e.rows||[],note:e.note||'',body:e.body||'',label:e.label||'Potwierdź',pojazd:e.pojazd||null,tl:e.tl,then:()=>agentConfirm(e.id,true),onCancel:()=>agentConfirm(e.id,false)});if(voice)speak.push(e.mow||((e.title?e.title+'. ':'')+'Sprawdź dane na karcie i potwierdź.'))}
-  if(VOICE&&(e.t==='qr'||e.t==='doc'||e.t==='confirm'))stageFrom(before);
+function potwierdzNaSerwerze({c,actions,no,ok,sum,serwer,onCancel}){
+ const status=el('<p class="cc-status wysylanie" role="status"></p>'),blad=el('<p class="cc-blad" role="alert" hidden></p>');
+ sum.after(status);status.after(blad);
+ async function probuj(){
+  c.classList.remove('blad');blad.hidden=true;actions.hidden=true;
+  status.className='cc-status wysylanie';status.textContent='Wysyłam do rejestru…';
+  const r=await serwer({potwierdzone:()=>{c.classList.add('done');status.className='cc-status';status.textContent='Potwierdzone';window.AppFocus?.target(status)}});
+  if(r&&r.err){
+   c.classList.remove('done');c.classList.add('blad');status.className='cc-status blad';status.textContent='Nie udało się wykonać';
+   blad.textContent=r.blad?r.err:'Brak potwierdzenia z serwera. Spróbuj ponownie.';blad.hidden=false;
+   ok.textContent='Spróbuj ponownie';no.textContent='Anuluj';actions.hidden=false;end();ok.focus({preventScroll:true});
+   return;
+  }
+  actions.remove();
  }
+ ok.onclick=()=>act(probuj);
+ no.onclick=()=>act(()=>{actions.remove();blad.hidden=true;c.classList.remove('blad');status.className='cc-status wysylanie';status.textContent='Anulowano';if(onCancel)onCancel()});
+ return probuj();
+}
+async function renderEvent(e,x){
+ const {voice}=x,before=msgs.lastChild;
+ if(e.t==='text'){await sleep(140);const m=botText(e.html,e.plain);x.speak.push(e.plain);if(x.zrodla&&window.AsystentInfo&&!x.bezZrodel)window.AsystentInfo.dodajZrodla(m,x.zrodla);x.zrodla=null}
+ else if(e.t==='card'){await info(e)}
+ else if(e.t==='qr'){await card(`<div class="ui">${hd('qr',e.title)}<div class="qr">${qrSVG(11)}<div class="code">${e.code}</div></div></div>`);if(e.after){await sleep(1400);await info(e.after)}}
+ else if(e.t==='doc'){await S.docShow(e.id==='leg'&&!DOCS.some(d=>d.id==='leg')&&DOCS.some(d=>d.id==='emeryt')?'emeryt':e.id)}
+ else if(e.t==='chips'){chips(e.opcje.map(o=>({label:o,go:()=>agentSend(o,{chip:true})})),true);if(e.mow)x.speak.push(e.mow)}
+ else if(e.t==='multi'){multi(e.opcje,sel=>agentSend(sel.join(', '),{chip:true}),true);if(e.mow)x.speak.push(e.mow)}
+ else if(e.t==='qrflow'){x.qrEv=e}
+ else if(e.t==='koniec'){KONIEC=VOICE}
+ else if(e.t==='confirm'){await confirmCard({icon:e.icon,title:e.title,source:e.source,rows:e.rows||[],note:e.note||'',body:e.body||'',label:e.label||'Potwierdź',pojazd:e.pojazd||null,tl:e.tl,
+   serwer:hak=>agentConfirm(e.id,true,e.podpis,hak),onCancel:()=>agentConfirm(e.id,false,e.podpis)});if(voice)x.speak.push(e.mow||((e.title?e.title+'. ':'')+'Sprawdź dane na karcie i potwierdź.'))}
+ if(VOICE&&(e.t==='qr'||e.t==='doc'||e.t==='confirm'))stageFrom(before);
+}
+async function zakonczRender(x){
+ const {voice,speak,qrEv}=x;
  if(qrEv){const c=WR;if(voice&&speak.length)speakText(speak.join(' '));setTimeout(()=>runQr(c,qrEv),voice?900:350);return}
  if(voice&&speak.length)speakText(speak.join(' '));
  else if(VOICE)afterTurn();
 }
+async function renderEvents(evs,voice){const x=nowyRender(voice);for(const e of evs)await renderEvent(e,x);await zakonczRender(x)}
 async function runQr(c,e){
  if(VOICE)vstate('wait');
  const r=e.mode==='scan'?await qrFlow({kto:e.kto,doc:e.dok||'dowod'}):await przyjmijFlow({cel:e.cel||'tozsamosc'});
  stopSpeaking();
- const res=await agentCall(c,{confirm:{id:e.id,ok:!!r.ok,wynik:r.wynik||null}},!!c.voiceMode);
+ const res=await agentCall(c,{confirm:{id:e.id,ok:!!r.ok,wynik:r.wynik||null,podpis:e.podpis},podpis:e.podpis},!!c.voiceMode);
  if(res&&res.err)await say(r.ok?'Dane zostały przekazane.':'Zamknięto skaner.');
 }
 
@@ -223,18 +299,26 @@ async function initAgent(){
  try{const r=await fetch('/api/health',{cache:'no-store'});const j=await r.json();AGENT=!!j.agent;window.AGENT_INFO=j}catch(e){AGENT=false}
  if(!AGENT){trybDemo('Brak serwera z asystentem AI, odpowiadają gotowe scenariusze.');return}
  // serwer zna tylko swoje osoby (serwer/persony.py); dla innej osoby asystent pokazałby cudze dane
- const znane=(window.AGENT_INFO&&window.AGENT_INFO.osoby)||['marta','jan','ewa','kacper'];
+ const znane=(window.AGENT_INFO&&window.AGENT_INFO.osoby)||['marta','jan','ewa','kacper','stanislaw'];
  if(!znane.includes(OS.id)){trybDemo('Serwer asystenta nie zna osoby '+OS.imie+', odpowiadają gotowe scenariusze.');return}
  window.AGENT_TRYB='ai';
  app.dataset.agent='1';
  window.dispatchEvent(new CustomEvent('mob:tryb'));
  route=t=>agentSend(t);
- $('#mic').onclick=()=>enterVoice();
+ /* wejścia z kafli, kart Dziś, dokumentów i Pomocy bliskiej osobie trafiają do agenta z ukrytym kontekstem (zamiast skryptów S.*, które dawałyby fikcyjne dane) */
+ startTopic=function(t,fn,ctx){
+  if(VIS.title)newConv();enterChat();
+  const k=ctx||window.KONTEKST_TEMATU||'';window.KONTEKST_TEMATU=null;
+  act(()=>{addUser(t);agentSend(t,k?{hidden:t+'\n[Kontekst z aplikacji, użytkownik go nie widzi: '+k+']'}:{})});
+ };
+ const _send=send;send=function(t){if(VIS.zajeta)return;_send(t)};   // pole jest zablokowane, ale Enter i chipy nie mogą wejść w trakcie tury
+ const formularz=$('#composer'),_sub=formularz.onsubmit;formularz.onsubmit=e=>{if(VIS.zajeta){e.preventDefault();return}_sub.call(formularz,e)};
+ $('#mic').onclick=()=>{if(!VIS.zajeta)enterVoice()};
  $('#vmic').onclick=vmicTap;
  $('#vkbd').onclick=()=>{exitVoice();setTimeout(()=>input.focus(),50)};
  const _exit=exitChat;exitChat=function(){if(VOICE)exitVoice();_exit()};
- const _sw=switchTo;switchTo=function(c){if(VOICE)exitVoice();_sw(c)};
- $('#cam').onclick=()=>window.ZdjecieAgent&&window.ZdjecieAgent();   // miniatura wybranego zdjęcia i „odczyt przykładowy”: zdjecie.js
+ const _sw=switchTo;switchTo=function(c){if(VOICE)exitVoice();_sw(c);odswiezWejscie()};
+ $('#cam').onclick=()=>{if(VIS.zajeta)return;window.ZdjecieAgent&&window.ZdjecieAgent()};   // miniatura wybranego zdjęcia i „odczyt przykładowy”: zdjecie.js
  document.addEventListener('pointerdown',()=>audioCtx(),{once:true});
 }
 initAgent();
