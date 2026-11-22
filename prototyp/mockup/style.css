@@ -673,6 +673,7 @@ button, .strip, .face .live, .face .reveal {min-width:44px;min-height:44px}
 .rsum b,.rsum small,.tl em,.hmenu .mt b,.hmenu .mt small,.lmenu .mt small{white-space:normal}
 .strip .st b,.strip .st small,.strip em,.gcap b,.gcap span{white-space:normal;line-height:1.2}
 .strip{height:auto!important;min-height:64px;padding-block:6px}
+.strip .pill{flex:0 1 auto;max-width:36%;white-space:normal;text-align:center}   /* długa plakietka (np. „OC Transportera za 16 dni”) nie wypycha tekstu paska do zera */
 .phone[data-v="lista"] .alt{height:auto!important;max-height:var(--list-room,100%);overflow-y:auto}
 .qbtns{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
 .qcard{color:#111}

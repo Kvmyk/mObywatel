@@ -343,6 +343,14 @@ class H(SimpleHTTPRequestHandler):
                 except ValueError: d = {}
                 log(dict(t='glos_diag', **{k_: d[k_] for k_ in list(d)[:12] if isinstance(k_, str)}))
                 return self.js(dict(ok=True))
+            if p == '/api/opinia':   # ocena odpowiedzi asystenta (ocena.js): zapisujemy tylko ocenę i powód, nigdy treść rozmowy
+                try: d = json.loads(self.body()[:500] or b'{}')
+                except ValueError: d = {}
+                ocena = d.get('ocena') if d.get('ocena') in ('tak', 'nie') else None
+                powod = d.get('powod') if d.get('powod') in ('bledna', 'niezrozumiala', 'czlowiek') else None
+                if not ocena: return self.js(dict(error='zla ocena'), 400)
+                log(dict(t='opinia', ocena=ocena, powod=powod))
+                return self.js(dict(ok=True))
             if p == '/api/stt':
                 data = self.body()
                 if zablokowane(): return self.js(dict(text='🎤 nagranie'))

@@ -10,8 +10,51 @@
 .ai-pomoc svg{width:1.25rem;height:1.25rem}
 .ai-pomoc:focus-visible,.ai-btn:focus-visible,.ai-row:focus-visible,.ai-x:focus-visible,.ai-more:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
 
-/* źródło pod odpowiedzią asystenta */
-.msg.bot .ai-src{display:block;margin-top:.375rem;font-size:.8125rem;line-height:1.35;color:var(--ink2)}
+/* „Sprawdź tę odpowiedź”: źródła, data aktualizacji, instytucja i model (asystent-info.js, dodajZrodla) */
+.ai-zrodla{margin-top:.375rem;font-size:.875rem;line-height:1.4;color:var(--ink2)}
+.ai-zrodla summary{display:inline-flex;align-items:center;gap:.25rem;min-height:2.75rem;padding:0 .25rem;margin-left:-.25rem;border-radius:.5rem;font-weight:600;color:var(--red-dark);cursor:pointer;list-style:none}
+.ai-zrodla summary::-webkit-details-marker{display:none}
+.ai-zrodla summary svg{width:1rem;height:1rem;flex:none;transition:transform .2s var(--ease)}
+.ai-zrodla[open] summary svg{transform:rotate(180deg)}
+.ai-zrodla summary:focus-visible,.ai-zr-lista a:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+.ai-zr-body{margin:0 0 .25rem;padding:.625rem .75rem;border-radius:.875rem;background:var(--surface);box-shadow:0 0 0 1px var(--hair)}
+.ai-zr-lista{margin:0;padding:0;list-style:none}
+.ai-zr-lista li{display:flex;flex-direction:column;gap:.0625rem;padding:.5rem 0;border-top:1px solid var(--hair)}
+.ai-zr-lista li:first-child{padding-top:0;border-top:0}
+.ai-zr-lista a{color:var(--red-dark);font-weight:600;text-decoration:underline;text-underline-offset:.1875rem;overflow-wrap:anywhere}
+.ai-zr-lista small{font-size:.8125rem;color:var(--ink2)}
+.ai-zr-model,.ai-zr-uwaga{margin:.375rem 0 0;font-size:.8125rem;color:var(--ink2)}
+.ai-zr-lista+.ai-zr-model{margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--hair)}
+.ai-zr-model b{color:var(--ink)}
+.ai-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* postęp tury asystenta: kropki, linia postępu, „Zatrzymaj” (agent-strumien.js) */
+.tura{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .625rem;padding:.25rem .125rem;color:var(--ink2);font-size:.9375rem;line-height:1.35}
+.tura .typing{padding:0}
+.tura-tekst{min-width:0;overflow-wrap:anywhere}
+.tura-dluzej{flex-basis:100%;margin:0;font-size:.875rem;color:var(--warn);font-weight:600}
+.tura-stop{margin-left:auto;min-height:2.75rem;padding:0 1rem;border-radius:1.375rem;background:var(--surface);color:var(--ink);font-size:.9375rem;font-weight:600;box-shadow:0 0 0 1px var(--edge)}
+.tura-stop:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+.tura-stop:active{background:var(--muted-surface)}
+
+/* karta potwierdzenia: wysyłanie i błąd (agent.js, potwierdzNaSerwerze) */
+.cc-actions[hidden]{display:none}   /* .ui .actions ma display:flex, więc samo hidden nie wystarcza */
+.cc-status.wysylanie{color:var(--ink2)}
+.cc-status.blad{color:var(--red-dark)}
+.cc-blad{margin:.25rem 1rem .5rem;font-size:.9375rem;line-height:1.4;color:var(--ink)}
+.ui.cc.blad{box-shadow:inset 0 0 0 .125rem var(--red)}
+
+/* jedna tura naraz: pole wiadomości i przyciski czekają na odpowiedź */
+.composer.zajety .bar{opacity:.75}
+.composer.zajety input{cursor:progress}
+.send:disabled{opacity:.45}
+.msgs.tura-trwa :is(.chips button,.cc-actions .btn){opacity:.5;cursor:progress}
+
+/* menu historii: usuwanie rozmów (historia.js) */
+.hmenu .hdel{flex:none;display:flex;align-items:center;justify-content:center;width:calc(100% - 1rem);min-height:2.75rem;margin:.25rem .5rem .5rem;padding:0 1rem;border-radius:.875rem;color:var(--red-dark);font-size:.9375rem;font-weight:600}
+.hmenu .hdel:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+.hmenu .hdel.pewne{background:var(--red);color:var(--on-red)}
+.hmenu .hdel[hidden]{display:none}
 
 /* pusty ekran rozmowy: link do „Co potrafię” */
 .empty .ai-more{display:inline-flex;align-items:center;min-height:2.75rem;margin:-.375rem 0 .625rem;padding:0;font-size:.9375rem;font-weight:600;color:var(--red-dark);text-decoration:underline;text-underline-offset:.1875rem}

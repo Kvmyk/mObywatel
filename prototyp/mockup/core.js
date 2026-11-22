@@ -163,7 +163,7 @@ function openDoc(id){
   if(a==='qr'){qrFlow({doc:id});return}
   if(a==='data')$('#docData').focus();
   if(a==='pesel'||a==='lost'){det.classList.remove('on');startTopic(a==='pesel'?'Zastrzeż mój PESEL':rodz('Zgubiłam portfel','Zgubiłem portfel'))}
-  if(a==='ask'){det.classList.remove('on');startTopic(OS.ask[id]||'Opowiedz mi o tym dokumencie')}
+  if(a==='ask'){det.classList.remove('on');startTopic(OS.ask[id]||'Opowiedz mi o tym dokumencie',undefined,'Użytkownik otworzył dokument „'+d.name+'” w portfelu i stuknął „Zapytaj asystenta”.')}
  });
 }
 
@@ -207,7 +207,7 @@ async function result(o){
 const ANULUJ_ZA={'Zastrzeż':'Nie zastrzegaj','Zablokuj':'Nie blokuj','Zapłać':'Nie płać','Wyślij':'Nie wysyłaj','Podpisz':'Nie podpisuj','Złóż':'Nie składaj','Potwierdź':'Nie potwierdzaj','Przedłuż':'Nie przedłużaj','Odblokuj':'Nie odblokowuj','Unieważnij':'Nie unieważniaj','Zgłoś':'Nie zgłaszaj','Zapisz':'Nie zapisuj','Zmień':'Nie zmieniaj','Przygotuj':'Nie przygotowuj','Zamów':'Nie zamawiaj','Zarezerwuj':'Nie rezerwuj'};
 const nazwaAnulowania=l=>ANULUJ_ZA[String(l||'').split(' ')[0]]||'Nie, wróć';
 let szczegolyPotwierdzenia=0;
-async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0}){
+async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0,serwer}){
  const T_=window.T||(s=>s);
  rows=rows.slice();
  const ma=re=>rows.some(r=>re.test(String(r[0])));
@@ -232,7 +232,9 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
   toggle.firstChild.textContent=T_(open?'Ukryj szczegóły':'Pokaż szczegóły');
  };
  ok.onclick=()=>act(async()=>{
-  zakonczCofanie();await faceid();actions.remove();c.classList.add('done');
+  zakonczCofanie();await faceid();
+  if(serwer)return potwierdzNaSerwerze({c,actions,no,ok,sum:c.querySelector('.cc-sum'),serwer,onCancel});   // tryb AI (agent.js): „Potwierdzone” dopiero po odpowiedzi serwera
+  actions.remove();c.classList.add('done');
   c.querySelector('.cc-sum').insertAdjacentHTML('afterend',`<p class="cc-status" role="status">${T_('Potwierdzone')}</p>`);
   window.AppFocus?.target(c.querySelector('.cc-status'));
   window.__sprawaNowa=null;
@@ -245,7 +247,7 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
   finally{cofanieWyniku=null}
 
  });
- no.onclick=()=>act(()=>{zakonczCofanie();actions.remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
+ no.onclick=()=>act(()=>{zakonczCofanie();actions.remove();window.ZRODLO_ODP=null;onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
 }
 let cofnijT=null;
 function ukryjCofnij(){clearTimeout(cofnijT);cofnijT=null;$('#undo').hidden=true}
@@ -313,7 +315,7 @@ function emptyState(box=VIS.el){
 }
 function enterChat(){if(!app.classList.contains('chatting')){app.classList.add('chatting');emptyState();layout()}}
 function exitChat(){closeHist();app.classList.remove('chatting');input.blur();layout()}
-function send(t){if(!t)return;enterChat();act(()=>{addUser(t);route(t)})}
+function send(t){if(!t)return;enterChat();act(()=>{msgs.querySelectorAll('.chips').forEach(x=>x.remove());addUser(t);route(t)})}   // podpowiedzi z poprzedniej odpowiedzi są już nieaktualne
 
 /* ---------- rozmowy: osobne wątki z historią (w pamięci, do odświeżenia) ---------- */
 const CONVS=[];let VIS=null,WR=null,idleQ=[],convSeq=0;
