@@ -5,7 +5,7 @@
 (function(){
  const h=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const PRZYKLAD=[['Numer rejestracyjny','WE 4K221'],['VIN','WVWZZZAUZKW118204'],['Pierwsza rejestracja','14.03.2019'],['Marka i model','Volkswagen Golf']];
- const DLA_MODELU='[zdjęcie] Odczyt przykładowy (w pokazie zawsze te same dane, nie z tego zdjęcia). Zdjęcie dowodu rejestracyjnego pojazdu. Odczyt: numer rejestracyjny WE 4K221, VIN WVWZZZAUZKW118204, data pierwszej rejestracji 14.03.2019, Volkswagen Golf. Właściciel: Marek Zieliński.';
+ const DLA_MODELU='Odczyt przykładowy (w pokazie zawsze te same dane, nie z tego zdjęcia). Zdjęcie dowodu rejestracyjnego pojazdu. Odczyt: numer rejestracyjny WE 4K221, VIN WVWZZZAUZKW118204, data pierwszej rejestracji 14.03.2019, Volkswagen Golf. Właściciel: Marek Zieliński.';
  const BEZ_POJAZDU='Na tym zdjęciu nie widać pojazdu ani dowodu rejestracyjnego, więc nic nie zostało odczytane. Jeśli sprawdzasz auto przed zakupem, zrób zdjęcie dowodu rejestracyjnego od sprzedającego albo podaj numer rejestracyjny i VIN.';
 
  let pole=null;
@@ -38,7 +38,7 @@
   act(async()=>{
    addUser('📷 zdjęcie dokumentu');
    await card(karta(url,maPojazd));
-   if(maPojazd){agentSend('',{hidden:DLA_MODELU});return}
+   if(maPojazd){agentSend('',{hidden:DLA_MODELU,photo:true});return}
    await say(BEZ_POJAZDU);
   });
  }

@@ -1,5 +1,6 @@
 /* Znak mObywatela: odbiorca pokazuje znak lub kod, nadawca potwierdza zakres. */
 const DEV = 'telefon-' + Math.random().toString(36).slice(2, 12);
+let KLUCZ_ZNAKU = null;   // 128-bitowy klucz urządzenia od serwera (pierwszy beat); bez niego serwer nie wyda danych ani nonce
 const hhmm = () => new Date().toLocaleTimeString('pl-PL', {hour:'2-digit', minute:'2-digit'});
 const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const API = (url, body) => fetch(url, body ? {
@@ -50,7 +51,8 @@ async function beat() {
   const st = ZS;
   const offered = zaproszenie();
   try {
-    const reply = await API('/api/znak/beat', {dev:DEV, ...offered});
+    const reply = await API('/api/znak/beat', {dev:DEV, klucz:KLUCZ_ZNAKU, ...offered});
+    if (reply.klucz) KLUCZ_ZNAKU = reply.klucz;
     if (reply.zmien && tokenClock.token === offered.token) {
       tokenClock.rotate();
       return;
@@ -67,13 +69,20 @@ setInterval(beat, 1200);
 async function znajdzOdbiorce(token) {
   const local = await localZnak.lookup(token);
   if (local) return local;
-  if (znakServer) return API('/api/znak/kto?t=' + token + '&dev=' + DEV);
-  return null;
+  if (!znakServer) return null;
+  if (!KLUCZ_ZNAKU) await beat();
+  return API('/api/znak/kto', {t:token, dev:DEV, klucz:KLUCZ_ZNAKU});
 }
 async function przekaz(odbiorca, share) {
   if (odbiorca.local) return localZnak.share(odbiorca, share);
-  const reply = await API('/api/znak/przekaz', {to:odbiorca.dev, from:DEV, ...share});
+  // nonce z /api/znak/kto: jednorazowy, ważny tylko dla tego odbiorcy i tego skanera
+  const reply = await API('/api/znak/przekaz', {to:odbiorca.dev, from:DEV, klucz:KLUCZ_ZNAKU, nonce:odbiorca.nonce, ...share});
   return reply.ok;
+}
+/* „Zweryfikowane przez serwer” pokazujemy dopiero, gdy serwer potwierdzi swój podpis danych (przekazanie lokalne go nie ma) */
+async function weryfikujZnak(message) {
+  if (!message?.podpis || !znakServer) return false;
+  try { return !!(await API('/api/znak/weryfikuj', {do:DEV, item:message})).ok; } catch { return false; }
 }
 function znakLogShare(odbiorca, zakres, kanal) {
   try {
@@ -347,12 +356,19 @@ function odebrano(message) {
   let left = 180;
   const o = pScreen(`${pTop('Dane przyjęte')}<div class="qbody">
     <div class="okbar">${svg('check')}<b>Dane z mObywatela</b><span>${hhmm()}</span></div>
+    <p class="zweryf" role="status" hidden>${svg('shield')}<span>Zweryfikowane przez serwer</span></p>
     ${hasPhoto ? `<div class="person"><span class="pav photo"><span class="ph" style="background-image:url(assets/foto-${photo}.jpg)"></span></span></div>` : ''}
     ${data.pojazd?.model && typeof SYLWETKI !== 'undefined' ? `<div class="otrz-syl">${SYLWETKI.svg(String(data.pojazd.model),String(data.pojazd.kolor || ''))}</div>` : ''}
     <div class="dlist">${rowsHTML(rest)}</div>
     <p class="qnote c">Dane znikną z ekranu za <b class="pt">${mmss(left)}</b></p>
     <button class="qbtn primary wide">${cel === 'mstluczka' ? 'Dalej' : 'Zakończ'}</button></div>`, 'light', 'zx');
   const done = () => zFinish({ok:true, wynik});
+  weryfikujZnak(message).then(ok => {
+    const badge = o.querySelector('.zweryf');
+    if (!ok || !badge || ZS !== st) return;
+    badge.hidden = false;
+    wynik.zweryfikowane_przez_serwer = true;
+  });
   st.tick = setInterval(() => {
     o.querySelector('.pt').textContent = mmss(--left);
     if (!left) done();

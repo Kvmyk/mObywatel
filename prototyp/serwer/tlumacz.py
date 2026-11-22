@@ -88,18 +88,20 @@ def przetlumacz(lang, teksty, key=None, zrodlo=True):
     return {t: sl[t] for t in teksty if t in sl}
 
 def tlumacz_teksty(lang, teksty, key):
-    """Pełne teksty (z liczbami) -> przetłumaczone pełne teksty, w tej samej kolejności."""
-    if lang == 'pl' or lang not in JEZYKI: return list(teksty)
+    """Pełne teksty wraz z informacją, czy słownik pokrywa dany wpis."""
+    if lang == 'pl' or lang not in JEZYKI: return [(t, True) for t in teksty]
     sz = [szablon(t) for t in teksty]
     d = przetlumacz(lang, [s for s, _ in sz if do_tlumaczenia(s)], key)
-    return [wypelnij(d[s], n) if s in d else t for (s, n), t in zip(sz, teksty)]
+    return [(wypelnij(d[s], n), True) if s in d else (t, not do_tlumaczenia(s))
+            for (s, n), t in zip(sz, teksty)]
 
 INSTR_WOLNY = ('Translate each string of the JSON array from {src} into {dst}. These are messages of the AI assistant of mObywatel, the Polish government app, '
                'or short reply buttons. Keep meaning, tone and brevity. Keep **bold** markers, numbers, dates, amounts, names of people (never transliterate them, keep Latin script), streets, companies, licence plates, '
                'document numbers unchanged; keep Polish institution and service names in the original. {glos}Address the user informally in the second person singular (German du, French tu, Ukrainian ти…), like the Polish "Ty". '
+               'Keep tokens in square brackets such as [PESEL_1], [OSOBA_1] or [TELEFON_2] exactly unchanged. '
                'Answer with JSON {{"t": [...]}} with exactly one translation per input string, same order.')
 def _json_call(instr, teksty, key, tokens=4000):
-    import agent
+    import agent, tura
     body = dict(model=TLUMACZ_MODEL, instructions=instr, input=json.dumps(teksty, ensure_ascii=False), max_output_tokens=tokens, store=False,
                 reasoning={'effort': 'low'}, text={'format': {'type': 'json_schema', 'name': 'tlumaczenia', 'strict': True,
                     'schema': {'type': 'object', 'properties': {'t': {'type': 'array', 'items': {'type': 'string'}}}, 'required': ['t'], 'additionalProperties': False}}})
@@ -107,26 +109,54 @@ def _json_call(instr, teksty, key, tokens=4000):
     for proba in range(3):
         req = urllib.request.Request('https://api.openai.com/v1/responses', data=json.dumps(body).encode(), headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
         try:
-            with urllib.request.urlopen(req, timeout=60) as r: out = json.loads(r.read())
+            with urllib.request.urlopen(req, timeout=tura.pozostalo(6)) as r: out = json.loads(r.read())
             txt = ''.join(p.get('text', '') for it in out.get('output', []) if it.get('type') == 'message' for p in it.get('content', []) if p.get('type') in ('output_text', 'text'))
             res = json.loads(txt)['t']
-            if len(res) == len(teksty): return res
+            if isinstance(res, list) and len(res) == len(teksty) and all(isinstance(x, str) for x in res): return res
+            return None
         except urllib.error.HTTPError as e:
             msg = e.read().decode('utf-8', 'replace')
             if e.code == 400 and 'service_tier' in msg and 'service_tier' in body: body.pop('service_tier', None); continue
             if e.code == 400 and 'reasoning' in msg and 'reasoning' in body: body.pop('reasoning', None); continue
-            if e.code in (400, 401, 403, 404): return None
-            time.sleep(1.5 * (proba + 1))
-        except Exception:
-            time.sleep(1.5 * (proba + 1))
+            if not tura.przejsciowy(e) or proba >= 1: return None
+        except (OSError, ValueError, TypeError, KeyError) as e:
+            if not tura.przejsciowy(e) or proba >= 1: return None
     return None
 
+def jezyk_wejscia(tekst, rozmowa):
+    if re.search(r'[іїєґІЇЄҐ]', tekst): return 'uk'
+    # Słowa charakterystyczne dla polskiego pozwalają zmienić język w trakcie rozmowy.
+    if not re.search(r'[а-яА-Я]', tekst) and re.search(r'\b(czy|chcę|proszę|dziękuję|cześć|muszę|załatwić|chciałbym|chciałabym)\b', tekst, re.I):
+        return 'pl'
+    return rozmowa
+
+_WARTOSCI = re.compile(r'https?://[^\s<>()]+|\b[\w.+-]+@[\w.-]+\.\w+\b|\b[A-Z]{2,4}\s?\d[A-Z\d]{2,}\b|\b\d+(?:[.:,/\-]\d+|\s\d{3})*\b')
+_ZNACZNIKI = re.compile(r'\[\[WARTOSC_(\d+)\]\]')
+
 def tlumacz_wolne(teksty, src, dst, key):
-    """Jednorazowe tłumaczenie zdań (bez zapisu w słowniku). src/dst: kody języków albo 'auto' dla src."""
-    if not teksty or not key: return list(teksty)
-    s = 'the source language (detect it)' if src == 'auto' else JEZYKI[src][0]
-    res = _json_call(INSTR_WOLNY.format(src=s, dst=JEZYKI[dst][0], glos='' if dst == 'pl' else glosariusz(dst)), list(teksty), key)
-    return res if res else list(teksty)
+    """Zwróć przetłumaczone teksty i informację, czy tłumaczenie się powiodło."""
+    teksty = list(teksty)
+    if not teksty or src == dst: return teksty, True
+    if not key: return teksty, False
+    import agent, anonimizacja   # dane osobowe jako znaczniki, z tą samą mapą co rozmowa z modelem
+    wej = anonimizacja.maskuj_teksty(teksty) if agent.ANONIMIZUJ else teksty
+    mapy = [[] for _ in teksty]
+    def zabezpiecz(tekst, mapa):
+        def zamien(m):
+            mapa.append(m.group(0))
+            return '[[WARTOSC_%d]]' % (len(mapa) - 1)
+        return _WARTOSCI.sub(zamien, tekst)
+    kierunek = ('the detected source language; the conversation usually uses ' + JEZYKI[src][0]
+                if src != 'pl' else JEZYKI['pl'][0])
+    instr = INSTR_WOLNY.format(src=kierunek, dst=JEZYKI[dst][0], glos='' if dst == 'pl' else glosariusz(dst))
+    res = _json_call(instr + ' Keep every [[WARTOSC_n]] placeholder unchanged and exactly once.',
+                     [zabezpiecz(tekst, mapa) for tekst, mapa in zip(wej, mapy)], key)
+    if not res: return teksty, False
+    for tekst, mapa in zip(res, mapy):
+        if sorted(map(int, _ZNACZNIKI.findall(tekst))) != list(range(len(mapa))):
+            return teksty, False
+    wynik = [_ZNACZNIKI.sub(lambda m: mapa[int(m[1])], tekst) for tekst, mapa in zip(res, mapy)]
+    return (anonimizacja.przywroc_teksty(wynik) if agent.ANONIMIZUJ else wynik), True
 
 POLA = ('title', 'source', 'body', 'flag', 'note', 'label')
 def tlumacz_zdarzenia(events, lang, key):
@@ -140,11 +170,12 @@ def tlumacz_zdarzenia(events, lang, key):
         for i, r in enumerate(e.get('rows') or []):
             for j in (0, 1):
                 if j < len(r) and isinstance(r[j], str): miejsca.append((e, 'rows', (i, j)))
-        e['tl'] = 1
     if not miejsca: return events
     teksty = [e[f] if k is None else e['rows'][k[0]][k[1]] for e, f, k in miejsca]
     przekl = tlumacz_teksty(lang, teksty, key)
-    for (e, f, k), t in zip(miejsca, przekl):
+    for (e, f, k), (t, ok) in zip(miejsca, przekl):
+        if not ok: e['blad_tlumaczenia'] = True
+        e['tl'] = int(not e.get('blad_tlumaczenia'))
         if k is None: e[f] = t
         else:
             e['rows'][k[0]] = list(e['rows'][k[0]]); e['rows'][k[0]][k[1]] = t

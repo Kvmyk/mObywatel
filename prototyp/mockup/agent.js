@@ -86,9 +86,9 @@ async function agentSend(t,opts={}){
  if(c.zajeta)return;   // jedna tura naraz
  if(typed)c.voiceMode=voice;else voice=!!c.voiceMode;
  clearStage();lockOld(c.el);
- c.api.push({role:'user',content:(voice?'[głos] ':'')+(opts.hidden||t)});
+ c.api.push({role:'user',content:opts.hidden||t});   // prefiksy [głos]/[zdjęcie] dopisuje serwer z pól voice/photo
  const ft=voice&&VOICE&&typed?setTimeout(fillerPlay,600):null;   // agent myśli dłużej niż chwilę: krótkie „Już sprawdzam.”
- const r=await agentCall(c,{},voice);
+ const r=await agentCall(c,{voice:!!voice,photo:!!opts.photo},voice);
  clearTimeout(ft);
  if(r&&r.przerwano){c.api.pop();lockOld(c.el);window.ZRODLO_ODP=null;await say('Przerwałem. Nic nie zostało wysłane.')}
  else if(r&&r.err){c.api.pop();lockOld(c.el);console.warn('agent:',r.err);await bladAgenta(t,r.err,opts)}
@@ -96,7 +96,7 @@ async function agentSend(t,opts={}){
 /* błąd asystenta: żadnego cichego przełączenia na skrypt. Mówimy, co się stało i pytamy, co dalej.
    „Spróbuj ponownie” nie dubluje dymki użytkownika i zabiera starą kartę błędu. */
 async function bladAgenta(t,err,opts={}){
- const pow=/klucz|key|401|403/i.test(err)?'brak dostępu do modelu':/timeout|timed out|czas/i.test(err)?'model nie odpowiedział na czas':/Failed to fetch|NetworkError|HTTP 5|50[0-9]|przerwane/i.test(err)?'serwer jest niedostępny':'błąd po stronie modelu';
+ const pow=/za długa/i.test(err)?'wiadomość jest za długa, skróć ją':/Za dużo zapytań/i.test(err)?'za dużo zapytań, odczekaj chwilę':/wygasła/i.test(err)?'rozmowa wygasła, zacznij nową':/klucz|key|401|403/i.test(err)?'brak dostępu do modelu':/timeout|timed out|czas/i.test(err)?'model nie odpowiedział na czas':/Failed to fetch|NetworkError|HTTP 5|50[0-9]|przerwane/i.test(err)?'serwer jest niedostępny':'błąd po stronie modelu';
  const karta=await info({icon:'alert',tone:'warn',title:'Asystent AI nie odpowiada',body:'Nie udało się połączyć z modelem językowym ('+pow+'). Nic nie zostało wysłane. Możesz spróbować jeszcze raz albo przejść do trybu demo: wtedy odpowiadają gotowe scenariusze z fikcyjnymi danymi, a nie rejestry.'});
  const row=el('<div class="chips" data-t="0"></div>');
  const ponow=el('<button type="button">Spróbuj ponownie</button>'),demo=el('<button type="button">Przejdź do trybu demo</button>');
@@ -119,8 +119,9 @@ function trybDemo(powod){
  const pokaz=()=>{b.classList.toggle('on',!navigator.onLine);app.classList.toggle('offline',!navigator.onLine)};
  window.addEventListener('online',pokaz);window.addEventListener('offline',pokaz);pokaz();
 })();
-/* potwierdzenie na serwerze: „Potwierdzone” pojawia się dopiero, gdy serwer przyśle pierwszy wynik; przy błędzie karta wraca do stanu
-   „Nie udało się wykonać” z „Spróbuj ponownie” (tylko ponowne wywołanie confirm, bez drugiego Face ID) i „Anuluj” */
+/* potwierdzenie na serwerze: „Potwierdzone” pojawia się dopiero, gdy serwer przyśle pierwszy wynik; przy błędzie (zdarzenie blad_akcji
+   albo błąd HTTP) karta wraca do stanu „Nie udało się wykonać” z „Spróbuj ponownie” (tylko ponowne wywołanie confirm z tym samym
+   podpisem serwera, bez drugiego Face ID; serwer zwraca wtedy zapamiętany wynik, nie wykonuje czynności drugi raz) i „Anuluj” */
 async function agentConfirm(id,ok,podpis,hak){
  const c=WR;
  const r=await agentCall(c,{confirm:{id,ok,podpis},podpis},!!c.voiceMode,hak);
@@ -130,20 +131,21 @@ async function agentConfirm(id,ok,podpis,hak){
 function potwierdzNaSerwerze({c,actions,no,ok,sum,serwer,onCancel}){
  const status=el('<p class="cc-status wysylanie" role="status"></p>'),blad=el('<p class="cc-blad" role="alert" hidden></p>');
  sum.after(status);status.after(blad);
+ const T_=window.T||(s=>s);   // karta ma data-t="0": stany tłumaczymy tutaj
  async function probuj(){
   c.classList.remove('blad');blad.hidden=true;actions.hidden=true;
-  status.className='cc-status wysylanie';status.textContent='Wysyłam do rejestru…';
-  const r=await serwer({potwierdzone:()=>{c.classList.add('done');status.className='cc-status';status.textContent='Potwierdzone';window.AppFocus?.target(status)}});
+  status.className='cc-status wysylanie';status.textContent=T_('Wysyłam do rejestru…');
+  const r=await serwer({potwierdzone:()=>{c.classList.add('done');status.className='cc-status';status.textContent=T_('Potwierdzone');window.AppFocus?.target(status)}});
   if(r&&r.err){
-   c.classList.remove('done');c.classList.add('blad');status.className='cc-status blad';status.textContent='Nie udało się wykonać';
-   blad.textContent=r.blad?r.err:'Brak potwierdzenia z serwera. Spróbuj ponownie.';blad.hidden=false;
-   ok.textContent='Spróbuj ponownie';no.textContent='Anuluj';actions.hidden=false;end();ok.focus({preventScroll:true});
+   c.classList.remove('done');c.classList.add('blad');status.className='cc-status blad';status.textContent=T_('Nie udało się wykonać');
+   blad.textContent=r.blad?r.err:T_('Brak potwierdzenia z serwera. Spróbuj ponownie.');blad.hidden=false;
+   ok.textContent=T_('Spróbuj ponownie');no.textContent=T_('Anuluj');actions.hidden=false;end();ok.focus({preventScroll:true});
    return;
   }
   actions.remove();
  }
  ok.onclick=()=>act(probuj);
- no.onclick=()=>act(()=>{actions.remove();blad.hidden=true;c.classList.remove('blad');status.className='cc-status wysylanie';status.textContent='Anulowano';if(onCancel)onCancel()});
+ no.onclick=()=>act(()=>{actions.remove();blad.hidden=true;c.classList.remove('blad');status.className='cc-status wysylanie';status.textContent=T_('Anulowano');if(onCancel)onCancel()});
  return probuj();
 }
 async function renderEvent(e,x){
