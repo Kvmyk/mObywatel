@@ -393,6 +393,7 @@ def wykonaj(a, s):
 # --- pojazdy
 def wybrany_pojazd(a, wymagaj=False):
     ps = P()['pojazdy']
+    if not ps: raise ValueError('Nie masz pojazdu w Moich pojazdach. Powiedz to wprost i zaproponuj gdzie_zalatwic albo historię cudzego auta.')
     n = norm_rej(a.get('nr_rejestracyjny') or a.get('pojazd') or '')
     p = next((p for p in ps if n and (norm_rej(p['nr']) in n or norm_rej(p.get('model', '')) in n or n in norm_rej(p['marka']) or (len(n) >= 4 and n[:5] in norm_rej(p['marka'])))), None)
     if p: return p
@@ -428,6 +429,7 @@ def wykonaj(a, s):
 
 @akcja('oswiadczenie_kolizji')
 def podglad(a, s):
+    if not P()['pojazdy']: raise ValueError('Nie masz pojazdu w Moich pojazdach, więc mStłuczka nie ruszy. Powiedz: spiszcie oświadczenie na papierze albo wezwij policję (112), gdy prowadzisz cudze auto.')
     spr = a.get('sprawca', '')
     ja = imie_nazwisko() + ', ' + POJAZD['nr']
     return dict(icon='car', title='Oświadczenie o zdarzeniu drogowym', source='mStłuczka, CEPiK, rejestr PESEL',

@@ -43,7 +43,7 @@ class _Widok:
     def values(s): return s._v().values()
 OSOBA = _Widok('osoba'); RODZINA = _Widok('rodzina'); DOKUMENTY = _Widok('dokumenty'); NALEZNOSCI = _Widok('naleznosci')
 SKRZYNKA = _Widok('skrzynka'); PLIKI = _Widok('pliki'); KURSY = _Widok('kursy'); POJAZDY = _Widok('pojazdy')
-POJAZD = _Widok('pojazdy', lambda v: v[0])
+POJAZD = _Widok('pojazdy', lambda v: v[0] if v else {'nr': 'brak pojazdu', 'ubezpieczyciel': 'brak'})
 DRUGA_STRONA = dict(kierowca='Piotr Nowak', pojazd='Opel Astra, WPI 22R31', model='Opel Astra', kolor='szary', oc='PZU, polisa 1102 774 551, ważne', mobywatel=True)
 
 def stan_poczatkowy():
@@ -209,7 +209,10 @@ def oc_tekst(p, krotko=False):
     return t
 NOTA_OC = 'Umowa OC zwykle przedłuża się sama na kolejny rok, jeśli jej nie wypowiesz. Sprawdź to u ubezpieczyciela.'
 def r_moje_pojazdy(a, s):
-    ps = P()['pojazdy']; p = ps[0]
+    ps = P()['pojazdy']
+    if not ps:
+        return dict(pojazdy=[], uwaga='w CEPiK nie ma pojazdów zarejestrowanych na tę osobę'), dict(icon='car', title='Moje pojazdy', source='CEPiK', rows=[['Pojazdy', 'brak zarejestrowanych na Twoje nazwisko']])
+    p = ps[0]
     rows = [['Pojazd', '%s, %d' % (p['marka'], p['rok'])], ['Nr rejestracyjny', p['nr']], ['OC', oc_tekst(p)],
             ['Badanie techniczne', 'do ' + pl(d(p['badanie_do'])) + (' (' + za_ile(p['badanie_do']) + ')' if (d(p['badanie_do']) - DZIS).days < 45 else '')], ['Licznik', p['licznik']]]
     for q in ps[1:]:

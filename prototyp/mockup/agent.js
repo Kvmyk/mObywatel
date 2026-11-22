@@ -79,7 +79,7 @@ async function renderEvents(evs,voice){
   if(e.t==='text'){await sleep(140);botText(e.html,e.plain);speak.push(e.plain)}
   else if(e.t==='card'){await info(e)}
   else if(e.t==='qr'){await card(`<div class="ui">${hd('qr',e.title)}<div class="qr">${qrSVG(11)}<div class="code">${e.code}</div></div></div>`);if(e.after){await sleep(1400);await info(e.after)}}
-  else if(e.t==='doc'){await S.docShow(e.id)}
+  else if(e.t==='doc'){await S.docShow(e.id==='leg'&&!DOCS.some(d=>d.id==='leg')&&DOCS.some(d=>d.id==='emeryt')?'emeryt':e.id)}
   else if(e.t==='chips'){chips(e.opcje.map(o=>({label:o,go:()=>agentSend(o,{chip:true})})),true);if(e.mow)speak.push(e.mow)}
   else if(e.t==='multi'){multi(e.opcje,sel=>agentSend(sel.join(', '),{chip:true}),true);if(e.mow)speak.push(e.mow)}
   else if(e.t==='qrflow'){qrEv=e}
@@ -223,7 +223,7 @@ async function initAgent(){
  try{const r=await fetch('/api/health',{cache:'no-store'});const j=await r.json();AGENT=!!j.agent;window.AGENT_INFO=j}catch(e){AGENT=false}
  if(!AGENT){trybDemo('Brak serwera z asystentem AI, odpowiadają gotowe scenariusze.');return}
  // serwer zna tylko swoje osoby (serwer/persony.py); dla innej osoby asystent pokazałby cudze dane
- const znane=(window.AGENT_INFO&&window.AGENT_INFO.osoby)||['marta','jan','ewa','kacper'];
+ const znane=(window.AGENT_INFO&&window.AGENT_INFO.osoby)||['marta','jan','ewa','kacper','stanislaw'];
  if(!znane.includes(OS.id)){trybDemo('Serwer asystenta nie zna osoby '+OS.imie+', odpowiadają gotowe scenariusze.');return}
  window.AGENT_TRYB='ai';
  app.dataset.agent='1';
