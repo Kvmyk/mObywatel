@@ -71,5 +71,17 @@
     setExpanded(expanded);
     try { sessionStorage.setItem(panelState, JSON.stringify({...state, expanded})); } catch {}
   };
+  function collapse() {
+    if (!panel.hasAttribute('data-expanded')) return;
+    state.scroll = options.scrollLeft;
+    setExpanded(false);
+    try { sessionStorage.setItem(panelState, JSON.stringify({...state, expanded:false})); } catch {}
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!panel.contains(e.target) && getComputedStyle(panel).position === 'fixed') collapse();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && panel.contains(document.activeElement)) { collapse(); toggle.focus(); }
+  });
   setExpanded(!!state.expanded);
 })();

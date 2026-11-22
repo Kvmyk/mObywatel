@@ -74,71 +74,73 @@
 .demo-panel-layout select { width: 100%; padding-inline: .4rem; }
 
 @media (max-width: 63.999rem) {
-  /* Rezerwujemy miejsce na pasek także wtedy, gdy lista jest zwinięta. */
-  body.demo-preview { --demo-rail: 72px; display: block; }
-  body.demo-preview > #app {
-    height: calc(100dvh - var(--demo-rail));
-    min-height: max(calc(100dvh - var(--demo-rail)), 35rem);
-  }
-  body.demo-preview > #app.chatting {
-    min-height: max(calc(100dvh - var(--demo-rail)), 21rem);
-  }
-  html.tryb-prosty body.demo-preview > #app.chatting {
-    min-height: max(calc(100dvh - var(--demo-rail)), 26rem);
-  }
+  /* Na wąskich ekranach panel nie zabiera miejsca aplikacji:
+     zwinięty to mały uchwyt przy lewej krawędzi, rozwinięty to nakładka. */
   .demo-panel {
-    position: relative;
-    inset: auto;
-    display: flex;
-    align-items: center;
-    gap: .35rem;
-    inline-size: min(100%, 440px);
-    block-size: var(--demo-rail);
+    position: fixed;
+    z-index: 1000;
+    inset-block-start: 50%;
+    inset-inline-start: 0;
+    transform: translateY(-50%);
+    inline-size: auto;
     max-block-size: none;
-    margin-inline: auto;
-    padding: 4px .4rem;
-    overflow: hidden;
-    border-radius: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
   }
   .demo-panel-head { display: none; }
   .demo-panel-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-    inline-size: 100%;
-    padding: .25rem .65rem;
-    text-align: start;
+    display: grid;
+    place-items: center;
+    inline-size: 22px;
+    block-size: 56px;
+    min-block-size: 0;
+    padding: 0;
+    border-inline-start: 0;
+    border-radius: 0 .5rem .5rem 0;
+    background: var(--demo-canvas);
+    opacity: .85;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+  }
+  .demo-panel-summary {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .demo-panel-chevron {
-    inline-size: 8px;
-    block-size: 8px;
+    inline-size: 7px;
+    block-size: 7px;
+    margin-inline-start: -3px;
     border: solid currentColor;
     border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
+    transform: rotate(-45deg);
   }
-  .demo-panel[data-expanded] .demo-panel-toggle {
-    flex: 0 0 44px;
-    justify-content: center;
-    padding-inline: 0;
-  }
-  .demo-panel[data-expanded] .demo-panel-chevron { transform: rotate(225deg); }
-  .demo-panel[data-expanded] .demo-panel-summary { display: none; }
   .demo-panel-options { display: none; }
-  .demo-panel[data-expanded] .demo-panel-options {
+  .demo-panel[data-expanded] {
     display: flex;
-    align-items: center;
-    flex: 1;
-    min-inline-size: 0;
-    height: 100%;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    overscroll-behavior-inline: contain;
+    align-items: flex-start;
   }
-  .demo-panel-people { display: flex; }
-  .demo-panel-people button { flex: 0 0 14rem; }
-  .demo-panel-layout { flex: 0 0 12rem; }
-  .demo-panel-layout { margin-inline-end: .25rem; }
+  .demo-panel[data-expanded] .demo-panel-options {
+    order: -1;
+    display: grid;
+    inline-size: min(17rem, calc(100vw - 3rem));
+    max-block-size: 80dvh;
+    overflow: auto;
+    padding: .75rem;
+    border: 1px dashed var(--demo-line);
+    border-inline-start: 0;
+    border-radius: 0 .6rem .6rem 0;
+    background: var(--demo-canvas);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+  }
+  .demo-panel[data-expanded] .demo-panel-toggle { opacity: 1; }
+  .demo-panel[data-expanded] .demo-panel-chevron {
+    margin-inline: 3px 0;
+    transform: rotate(135deg);
+  }
 }
 
 @media (prefers-color-scheme: dark) {
