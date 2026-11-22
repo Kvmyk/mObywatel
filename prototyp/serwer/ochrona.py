@@ -39,25 +39,36 @@ class BladZadania(Exception):
 def skrot_stanu(stan):
     return hashlib.sha256(_kanon(stan or {}).encode('utf-8')).hexdigest()
 
-def podpis_akcji(tu, stan):
-    """Podpis {id, nazwa, argumenty, skrót stanu} dla zdarzenia confirm (pole podpis): „nonce.hmac”.
-    Losowy nonce karty sprawia, że każda karta ma inny podpis, nawet gdy model (np. lokalny serwer) powtarza identyfikatory wywołań."""
-    n = secrets.token_hex(8)
-    return n + '.' + podpisz('akcja', n, tu.get('id'), tu.get('name'), tu.get('input') or {}, skrot_stanu(stan))
+WAZNOSC_PODPISU = 3600   # sekundy
+
+def _mac_akcji(czas, n, tu, stan, conv, osoba):
+    return podpisz('akcja', czas, n, str(conv or ''), str(osoba or ''), tu.get('id'), tu.get('name'), tu.get('input') or {}, skrot_stanu(stan))
+
+def podpis_akcji(tu, stan, conv=None, osoba=None):
+    """Podpis karty potwierdzenia (pole podpis): „czas.nonce.hmac” nad rozmową, osobą, id, nazwą, argumentami i skrótem stanu.
+    Losowy nonce sprawia, że każda karta ma inny podpis, nawet gdy model (np. lokalny serwer) powtarza identyfikatory wywołań."""
+    czas, n = int(time.time()), secrets.token_hex(8)
+    return '%d.%s.%s' % (czas, n, _mac_akcji(czas, n, tu, stan, conv, osoba))
+
+def poprawny_podpis_akcji(podpis, tu, stan, conv=None, osoba=None):
+    """Czy podpis pasuje do tej karty i stanu i jest jeszcze ważny (godzina)."""
+    m = re.fullmatch(r'(\d{1,12})\.([0-9a-f]{16})\.([0-9a-f]{64})', podpis) if isinstance(podpis, str) else None
+    if not m: return False
+    czas = int(m.group(1))
+    return 0 <= time.time() - czas <= WAZNOSC_PODPISU and hmac.compare_digest(m.group(3), _mac_akcji(czas, m.group(2), tu, stan, conv, osoba))
 
 _uzyte = collections.OrderedDict()
 _uzyte_lock = threading.Lock()
 
-def sprawdz_akcje(tu, stan, podpis):
-    """None, gdy potwierdzenie jest ważne (i od teraz zużyte), inaczej powód po polsku. Ten sam podpis działa raz."""
-    n, _, mac = (podpis if isinstance(podpis, str) else '').partition('.')
-    if not (n and zgodny_podpis(mac, 'akcja', n, tu.get('id'), tu.get('name'), tu.get('input') or {}, skrot_stanu(stan))):
-        return 'Potwierdzenie nie pasuje do karty, którą pokazała aplikacja (dane zmieniły się po drodze albo serwer uruchomiono ponownie).'
+def zuzyj_podpis(podpis):
+    """True przy pierwszym użyciu podpisu; każde kolejne zwraca False (czynność wykonuje się najwyżej raz na podpis)."""
     with _uzyte_lock:
-        if podpis in _uzyte: return 'Ta czynność została już potwierdzona wcześniej.'
-        _uzyte[podpis] = time.time()
-        while len(_uzyte) > 5000: _uzyte.popitem(last=False)
-    return None
+        teraz = time.time()
+        while _uzyte and (len(_uzyte) > 20000 or teraz - next(iter(_uzyte.values())) > WAZNOSC_PODPISU):
+            _uzyte.popitem(last=False)
+        if podpis in _uzyte: return False
+        _uzyte[podpis] = teraz
+        return True
 
 # ---------------------------------------------------------------- historia rozmowy
 MAX_WIADOMOSCI = 60
@@ -181,6 +192,17 @@ def zabezpiecz(e):
     elif t == 'qrflow':
         for k in ('kto', 'cel', 'dok', 'mode'):
             if e.get(k) is not None: e[k] = _etykieta(e[k])
+    elif t == 'zrodla':   # karty z bazy wiedzy: zwykły tekst, adres tylko https
+        karty = []
+        for k in e.get('karty') or []:
+            if not isinstance(k, dict): continue
+            k = {p_: re.sub(r'[<>"\x00-\x1f\x7f]', '', str(k.get(p_) or ''))[:300] for p_ in ('usluga', 'url', 'aktualizacja', 'instytucja')}
+            if not k['url'].startswith('https://'): k['url'] = ''
+            karty.append(k)
+        e['karty'] = karty
+        if e.get('model') is not None: e['model'] = _etykieta(e['model'])
+    elif t == 'postep':
+        e['tekst'] = _etykieta(e.get('tekst', ''))
     elif t == 'blad_akcji':
         e['tekst'] = re.sub(r'[<>\x00-\x1f\x7f]', '', str(e.get('tekst') or '')).strip()[:300]
     return e
@@ -190,6 +212,9 @@ class Zdarzenia(list):
     def append(self, e): super().append(zabezpiecz(e))
     def extend(self, xs):
         for e in xs: self.append(e)
+    def insert(self, i, e): super().insert(i, zabezpiecz(e))
+    def __setitem__(self, i, v):   # także events[i:i] = [...]
+        super().__setitem__(i, [zabezpiecz(e) for e in v] if isinstance(i, slice) else zabezpiecz(v))
 
 # ---------------------------------------------------------------- klucze API
 KLUCZE = re.compile(r'(?i)(sk-(?:ant-|proj-|svcacct-)?[A-Za-z0-9_\-]{6,}|key-[A-Za-z0-9_\-]{6,}|xi-api-key[":\s]+[A-Za-z0-9]{8,}|Bearer\s+[A-Za-z0-9._\-]{8,})')

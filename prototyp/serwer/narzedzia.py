@@ -54,33 +54,33 @@ ODCZYTY = [
 AKCJE = [
     T('zastrzez_dokumenty', 'Zastrzega utracony dowód lub paszport w systemie Dokumenty Zastrzeżone (banki, operatorzy); to cofniesz w aplikacji. Opcjonalnie unieważnia dowód w Rejestrze Dowodów Osobistych albo paszport w Rejestrze Dokumentów Paszportowych (nieodwracalne; przy dowodzie PESEL zastrzeże się sam). Prawa jazdy tu nie zastrzeżesz: gdzie_zalatwic (wtórnik).',
       {'dokumenty': ARR(e=DOK), 'uniewaznij': S('boolean', 'true tylko, gdy użytkowniczka wie, że dokument przepadł lub został skradziony')}, ['dokumenty']),
-    T('zawies_dowod', 'Blokuje (zawiesza) e-dowód na 14 dni, gdy może się znaleźć: przez ten czas nie da się nim posłużyć. W tym czasie odblokujesz go tutaj (odwies_dowod); bez odblokowania po 14 dniach zostanie unieważniony. Tylko e-dowód (z warstwą elektroniczną). PESEL nie zastrzega się wtedy sam.'),
+    T('zawies_dowod', 'Symuluje zawieszenie e-dowodu, gdy dokument może się odnaleźć. Dla terminu i skutków sprawdź kartę usługi.'),
     T('odwies_dowod', 'Odblokowuje zablokowany (zawieszony) e-dowód, gdy się znalazł. Zastrzeżenia w bankach nie cofa (to cofnij_zastrzezenie_dokumentu).'),
     T('cofnij_zastrzezenie_dokumentu', 'Cofa zastrzeżenie dowodu lub paszportu w systemie Dokumenty Zastrzeżone (banki), jeśli zrobiono je w aplikacji. Blokady dowodu nie zdejmuje (to odwies_dowod). Unieważnionego dokumentu nie przywraca.', {'dokument': S(e=DOK)}, ['dokument']),
     T('zastrzez_pesel', 'Zastrzega numer PESEL użytkowniczki. Nie wywołuj, gdy PESEL jest już zastrzeżony (sprawdź status_pesel).'),
     T('cofnij_zastrzezenie_pesel', 'Cofa zastrzeżenie PESEL na stałe albo czasowo do podanej daty i godziny (potem PESEL zastrzeże się sam).', {'do_kiedy': S(d='DD.MM.RRRR, GG:MM; puste = na stałe')}),
-    T('wniosek_dowod', 'Wniosek online o nowy dowód osobisty dla użytkowniczki lub jej małoletniego dziecka (dane z rejestru, zdjęcie z aparatu). Potem w ciągu 30 dni trzeba pójść do urzędu na odciski palców i podpis (dziecko poniżej 12 lat: bez odcisków), a dowód odbiera się osobiście.',
+    T('wniosek_dowod', 'Symuluje wniosek online o dowód użytkownika lub jego małoletniego dziecka. Etapy w urzędzie, terminy i warunki podaje karta usługi.',
       {'powod': S(e=['uplyw_waznosci', 'utrata', 'zmiana_danych', 'uszkodzenie']), 'osoba': S(d='puste = ja; imię dziecka'), 'miejsce_odbioru': S(d='urząd do odcisków i odbioru; domyślnie najbliżej miejsca zamieszkania')}, ['powod']),
     T('wniosek_paszport', 'Wniosek online o paszport dla dziecka poniżej 12 lat. Dorosły, dziecko od 12 lat i paszport tymczasowy: tylko osobiście w punkcie paszportowym, użyj gdzie_zalatwic.', {'osoba': S(d='imię dziecka'), 'miejsce_odbioru': S()}, ['osoba']),
-    T('zglos_urodzenie', 'Zgłoszenie urodzenia dziecka do USC (21 dni od wystawienia karty urodzenia). PESEL i akt powstają zwykle następnego dnia roboczego.', {'imie': S(d='pełna forma, nie zdrobnienie'), 'drugie_imie': S(), 'plec': S(e=['K', 'M']), 'miejsce_urodzenia': S(), 'odpis': S(e=['elektronicznie', 'osobiście', 'pocztą'])}, ['imie', 'plec']),
-    T('wniosek_800plus', 'Wniosek do ZUS o świadczenie 800+ (800 zł/mies.) na dziecko. Złożony w ciągu 3 miesięcy od urodzenia daje świadczenie od dnia urodzenia.', {'dziecko': S()}, ['dziecko']),
+    T('zglos_urodzenie', 'Symuluje zgłoszenie urodzenia dziecka do USC. Terminy i uprawnienia sprawdź w karcie usługi.', {'imie': S(d='pełna forma, nie zdrobnienie'), 'drugie_imie': S(), 'plec': S(e=['K', 'M']), 'miejsce_urodzenia': S(), 'odpis': S(e=['elektronicznie', 'osobiście', 'pocztą'])}, ['imie', 'plec']),
+    T('wniosek_800plus', 'Symuluje wniosek do ZUS o świadczenie 800+ na dziecko. Zasady świadczenia sprawdź w karcie usługi.', {'dziecko': S()}, ['dziecko']),
     T('wyslij_pismo', 'Wysyła pismo przez e-Doręczenia (np. odpowiedź na wezwanie) z załącznikami z plików.', {'adresat': S(), 'temat': S(), 'tresc': S(d='pełna treść pisma'), 'zalaczniki': ARR()}, ['adresat', 'temat', 'tresc']),
     T('podpisz_dokument', 'Podpisuje PDF (do 5 MB) z plików podpisem osobistym (e-dowód, CAN i PIN) lub kwalifikowanym (5 bezpłatnych miesięcznie, sprawy prywatne). Oba wymagają e-dowodu i telefonu z NFC.', {'dokument': S(), 'rodzaj': S(e=['osobisty', 'kwalifikowany'])}, ['dokument']),
     T('zamow_odpis_kw', 'Zamawia odpis, wyciąg z jednego działu albo zaświadczenie z księgi wieczystej (płatne BLIK-iem).', {'ksiega': S(), 'rodzaj': S(e=['odpis_zwykly', 'odpis_zupelny', 'wyciag', 'zaswiadczenie_o_zamknieciu'])}, ['rodzaj']),
     T('zaplac', 'Płaci należności z ePłatności: podatki i opłaty lokalne w gminach, które są w programie (podaj id pozycji z narzędzia naleznosci). Składek ZUS ani mandatów tu nie płacisz (mandat: przelew według instrukcji). Metody zależą od gminy, BLIK jest wszędzie.', {'pozycje': ARR(), 'metoda': S(e=['BLIK', 'karta', 'Apple Pay', 'Google Pay'])}, ['pozycje']),
     T('umow_ewizyte_zus', 'Rezerwuje e-wizytę w ZUS (wideorozmowa, link przyjdzie e-mailem).', {'temat': S(), 'termin': S()}, ['temat', 'termin']),
-    T('zglos_zbycie_pojazdu', 'Zgłasza sprzedaż (zbycie) pojazdu użytkowniczki w CEPiK (30 dni od umowy). Gdy ma kilka pojazdów, podaj nr_rejestracyjny sprzedawanego; jeśli nie wiesz którego, zapytaj. Pojazdu w leasingu nie zgłasza (robi to leasingodawca).', {'nabywca': S(), 'data': S(d='data umowy, DD.MM.RRRR'), 'nr_rejestracyjny': S()}, ['nabywca']),
+    T('zglos_zbycie_pojazdu', 'Symuluje zgłoszenie zbycia pojazdu użytkownika w CEPiK. Przy kilku pojazdach ustal, którego dotyczy sprawa, i podaj jego numer rejestracyjny.', {'nabywca': S(), 'data': S(d='data umowy, DD.MM.RRRR'), 'nr_rejestracyjny': S()}, ['nabywca']),
     T('umowa_kupna_pojazdu', 'Przygotowuje umowę kupna-sprzedaży pojazdu (PDF) do podpisu zaufanego lub osobistego przez obie strony. Nie rejestruje auta: rejestracja jest w wydziale komunikacji.', {'pojazd': S(), 'sprzedajacy': S(), 'cena': S()}, ['pojazd', 'cena']),
     T('oswiadczenie_kolizji', 'mStłuczka: oświadczenie o zdarzeniu drogowym potwierdzane przez obie strony. Tylko gdy nikt nie jest ranny, obie strony mają mObywatela, zgadzają się, kto jest sprawcą, i oba auta mają polską rejestrację. Wymaga wcześniej przyjmij_dane(cel=mstluczka).', {'sprawca': S(e=['ja', 'druga_strona']), 'okolicznosci': S(), 'miejsce': S()}, ['sprawca', 'okolicznosci']),
     T('zglos_szkode', 'Zgłasza szkodę do ubezpieczyciela sprawcy. Tylko gdy użytkowniczka jest poszkodowana; gdy jest sprawcą, szkodę zgłasza druga strona.', {'ubezpieczyciel': S(), 'oswiadczenie': S(), 'opis': S(), 'zdjecia': S()}, ['ubezpieczyciel']),
-    T('zloz_pcc3', 'Składa PCC-3 w e-Urzędzie Skarbowym i płaci 2% wartości rynkowej pojazdu kupionego od osoby prywatnej (14 dni od umowy). NIE wywołuj, gdy auto kupiono na fakturę od firmy (VAT), gdy wartość nie przekracza 1000 zł albo gdy przysługuje zwolnienie z powodu niepełnosprawności.', {'pojazd': S(), 'cena': S('number', 'wartość rynkowa pojazdu, zwykle cena z umowy')}, ['pojazd', 'cena']),
+    T('zloz_pcc3', 'Symuluje złożenie PCC-3 i płatność po kupnie pojazdu. Najpierw ustal, czy występuje obowiązek podatkowy, i sprawdź warunki oraz zwolnienia w karcie usługi.', {'pojazd': S(), 'cena': S('number', 'wartość rynkowa pojazdu, zwykle cena z umowy')}, ['pojazd', 'cena']),
     T('zglos_incydent_cert', 'Zgłasza incydent do CERT Polska przez usługę Bezpiecznie w sieci. Przy SMS-ie zgłoś stronę z linku (Złośliwa strona internetowa), a sam SMS niech użytkowniczka przekaże na bezpłatny numer 8080.',
       {'kategoria': S(e=['Złośliwa strona internetowa', 'Podejrzana wiadomość SMS', 'Podejrzana wiadomość e-mail', 'Oszustwo', 'Inne']), 'adres': S(d='adres strony, jeśli jest'), 'skad': S(d='np. link z SMS-a'), 'opis': S()}, ['kategoria', 'opis']),
     T('zgloszenie', 'Zgłoszenie w mObywatelu: sanepid („Zagrożenie zdrowia publicznego”: obiekt, np. restauracja, albo produkt), GIOŚ („Naruszenie środowiskowe”: porzucone odpady, nielegalne przetwarzanie lub transport odpadów, zanieczyszczenie wody, powietrza lub gleby, inne) albo brak lub słaby internet („Dostęp do internetu”, internet.gov.pl).',
       {'instytucja': S(e=['sanepid', 'gios', 'internet']), 'kategoria': S(), 'miejsce': S(d='z jej słów; GPS tylko, gdy mówi o miejscu, w którym jest teraz'), 'opis': S()}, ['instytucja', 'opis']),
     T('zapisz_na_szkolenie', 'Zapisuje na szkolenie obronne wGotowości (id z szkolenia_obronne).', {'kurs_id': S()}, ['kurs_id']),
     T('zglos_podroz', 'Rejestruje podróż w systemie Odyseusz MSZ.', {'kraj': S(), 'od': S(), 'do': S(), 'osoby': ARR(d='dzieci jadące z Tobą; dorośli zgłaszają się sami')}, ['kraj']),
-    T('zmien_miejsce_glosowania', 'Zmiana miejsca głosowania. rodzaj=staly: zmiana stałego obwodu dla osoby, która stale mieszka w gminie bez meldunku na pobyt stały (w każdej chwili, decyzja urzędu w 5 dni, wszystkie wybory). rodzaj=jednorazowy: głosowanie w innym miejscu w konkretnych wyborach, tylko od 44. do 3. dnia przed dniem wyborów.',
+    T('zmien_miejsce_glosowania', 'Symuluje zmianę stałego obwodu albo jednorazową zmianę miejsca głosowania w konkretnych wyborach. Sprawdź oficjalną kartę pasującego wariantu.',
       {'rodzaj': S(e=['staly', 'jednorazowy']), 'miejscowosc': S(), 'adres': S(d='adres zamieszkania, przy rodzaj=staly')}, ['rodzaj', 'miejscowosc']),
     T('zaloz_firme', 'Wniosek CEIDG-1 o założenie jednoosobowej działalności (kody PKD 2025). Nazwę firmy i formę opodatkowania MUSI podać użytkowniczka: jeśli ich nie podała, najpierw zapytaj (bez wywoływania tego narzędzia). Zgłoszenia do ubezpieczeń w ZUS i VAT-R nie złożysz w aplikacji.',
       {'nazwa': S(d='nazwa podana przez użytkowniczkę, z jej imieniem i nazwiskiem'), 'pkd': ARR(), 'data_rozpoczecia': S(d='DD.MM.RRRR'), 'forma_opodatkowania': S(e=['skala', 'liniowy', 'ryczałt'])}, ['nazwa', 'pkd', 'data_rozpoczecia', 'forma_opodatkowania']),
@@ -93,9 +93,9 @@ UI = [
     T('przyjmij_dane', 'Gdy UŻYTKOWNICZKA chce dostać lub sprawdzić dane INNEJ osoby: tożsamość (tozsamosc), pełnoletność np. klienta w sklepie (pelnoletnosc; funkcja zapowiadana, dziś w mObywatelu sprawdza się cały mDowód), prawo jazdy (prawo_jazdy), a przy stłuczce dane drugiego kierowcy (mstluczka). Pokazuje na jej ekranie duży znak mObywatela z wybranym zakresem; tamta osoba skanuje go w swoim mObywatelu przyciskiem Potwierdź swoje dane i potwierdza u siebie. Zwraca otrzymane dane.',
       {'cel': S(e=['tozsamosc', 'pelnoletnosc', 'prawo_jazdy', 'mstluczka'])}, ['cel']),
     T('zaproponuj_odpowiedzi', 'Pokazuje 2–4 przyciski z odpowiedziami lub następnymi krokami. Wywołaj NA KOŃCU swojej wypowiedzi, gdy zadajesz pytanie zamknięte lub proponujesz dalsze kroki. Po tym czekasz na użytkowniczkę.',
-      {'opcje': S('array', items=S(), d='krótkie etykiety, maks. 4 słowa')}, ['opcje']),
+      {'tekst': S(d='pełna odpowiedź i pytanie dla użytkownika'), 'opcje': S('array', items=S(), d='krótkie etykiety, maks. 4 słowa')}, ['opcje']),
     T('wybor_wielokrotny', 'Pokazuje listę do zaznaczenia kilku pozycji (np. co było w portfelu) z przyciskiem Dalej. Po tym czekasz na odpowiedź.',
-      {'opcje': S('array', items=S())}, ['opcje']),
+      {'tekst': S(d='pełna odpowiedź i pytanie dla użytkownika'), 'opcje': S('array', items=S())}, ['opcje']),
     T('pokaz_dokument', 'Wyświetla dokument z portfela w rozmowie.', {'dokument': S(e=['dowod', 'prawo_jazdy', 'kdr', 'pojazd', 'legitymacja'])}, ['dokument']),
     T('zakoncz_rozmowe', 'Kończy rozmowę i wraca na ekran główny aplikacji (w rozmowie głosowej wyłącza mikrofon). Wywołaj, gdy użytkowniczka żegna się albo mówi, że to wszystko i nie ma więcej spraw, po krótkim pożegnaniu w tekście.'),
 ]
@@ -108,3 +108,34 @@ NAZWY_AKCJI = {t['name'] for t in AKCJE}
 NAZWY_UI = {t['name'] for t in UI}
 NAZWY_KLIENT = {'przekaz_dane', 'przyjmij_dane'}
 WSZYSTKIE = ODCZYTY + AKCJE + UI
+_SCHEMATY = {t['name']: t['input_schema'] for t in WSZYSTKIE}
+
+def sprawdz_argumenty(nazwa, argumenty):
+    if not isinstance(nazwa, str): return 'Nazwa narzędzia musi być tekstem.'
+    schemat = _SCHEMATY.get(nazwa)
+    if schemat is None: return 'Nieznane narzędzie.'
+    if not isinstance(argumenty, dict): return 'Argumenty muszą być obiektem JSON.'
+    for pole in schemat['required']:
+        if pole not in argumenty: return 'Brakuje wymaganego pola „%s”.' % pole
+    for pole, wartosc in argumenty.items():
+        if pole not in schemat['properties']: return 'Nieznane pole „%s”.' % pole
+        blad = _sprawdz_wartosc(pole, wartosc, schemat['properties'][pole])
+        if blad: return blad
+    return None
+
+def _sprawdz_wartosc(pole, wartosc, schemat):
+    import math
+    nazwy = {'string': 'tekst', 'boolean': 'wartość logiczna', 'integer': 'liczba całkowita',
+             'number': 'skończona liczba', 'array': 'tablica', 'object': 'obiekt'}
+    typ = schemat['type']
+    dozwolone = {'string': (str,), 'boolean': (bool,), 'integer': (int,),
+                 'number': (float, int), 'array': (list,), 'object': (dict,)}
+    if type(wartosc) not in dozwolone[typ] or (type(wartosc) is float and not math.isfinite(wartosc)):
+        return 'Pole „%s” ma niepoprawny typ. Oczekiwany typ to %s.' % (pole, nazwy[typ])
+    if 'enum' in schemat and wartosc not in schemat['enum']:
+        return 'Pole „%s” musi mieć jedną z wartości: %s.' % (pole, ', '.join(map(str, schemat['enum'])))
+    if typ == 'array' and 'items' in schemat:
+        for i, element in enumerate(wartosc):
+            blad = _sprawdz_wartosc('%s[%d]' % (pole, i), element, schemat['items'])
+            if blad: return blad
+    return None

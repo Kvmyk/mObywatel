@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ochrona
 ochrona.wczytaj_env(os.path.join(HERE, '.env'))   # opcjonalny plik z kluczami (w .gitignore); przed importem agenta, który czyta zmienne
-import agent, tlumacz
+import agent, persony, tlumacz, wiedza
 
 ROOT = os.environ.get('MOCKUP') or os.path.join(os.path.dirname(HERE), 'mockup')
 LOG = os.environ.get('AGENT_LOG') or os.path.join(HERE, 'agent.log')
@@ -139,6 +139,66 @@ class H(SimpleHTTPRequestHandler):
     def js(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code); self.send_header('Content-Type', 'application/json; charset=utf-8'); self.send_header('Content-Length', str(len(b))); self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(b)
+
+    def ndjson_start(self, code=200):
+        self.close_connection = True
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/x-ndjson; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+
+    def ndjson(self, event):
+        self.wfile.write((json.dumps(event, ensure_ascii=False) + '\n').encode('utf-8'))
+        self.wfile.flush()
+
+    def odpowiedz_agenta(self, req):
+        strumien = req.get('stream') is True
+        conv = req.get('conv')
+        key = None if zablokowane() else k(agent.PROVIDER)
+        status = 200 if zablokowane() or key else 503
+        if key: ochrona.przygotuj_zadanie(req)   # walidacja historii i podpisów wyników, prefiksy [głos]/[zdjęcie]; błąd: JSON 4xx przed strumieniem
+        if strumien: self.ndjson_start(status)
+        try:
+            if zablokowane():
+                msgs = req.get('messages', []) + [{'role': 'assistant', 'content': [{'type': 'text', 'text': ODDAJ}]}]
+                log(dict(t='blokada', path='/api/agent'))
+                wynik = dict(messages=msgs, stan=req.get('stan'), events=[dict(t='text', html=ODDAJ, plain=ODDAJ)], czeka=None)
+            elif not key:
+                wynik = dict(error='Model jest niedostępny. Spróbuj ponownie.', kod='model_niedostepny')
+            else:
+                t0 = time.monotonic()
+                ostatnia = (req.get('messages') or [{}])[-1]
+                log(dict(t='req', osoba=req.get('osoba'), conv=conv, stream=strumien, confirm=bool(req.get('confirm')),
+                         user=ostatnia.get('content') if ostatnia.get('role') == 'user' and isinstance(ostatnia.get('content'), str) else None))   # do_logu: tylko długość
+                keys = {agent.PROVIDER: key, 'openai': key if agent.PROVIDER == 'openai' else k('openai')}
+                confirm = req.get('confirm')   # podpis z najwyższego poziomu przenosi do confirm przygotuj_zadanie
+                msgs, stan, events, czeka = agent.run(
+                    req.get('messages', []), req.get('stan'), confirm, keys,
+                    lambda x: log(dict(x, conv=conv)), osoba=req.get('osoba'), jezyk=req.get('lang') or 'pl',
+                    emit=(lambda e: self.ndjson(ochrona.zabezpiecz(e))) if strumien else None, conv=conv)
+                wynik = dict(messages=msgs, stan=stan, events=events, czeka=czeka)
+                log(dict(t='resp', conv=conv, ms=int((time.monotonic() - t0) * 1000),
+                         events=[e['t'] for e in events], czeka=czeka))
+        except (BrokenPipeError, ConnectionResetError):
+            if strumien: return
+            raise
+        except (agent.BladAPI, OSError, ValueError, KeyError, TypeError) as e:
+            timeout = isinstance(e, TimeoutError) or isinstance(getattr(e, 'reason', None), TimeoutError)
+            status = 504 if timeout else 502
+            eid = ochrona.id_zdarzenia()
+            log(dict(t='agent_err', id=eid, conv=conv, typ=type(e).__name__, status=status, msg=str(e)[:300]))
+            wynik = dict(error=('Przekroczono czas odpowiedzi asystenta. Spróbuj ponownie. (zdarzenie %s)' if timeout
+                                 else 'Model jest niedostępny. Spróbuj ponownie. (zdarzenie %s)') % eid,
+                         kod='limit_czasu' if timeout else 'model_niedostepny', zdarzenie=eid)
+        if strumien:
+            try:
+                for e in wynik.get('events', []): self.ndjson(e)
+                self.ndjson(dict(t='wynik', **wynik))
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
+        return self.js(wynik, status)
     def body(self):
         try: n = int(self.headers.get('Content-Length') or 0)
         except ValueError: raise ochrona.BladZadania(400, 'Nieprawidłowa długość treści.')
@@ -186,7 +246,7 @@ class H(SimpleHTTPRequestHandler):
             self.end_headers()
             return
         if p == '/api/health':
-            if zablokowane(): return self.js(dict(agent=True, stt=True, tts=False, provider='brak', model='brak', blokada=True))
+            if zablokowane(): return self.js(dict(agent=True, stt=True, tts=False, provider='brak', model='brak', blokada=True, wiedza=wiedza.gotowosc()))
             prov = agent.PROVIDER
             glos = bool(k('openai') or k('elevenlabs'))
             model = agent.OPENAI_MODEL if prov == 'openai' else agent.ZGODNY_MODEL if prov == 'zgodny' else (agent._model_ok or agent.MODELE[0])
@@ -194,7 +254,9 @@ class H(SimpleHTTPRequestHandler):
             return self.js(dict(agent=bool(k(prov)), stt=glos, tts=bool(k('openai') or el_ok('tts')), provider=prov,
                                 glos=dict(stt='elevenlabs' if el_ok('stt') else 'openai', tts='elevenlabs' if el_ok('tts') else 'openai'), model=model,
                                 model_pl=agent.model_pl(model), wiedza_model=agent.WIEDZA_MODEL or None, wiedza_model_pl=agent.model_pl(agent.WIEDZA_MODEL),
-                                anonimizacja=bool(agent.ANONIMIZUJ), dziennik_tresc=ochrona.LOG_TRESC))
+                                anonimizacja=bool(agent.ANONIMIZUJ), dziennik_tresc=ochrona.LOG_TRESC, wiedza=wiedza.gotowosc(),
+                                zgodny=agent.gotowosc_zgodnego() if prov == 'zgodny' else None,
+                                osoby=list(persony.PERSONY)))
         if p in ('/api/i18n', '/api/i18n.js'):
             from urllib.parse import parse_qs
             lang = (parse_qs(urlparse(self.path).query).get('lang') or ['pl'])[0]
@@ -214,18 +276,7 @@ class H(SimpleHTTPRequestHandler):
             if self.wstepna_kontrola(p): return
             if p == '/api/agent':
                 req = self.json_body()
-                if zablokowane():
-                    msgs = req.get('messages', []) + [{'role': 'assistant', 'content': [{'type': 'text', 'text': ODDAJ}]}]
-                    log(dict(t='blokada', path=p))
-                    return self.js(dict(messages=msgs, stan=req.get('stan'), events=[dict(t='text', html=ODDAJ, plain=ODDAJ)], czeka=None))
-                if not k(agent.PROVIDER): return self.js(dict(error='brak klucza API modelu'), 503)
-                ochrona.przygotuj_zadanie(req)   # walidacja historii, podpisy wyników narzędzi, prefiksy [głos]/[zdjęcie]
-                t0 = time.time()
-                user = req.get('messages', [])[-1] if req.get('messages') else None
-                log(dict(t='req', osoba=req.get('osoba'), conv=req.get('conv'), user=user.get('content') if user and isinstance(user.get('content'), str) else None, confirm=req.get('confirm')))
-                msgs, stan, events, czeka = agent.run(req.get('messages', []), req.get('stan'), req.get('confirm'), {'anthropic': k('anthropic') if agent.PROVIDER == 'anthropic' else None, 'openai': k('openai'), 'zgodny': k('zgodny') if agent.PROVIDER == 'zgodny' else None}, lambda x: log(dict(x, conv=req.get('conv'))), osoba=req.get('osoba'), jezyk=req.get('lang') or 'pl')
-                log(dict(t='resp', conv=req.get('conv'), ms=int((time.time() - t0) * 1000), events=[e.get('t') for e in events], czeka=czeka))
-                return self.js(dict(messages=msgs, stan=stan, events=events, czeka=czeka))
+                return self.odpowiedz_agenta(req)
             if p == '/api/i18n/brak':
                 raw = self.body()
                 if len(raw) > 60000: return self.js(dict(error='za duzo'), 413)
@@ -332,8 +383,10 @@ if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get('PORT') or 8790)
     host = os.environ.get('HOST') or '127.0.0.1'
     try:
-        import wiedza; threading.Thread(target=wiedza._wczytaj, daemon=True).start()   # baza kart gov.pl wczytuje się w tle (kilka sekund)
+        threading.Thread(target=wiedza._wczytaj, daemon=True).start()
     except Exception as e: print('wiedza:', e)
     srv = ThreadingHTTPServer((host, port), H)
+    if agent.PROVIDER == 'zgodny' and k('zgodny'):
+        threading.Thread(target=agent.sprawdz_zgodnego, args=(k('zgodny'),), daemon=True).start()
     print('mObywatel: http://%s:%d  (pliki: %s)' % ('127.0.0.1' if host in ('0.0.0.0', '::') else host, port, ROOT), flush=True)
     srv.serve_forever()
