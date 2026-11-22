@@ -42,15 +42,15 @@ async function agentSend(t,opts={}){
  const c=WR,typed=!opts.chip;let voice=opts.voice||NEXT_VOICE;NEXT_VOICE=false;
  if(typed)c.voiceMode=voice;else voice=!!c.voiceMode;
  clearStage();lockOld(c.el);
- c.api.push({role:'user',content:(voice?'[głos] ':'')+(opts.hidden||t)});
+ c.api.push({role:'user',content:opts.hidden||t});   // prefiksy [głos]/[zdjęcie] dopisuje serwer z pól voice/photo
  const ft=voice&&VOICE&&typed?setTimeout(fillerPlay,600):null;   // agent myśli dłużej niż chwilę: krótkie „Już sprawdzam.”
- const r=await agentCall(c,{},voice);
+ const r=await agentCall(c,{voice:!!voice,photo:!!opts.photo},voice);
  clearTimeout(ft);
  if(r&&r.err){c.api.pop();console.warn('agent:',r.err);await bladAgenta(t,r.err)}
 }
 /* błąd asystenta: żadnego cichego przełączenia na skrypt. Mówimy, co się stało, i pytamy, co dalej. */
 async function bladAgenta(t,err){
- const pow=/klucz|key|401|403/i.test(err)?'brak dostępu do modelu':/timeout|timed out|czas/i.test(err)?'model nie odpowiedział na czas':/Failed to fetch|NetworkError|HTTP 5|50[0-9]/i.test(err)?'serwer jest niedostępny':'błąd po stronie modelu';
+ const pow=/za długa/i.test(err)?'wiadomość jest za długa, skróć ją':/Za dużo zapytań/i.test(err)?'za dużo zapytań, odczekaj chwilę':/wygasła/i.test(err)?'rozmowa wygasła, zacznij nową':/klucz|key|401|403/i.test(err)?'brak dostępu do modelu':/timeout|timed out|czas/i.test(err)?'model nie odpowiedział na czas':/Failed to fetch|NetworkError|HTTP 5|50[0-9]/i.test(err)?'serwer jest niedostępny':'błąd po stronie modelu';
  await info({icon:'alert',tone:'warn',title:'Asystent AI nie odpowiada',body:'Nie udało się połączyć z modelem językowym ('+pow+'). Nic nie zostało wysłane. Możesz spróbować jeszcze raz albo przejść do trybu demo: wtedy odpowiadają gotowe scenariusze z fikcyjnymi danymi, a nie rejestry.'});
  chips([{label:'Spróbuj ponownie',say:t,go:()=>agentSend(t,{chip:true})},{label:'Przejdź do trybu demo',go:()=>{trybDemo('Asystent AI nie odpowiadał ('+pow+').');scriptRoute(t)}}],true);
 }
@@ -68,9 +68,17 @@ function trybDemo(powod){
  const pokaz=()=>{b.classList.toggle('on',!navigator.onLine);app.classList.toggle('offline',!navigator.onLine)};
  window.addEventListener('online',pokaz);window.addEventListener('offline',pokaz);pokaz();
 })();
-async function agentConfirm(id,ok){
- const c=WR;const r=await agentCall(c,{confirm:{id,ok}},!!c.voiceMode);
- if(r&&r.err)await say(ok?'Nie udało się połączyć z rejestrem. Spróbuj jeszcze raz za chwilę.':'Anulowałem. Nic nie zostało wysłane.');
+async function agentConfirm(id,ok,podpis){
+ const c=WR;const r=await agentCall(c,{confirm:{id,ok,podpis},podpis},!!c.voiceMode);   // podpis karty wraca do serwera bez zmian
+ if(r&&r.err){if(ok)await bladAkcji('Nie udało się połączyć z rejestrem. Spróbuj jeszcze raz za chwilę.',!!c.voiceMode);else await say('Anulowałem. Nic nie zostało wysłane.')}
+}
+/* czynność potwierdzona na karcie nie wykonała się (zdarzenie blad_akcji albo błąd HTTP): zawsze ta sama karta, nigdy „gotowe” */
+async function bladAkcji(tekst,voice){
+ const T_=window.T||(s=>s),t=T_(String(tekst||'Czynność nie została wykonana.'));
+ const st=[...document.querySelectorAll('.ui.cc.done .cc-status')].pop();   // karta pokazała „Potwierdzone” (Face ID), ale czynność się nie wykonała
+ if(st){st.textContent=T_('Nie wykonano');st.classList.add('cc-blad')}
+ await info({icon:'alert',tone:'warn',tl:1,title:T_('Czynność nie została wykonana'),body:esc(t)+' '+esc(T_('Nic nie zostało zmienione.'))});   // tl: przetłumaczone tutaj, bez drugiego tłumaczenia DOM
+ if(voice&&VOICE)speakText(t);
 }
 async function renderEvents(evs,voice){
  const speak=[];let qrEv=null;
@@ -84,7 +92,8 @@ async function renderEvents(evs,voice){
   else if(e.t==='multi'){multi(e.opcje,sel=>agentSend(sel.join(', '),{chip:true}),true);if(e.mow)speak.push(e.mow)}
   else if(e.t==='qrflow'){qrEv=e}
   else if(e.t==='koniec'){KONIEC=VOICE}
-  else if(e.t==='confirm'){await confirmCard({icon:e.icon,title:e.title,source:e.source,rows:e.rows||[],note:e.note||'',body:e.body||'',label:e.label||'Potwierdź',pojazd:e.pojazd||null,tl:e.tl,then:()=>agentConfirm(e.id,true),onCancel:()=>agentConfirm(e.id,false)});if(voice)speak.push(e.mow||((e.title?e.title+'. ':'')+'Sprawdź dane na karcie i potwierdź.'))}
+  else if(e.t==='blad_akcji'){await bladAkcji(e.tekst,false);if(voice)speak.push(e.tekst||'')}
+  else if(e.t==='confirm'){await confirmCard({icon:e.icon,title:e.title,source:e.source,rows:e.rows||[],note:e.note||'',body:e.body||'',label:e.label||'Potwierdź',pojazd:e.pojazd||null,tl:e.tl,then:()=>agentConfirm(e.id,true,e.podpis),onCancel:()=>agentConfirm(e.id,false,e.podpis)});if(voice)speak.push(e.mow||((e.title?e.title+'. ':'')+'Sprawdź dane na karcie i potwierdź.'))}
   if(VOICE&&(e.t==='qr'||e.t==='doc'||e.t==='confirm'))stageFrom(before);
  }
  if(qrEv){const c=WR;if(voice&&speak.length)speakText(speak.join(' '));setTimeout(()=>runQr(c,qrEv),voice?900:350);return}
@@ -234,7 +243,7 @@ async function initAgent(){
  $('#vkbd').onclick=()=>{exitVoice();setTimeout(()=>input.focus(),50)};
  const _exit=exitChat;exitChat=function(){if(VOICE)exitVoice();_exit()};
  const _sw=switchTo;switchTo=function(c){if(VOICE)exitVoice();_sw(c)};
- $('#cam').onclick=()=>{enterChat();act(()=>{addUser('📷 zdjęcie dowodu rejestracyjnego');agentSend('',{hidden:'[zdjęcie] Zdjęcie dowodu rejestracyjnego pojazdu. Odczyt: numer rejestracyjny WE 4K221, VIN WVWZZZAUZKW118204, data pierwszej rejestracji 14.03.2019, Volkswagen Golf. Właściciel: Marek Zieliński.'})})};
+ $('#cam').onclick=()=>{enterChat();act(()=>{addUser('📷 zdjęcie dowodu rejestracyjnego');agentSend('',{photo:true,hidden:'Zdjęcie dowodu rejestracyjnego pojazdu. Odczyt: numer rejestracyjny WE 4K221, VIN WVWZZZAUZKW118204, data pierwszej rejestracji 14.03.2019, Volkswagen Golf. Właściciel: Marek Zieliński.'})})};
  document.addEventListener('pointerdown',()=>audioCtx(),{once:true});
 }
 initAgent();

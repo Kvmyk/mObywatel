@@ -272,12 +272,12 @@ function pokazCofnij({tekst='Zrobione.',cofnij}){
 }
 function chips(opts,noT){
  const row=el('<div class="chips"></div>');if(noT)row.dataset.t='0';
- opts.forEach(o=>{const b=el(`<button>${o.label}</button>`);b.onclick=()=>act(()=>{row.remove();pending=null;addUser(o.say||o.label);o.go&&o.go()});row.append(b)});
+ opts.forEach(o=>{const b=document.createElement('button');b.textContent=o.label;b.onclick=()=>act(()=>{row.remove();pending=null;addUser(o.say||o.label);o.go&&o.go()});row.append(b)});
  msgs.append(row);end();
 }
 function multi(opts,next,noT){
  const row=el('<div class="chips"></div>'),sel=new Set();if(noT)row.dataset.t='0';
- opts.forEach(o=>{const b=el(`<button>${o}</button>`);b.onclick=()=>{sel.has(o)?sel.delete(o):sel.add(o);b.classList.toggle('sel')};row.append(b)});
+ opts.forEach(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{sel.has(o)?sel.delete(o):sel.add(o);b.classList.toggle('sel')};row.append(b)});
  const n=el('<button class="next">Dalej</button>');n.onclick=()=>{if(!sel.size)return;act(()=>{row.remove();const a=opts.filter(o=>sel.has(o));addUser(a.join(', '));next(a)})};row.append(n);
  msgs.append(row);end();
 }
