@@ -313,7 +313,7 @@ function emptyState(box=VIS.el){
 }
 function enterChat(){if(!app.classList.contains('chatting')){app.classList.add('chatting');emptyState();layout()}}
 function exitChat(){closeHist();app.classList.remove('chatting');input.blur();layout()}
-function send(t){if(!t)return;enterChat();act(()=>{addUser(t);route(t)})}
+function send(t){if(!t)return;enterChat();act(()=>{msgs.querySelectorAll('.chips').forEach(x=>x.remove());addUser(t);route(t)})}   // podpowiedzi z poprzedniej odpowiedzi są już nieaktualne
 
 /* ---------- rozmowy: osobne wątki z historią (w pamięci, do odświeżenia) ---------- */
 const CONVS=[];let VIS=null,WR=null,idleQ=[],convSeq=0;
