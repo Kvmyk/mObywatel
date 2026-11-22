@@ -34,7 +34,10 @@
   app.append(s);otwarty={s,powrot};
   s.querySelector('.ai-scrim').onclick=zamknij;s.querySelector('.ai-x').onclick=zamknij;
   if(podepnij)podepnij(s.querySelector('.ai-pb'));
-  requestAnimationFrame(()=>{s.classList.add('on');const f=s.querySelector('.ai-pb button,.ai-pb a')||s.querySelector('.ai-x');f&&f.focus()});
+  requestAnimationFrame(()=>{s.classList.add('on');
+   const pb=s.querySelector('.ai-pb'),f=s.querySelector('.ai-pb button,.ai-pb a');   // długi opis czytamy od góry: fokus na tytule, gdy pierwszy przycisk jest niżej, niż widać
+   if(f&&f.getBoundingClientRect().bottom-pb.getBoundingClientRect().top<=pb.clientHeight)f.focus();
+   else{const h=s.querySelector('#aiSheetH');h.tabIndex=-1;h.focus()}});
   return s;
  }
  function zamknij(przywroc=true){
@@ -56,11 +59,11 @@
  /* ---------- treści ---------- */
  function tekstDane(){
   if(tryb()==='ai'){const i=window.AGENT_INFO||{},pl=modelPl();
-   return 'Ta wersja wysyła treść rozmowy do modelu językowego'+(pl?' '+pl:'')+(i.provider&&i.provider!=='zgodny'?' (dostawca: '+esc(i.provider)+')':'')+'. '+
+   return 'Ta wersja wysyła treść rozmowy do modelu AI'+(pl?' '+pl:'')+(i.provider&&i.provider!=='zgodny'?' (dostawca: '+esc(i.provider)+')':'')+'. '+
     (i.anonimizacja?'<span>Numery PESEL, dokumentów, kont, telefonów i tablic, e-maile oraz Twoje imię, nazwisko i adres zamieniamy na znaczniki, zanim zobaczy je model.</span> ':'')+
     (i.dziennik_tresc?'<span>Serwer pokazu zapisuje dziennik rozmów z zamaskowanymi danymi.</span> ':'<span>Dziennik serwera nie zapisuje treści rozmowy, tylko jej długość i nazwy użytych usług.</span> ')+
     '<span>Nie wpisuj haseł ani danych innych osób bez ich zgody.</span>'}
-  return 'W tym pokazie rozmowa zostaje w Twoim telefonie, a osoby i dane są zmyślone. W prawdziwej usłudze treść rozmowy trafiałaby do modelu językowego na serwerach państwowych (np. Bielik albo PLLuM), a numery PESEL i dokumentów byłyby zamieniane na znaczniki, zanim zobaczy je model. Nie wpisuj haseł ani danych innych osób bez ich zgody.'}
+  return 'W tym pokazie rozmowa zostaje w Twoim telefonie, a osoby i dane są zmyślone. W prawdziwej usłudze treść rozmowy trafiałaby do modelu AI na serwerach państwowych (np. Bielik albo PLLuM), a numery PESEL i dokumentów byłyby zamieniane na znaczniki, zanim zobaczy je model. Nie wpisuj haseł ani danych innych osób bez ich zgody.'}
  /* ochrona danych i czynności w trybie AI (serwer: anonimizacja.py, ochrona.py) */
  function htmlOchrona(){
   if(tryb()!=='ai')return '';const i=window.AGENT_INFO||{};
@@ -69,16 +72,16 @@
   return `<p class="ai-lead">To program sztucznej inteligencji, a nie urzędnik.${tryb()==='demo'?' <b>Teraz działa tryb demo</b>: odpowiadają gotowe scenariusze, a nie model.':''}</p>
    <h3>Co potrafię</h3><ul class="ai-list ok"><li>pokazać Twoje dokumenty i terminy (dowód, OC, badanie, podatki),</li><li>wyjaśnić prostymi słowami pismo z urzędu,</li><li>przygotować wniosek albo płatność, którą sam${typeof OS!=='undefined'&&OS.plec==='K'?'a':''} potwierdzasz na karcie,</li><li>podpowiedzieć, gdzie załatwić sprawę, której nie ma w aplikacji.</li></ul>
    <h3>Czego nie zrobię</h3><ul class="ai-list no"><li>nie wydam decyzji: decyduje zawsze urząd (np. ZUS, gmina, USC),</li><li>nie udzielę porady prawnej ani nie zinterpretuję przepisów,</li><li>niczego nie wyślę bez Twojego potwierdzenia,</li><li>nie zastąpię lekarza, prawnika ani urzędnika.</li></ul>
-   <h3>Mogę się pomylić</h3><p>Pod odpowiedzią pokazuję źródło (rejestr albo urząd) i datę danych. Ważne sprawy sprawdź w źródle albo zadzwoń na infolinię mObywatela: <a href="tel:${INFOLINIA_TEL}">${INFOLINIA}</a>.</p>
+   <h3>Mogę się pomylić</h3><p>Pod odpowiedzią, w „Sprawdź tę odpowiedź”, widać, skąd jest informacja (np. z bazy urzędu) i z którego dnia. Ważne sprawy sprawdź w źródle albo zadzwoń na infolinię mObywatela: <a href="tel:${INFOLINIA_TEL}">${INFOLINIA}</a>.</p>
    <h3>Twoje dane w rozmowie</h3><p>${tekstDane()}</p>
    ${htmlOchrona()}
    <p class="ai-small">Informujemy o tym zgodnie z art. 50 rozporządzenia o sztucznej inteligencji (AI Act).</p>`}
  function pokazInfo(){pokazEkran('asystent-info')}
 
  function htmlPomoc(){const urz=(typeof OS!=='undefined'&&OS.urzad)||'urząd gminy';
-  return `<a class="ai-row" href="tel:${INFOLINIA_TEL}"><b>Zadzwoń na infolinię mObywatela</b><small>${INFOLINIA}, odbierze człowiek</small></a>
-   ${window.Ekrany&&window.Ekrany.konsultant?'<button type="button" class="ai-row" data-a="konsultant"><b>Porozmawiaj z konsultantem</b><small>Podsumowanie sprawy i kod rozmowy, żeby nie opowiadać wszystkiego od nowa</small></button>':''}
-   <div class="ai-row"><b>Załatw w urzędzie</b><small>Każdą sprawę z aplikacji możesz załatwić też osobiście. Twój urząd: ${esc(urz)}.</small></div>
+  /* jedna droga do człowieka: konsultant to infolinia z kodem rozmowy; bez ekranu konsultanta zostaje sam numer */
+  return `${window.Ekrany&&window.Ekrany.konsultant?`<button type="button" class="ai-row" data-a="konsultant"><b>Porozmawiaj z konsultantem</b><small>Infolinia ${INFOLINIA}, odbierze człowiek. Podasz kod rozmowy i nie musisz opowiadać sprawy od nowa.</small></button>`:`<a class="ai-row" href="tel:${INFOLINIA_TEL}"><b>Zadzwoń na infolinię mObywatela</b><small>${INFOLINIA}, odbierze człowiek</small></a>`}
+   <div class="ai-row ai-row-tekst"><b>Załatw w urzędzie</b><small>Każdą sprawę z aplikacji możesz załatwić też osobiście. Twój urząd: ${esc(urz)}.</small></div>
    ${window.Ekrany&&window.Ekrany.bliscy?'<button type="button" class="ai-row" data-a="bliscy"><b>Pomoc bliskiej osoby</b><small>Upoważnij kogoś do konkretnej sprawy, bez podawania hasła</small></button>':''}
    <button type="button" class="ai-row" data-a="info"><b>Co potrafi asystent AI</b><small>Czego nie zrobi i dokąd idą dane rozmowy</small></button>`}
  function pokazPomoc(){arkusz('Pomoc',htmlPomoc(),el=>{
@@ -99,7 +102,7 @@
   const dane=tryb()==='ai'?((window.AGENT_INFO||{}).anonimizacja?'Treść rozmowy trafia do modelu AI, ale PESEL, numery dokumentów i Twój adres model widzi tylko jako znaczniki.':'Treść rozmowy trafia do modelu AI, a serwer pokazu zapisuje dziennik rozmów.'):'W trybie demo treść rozmowy zostaje w tej przeglądarce.';
   arkusz('Rozmawiasz z asystentem AI',`<p>Jestem programem sztucznej inteligencji. Decyzje podejmuje urząd. Mogę się pomylić. Ważne informacje sprawdź w źródle.</p>
    <p>${dane}</p>
-   <div class="ai-nav"><button type="button" class="ai-btn primary" data-a="rozumiem">Rozumiem</button><a class="ai-more" href="#dane" data-a="wiecej">Więcej</a></div>`,el=>{
+   <div class="ai-nav"><button type="button" class="ai-btn primary" data-a="rozumiem">Rozumiem</button><a class="ai-more" href="#dane" data-a="wiecej">Powiedz więcej</a></div>`,el=>{
    el.querySelector('[data-a="rozumiem"]').onclick=zamknij;
    el.querySelector('[data-a="wiecej"]').onclick=e=>{e.preventDefault();pokazInfo()};
   }).classList.add('intro');
@@ -116,7 +119,7 @@
     Daty pochodzą z danych (aktualizacja karty usługi), nie z zegara przeglądarki. */
  const Tt=t=>window.T?window.T(t):t;
  const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
- const BEZ_ZRODEL=/^(anulowałem|przerwałem|tego w tej wersji|nie masz internetu|nie udało|nic nie|gotowe\.?$|dziękuję|cześć)/i;
+ const BEZ_ZRODEL=/^(anulowałem|przerwałem|tego w tej wersji|nie masz internetu|nie udało|nic nie|gotowe\.?$|dziękuję|cześć|wklej|podaj|napisz|wybierz|zrób zdjęcie)/i;   // źródło tylko pod odpowiedzią, nie pod prośbą o dane
  function dataZrodla(s){
   const t=String(s==null?'':s).trim();if(!t)return '';
   const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(t);
@@ -158,7 +161,8 @@
     const msgs=n.matches('.msg.bot')?[n]:[...n.querySelectorAll?n.querySelectorAll('.msg.bot'):[]];
     msgs.forEach(m=>{
      if(m.querySelector('.ai-zrodla')||m.dataset.zrodlo==='0')return;
-     const t=(m.textContent||'').replace(/\s+/g,' ').trim();
+     const k=m.cloneNode(true);k.querySelectorAll('.chat-sr,.czytaj').forEach(x=>x.remove());   // bez ukrytego „Asystent:” (chat-a11y.js), inaczej wzorce z ^ nie działają
+     const t=(k.textContent||'').replace(/\s+/g,' ').trim();
      if(!t||t.includes('?')||BEZ_ZRODEL.test(t))return;   // pytanie (także złożone z kilku zdań) nie jest odpowiedzią opartą na danych
      dodajZrodloDemo(m,zr);
     });
