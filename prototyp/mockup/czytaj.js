@@ -9,13 +9,14 @@
  const lektor=()=>window.AGENT_TRYB==='ai'&&!!(window.AGENT_INFO&&window.AGENT_INFO.tts);
  const IKONA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
  const STOP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
- const POMIN='.glos-podglad,.ocena,.ks-karta';
+ const POMIN='.glos-podglad,.ocena,.ks-karta,.cc,.foto-odczyt';   // kartę potwierdzenia czyta dymek nad nią
+ const Tt=t=>window.T?window.T(t):t;
  let gra=null;
 
  function ustaw(b,czyta){
   if(!b)return;
   b.setAttribute('aria-pressed',String(czyta));b.classList.toggle('czyta',czyta);
-  b.innerHTML=(czyta?STOP:IKONA)+`<span>${czyta?'Zatrzymaj czytanie':'Przeczytaj na głos'}</span>`;
+  b.innerHTML=(czyta?STOP:IKONA)+`<span class="czytaj-et">${Tt(czyta?'Zatrzymaj czytanie':'Przeczytaj na głos')}</span>`;   // sama ikona na ekranie, nazwa dla czytników; napis widać w Widoku prostym
  }
  function zatrzymaj(){
   const g=gra;gra=null;if(!g)return;
@@ -25,7 +26,7 @@
  }
 
  /* tekst do przeczytania: wiadomość bez dopisków albo karta (tytuł, treść, wiersze „etykieta: wartość”, uwagi) */
- const czysty=el=>{if(!el)return '';const k=el.cloneNode(true);k.querySelectorAll('.czytaj,.ai-src,button,svg').forEach(x=>x.remove());return k.textContent.replace(/\s+/g,' ').trim()};
+ const czysty=el=>{if(!el)return '';const k=el.cloneNode(true);k.querySelectorAll('.odp-akcje,.ai-zr-body,.czytaj,.ai-src,button,svg').forEach(x=>x.remove());return k.textContent.replace(/\s+/g,' ').trim()};
  const zdanie=t=>t&&!/[.!?:]$/.test(t)?t+'.':t;
  function tekst(el){
   if(el.matches('.msg'))return czysty(el);
@@ -64,11 +65,11 @@
  }
 
  function dodaj(el){
-  if(!(el instanceof HTMLElement)||!el.matches('.msg.bot,.ui')||el.matches(POMIN)||el.querySelector(':scope > .czytaj'))return;
+  if(!(el instanceof HTMLElement)||!el.matches('.msg.bot,.ui')||el.matches(POMIN)||el.querySelector('.czytaj'))return;
   if(el.closest('.empty'))return;
   const b=document.createElement('button');b.type='button';b.className='czytaj';ustaw(b,false);
   b.onclick=e=>{e.stopPropagation();czytaj(b,el)};
-  el.append(b);
+  (window.AsystentInfo&&window.AsystentInfo.rzadAkcji?window.AsystentInfo.rzadAkcji(el):el).append(b);
  }
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{
   if(!(n instanceof HTMLElement))return;
