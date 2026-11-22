@@ -229,6 +229,49 @@ PERSONY['kacper'] = dict(
     zalatwienia_extra=[['Miejsce głosowania', 'jesteś w rejestrze w Elblągu, możesz na stałe przepisać się do obwodu w Gdańsku']],
 )
 
+# ---------------------------------------------------------------- Stanisław Wójcik: emeryt (72 lata) z gminy Bodzentyn, bez samochodu (spójny z osoby.js)
+PERSONY['stanislaw'] = dict(
+    id='stanislaw', plec='M', dop='Stanisława', okolica='Bodzentyn', miasto='Bodzentyn',
+    osoba=dict(imie='Stanisław', nazwisko='Wójcik', pesel='54030812359', data_urodzenia='08.03.1954', miejsce_urodzenia='Kielce',
+               adres='ul. Świętokrzyska 4, 26-010 Bodzentyn', telefon='+48 604 331 872', email='stanislaw.wojcik@poczta.pl'),
+    rodzina=[dict(rola='żona', imie='Janina Wójcik (zm. 2023)', pesel=pesel('560714', '082', 6), mobywatel=False),
+             dict(rola='syn', imie='Marcin Wójcik', pesel=pesel('820419', '115', 7), wiek=44),
+             dict(rola='córka', imie='Agnieszka Wójcik', pesel=pesel('850902', '231', 4), wiek=41)],
+    rodzina_opis='wdowiec, syn Marcin i córka Agnieszka (dorośli)',
+    drugi_rodzic='', drugi_rodzic_dop='', nazwisko_dziecka=('Wójcik', 'Wójcik'), rodzice='Stanisław Wójcik',
+    szpital='Szpital Wojewódzki, Kielce', zameldowanie_krotko='ul. Świętokrzyska 4', usc='USC Bodzentyn',
+    dokumenty={'dowod': dict(nazwa='Dowód osobisty', numer='CAX 413208', wazny_do='2029-06-14', organ='Burmistrz Miasta i Gminy Bodzentyn', e_dowod=True),
+               'prawo_jazdy': dict(nazwa='Prawo jazdy', numer='00128/79/0261', wazny_do='bezterminowo, wymiana do 19.01.2033', kategorie='B'),
+               'legitymacja': dict(nazwa='Legitymacja emeryta-rencisty', numer='0 512 884', wazny_do='bezterminowo', wydal='ZUS Oddział w Kielcach')},
+    paszport_opis='brak paszportu, do krajów UE wystarczy dowód', dzieci_paszporty='nie dotyczy',
+    pojazdy=[], pojazdy_dawne=['Wyrejestrowanie pojazdu Fiat Seicento KKI 2R40', 'zakończona 04.2022'],
+    wydzial_komunikacji='Starostwo Powiatowe w Kielcach, wydział komunikacji',
+    urzad='Urząd Miasta i Gminy Bodzentyn, ul. Świętokrzyska 6', urzad_paszportowy='Świętokrzyski Urząd Wojewódzki, Kielce',
+    naleznosci=[dict(id='POD-NIER-ROL', tytul='Podatek od nieruchomości i rolny, ostatnia rata 2026', kwota=312.0, termin='2026-11-12', wierzyciel='Urząd Miasta i Gminy Bodzentyn',
+                     kanal='eplatnosci', metody=['BLIK'])],
+    mandaty=[],
+    skrzynka=[dict(id='ZUS-3', od='ZUS Oddział w Kielcach', temat='Decyzja o ponownym ustaleniu wysokości emerytury', doreczono='2026-10-12', termin=None,
+                   tresc='ZUS przeliczył emeryturę po doliczeniu zaświadczenia o zarobkach z lat 1985–1990. Od następnej wypłaty dostaniesz 3 412,60 zł brutto zamiast 3 288,15 zł. Wyrównanie 373,35 zł przyjdzie razem z wypłatą. Jeśli się nie zgadzasz, odwołanie do sądu składasz przez ZUS, w ciągu miesiąca od doręczenia, czyli do 12.11.2026. Jeśli się zgadzasz, nic nie musisz robić.', przeczytana=False)],
+    pliki=[dict(nazwa='Decyzja ZUS o emeryturze.pdf', opis='świadczenie nr 0 512 884, emerytura od 03.2019'),
+           dict(nazwa='Akt zgonu Janiny Wójcik.pdf', opis='odpis skrócony aktu zgonu żony, 2023')],
+    pesel_stan='niezastrzeżony', pesel_hist=[], pesel_spr=[['02.10.2026', 'Bank Spółdzielczy w Chmielniku, wynik: niezastrzeżony']],
+    sprawy=[['Podatek od nieruchomości i rolny', 'do zapłaty 312 zł do 12.11.2026'], ['Decyzja ZUS o wysokości emerytury', 'odebrana 12.10.2026, odwołanie do 12.11.2026'],
+            ['Zgłoszenie zgonu żony w USC', 'zakończona 2023']],
+    emerytura=dict(skladki='emerytura od 03.2019', subkonto='świadczenie wypłacane', wiek=65, tabela={65: 3412}, krok=0.0),
+    punkty=dict(punkty=0, limit=24, wykroczenia=[]),
+    recepty=[dict(osoba='Stanisław', lek='Metformax 500 mg, 60 tabletek', wazna_do='27.10.2026', kod='2265'),
+             dict(osoba='Stanisław', lek='Polpril 5 mg, 28 tabletek', wazna_do='07.11.2026', kod='4417'),
+             dict(osoba='Stanisław', lek='Bisocard 5 mg, 30 tabletek', wazna_do='11.12.2026', kod='9032')],
+    kursy=KURSY_W('Bodzentyn', 'Kielce', 'Kielce', 'Skarżysko-Kamienna'),
+    wybory=dict(obwod='nr 2', lokal='Gminny Ośrodek Kultury, ul. Kielecka 12, Bodzentyn', krotko='GOK, ul. Kielecka 12'),
+    firma=dict(ceidg='brak działalności gospodarczej', krs=[], rows=[['CEIDG', 'brak działalności'], ['KRS', 'brak funkcji w podmiotach']]),
+    ksiegi=[dict(numer='KI1K/00045123/7', opis='dom z działką, ul. Świętokrzyska 4', wlasnosc='własność, Stanisław Wójcik')],
+    partnerzy_kdr=[],
+    bilety=[],
+    konto='PL •• 3318', liczba_osob=1,
+    zalatwienia_extra=[['Legitymacja emeryta', 'ważna bezterminowo, ulga 37% na 2 przejazdy pociągiem w roku']],
+)
+
 DOMYSLNA = 'marta'
 _ctx = threading.local()
 def ustaw(osoba):

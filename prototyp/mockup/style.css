@@ -509,6 +509,8 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 .wait i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:pulse 1s infinite}
 .okbar{display:flex;align-items:center;gap:8px;background:var(--ok-wash);color:var(--ok);border-radius:14px;padding:11px 14px;margin-bottom:12px}
 .okbar svg{width:20px;height:20px}.okbar b{font-size:max(var(--text-floor,0rem),1rem)}.okbar span{margin-left:auto;font-size:max(var(--text-floor,0rem),0.8125rem);opacity:.85}
+.zweryf{display:flex;align-items:center;gap:.375rem;margin:-.25rem 0 .75rem;padding:0 .25rem;color:var(--ok);font-size:max(var(--text-floor,0rem),0.8125rem);font-weight:600}
+.zweryf[hidden]{display:none}.zweryf svg{flex:none;width:1.125rem;height:1.125rem}
 .person{display:flex;align-items:center;gap:14px;padding:6px 4px 14px}
 .pav{flex:none;width:64px;height:64px;border-radius:18px;background:linear-gradient(140deg,#d9dee8,#bcc4d3);color:#475066;display:grid;place-items:center;font-size:1.375rem;font-weight:700}
 .person b{display:block;font-size:1.25rem;font-weight:700;letter-spacing:-.01em}.person small{font-size:max(var(--text-floor,0rem),0.8125rem);color:var(--ink2)}
@@ -671,6 +673,7 @@ button, .strip, .face .live, .face .reveal {min-width:44px;min-height:44px}
 .rsum b,.rsum small,.tl em,.hmenu .mt b,.hmenu .mt small,.lmenu .mt small{white-space:normal}
 .strip .st b,.strip .st small,.strip em,.gcap b,.gcap span{white-space:normal;line-height:1.2}
 .strip{height:auto!important;min-height:64px;padding-block:6px}
+.strip .pill{flex:0 1 auto;max-width:36%;white-space:normal;text-align:center}   /* długa plakietka (np. „OC Transportera za 16 dni”) nie wypycha tekstu paska do zera */
 .phone[data-v="lista"] .alt{height:auto!important;max-height:var(--list-room,100%);overflow-y:auto}
 .qbtns{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
 .qcard{color:#111}

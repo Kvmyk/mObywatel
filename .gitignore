@@ -5,3 +5,4 @@ prototyp/serwer/agent.log
 prototyp/serwer/i18n/_zrodla.json
 __pycache__/
 .env
+prototyp/serwer/agent.log.*

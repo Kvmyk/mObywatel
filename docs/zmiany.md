@@ -78,6 +78,17 @@ Można też samemu upoważnić bliską osobę. Podpowiedź „Jakie recepty ma m
 **12. Znak mObywatela z wpisaniem kodu i minimalnym zakresem danych.** Dane można przekazać także przez wpisanie kodu, bez skanowania, i tylko w potrzebnym zakresie (np. sama pełnoletność). Wzór: Singpass Myinfo [01 §6.4, 04].
 *Komu pomaga:* osobom, którym aparat albo skanowanie sprawia kłopot (skargi na QR [01 §3.1]), i każdemu, kto nie chce oddawać więcej danych, niż trzeba.
 
+## Bezpieczeństwo asystenta AI
+
+W oficjalnym prototypie przeglądarka przechowuje całą rozmowę, a serwer jej wierzy. Mogła więc dopisać „potwierdzono Face ID” albo podmienić dane wniosku już po pokazaniu karty. Pseudonimizacja danych działała tylko przy jednym dostawcy modelu. Uzupełniliśmy zabezpieczenia (kod: `prototyp/serwer/ochrona.py` i `anonimizacja.py`):
+- **Karta potwierdzenia z podpisem serwera.** Każda karta ma podpis HMAC: rodzaj czynności, jej dane i stan sprawy. Serwer wykona czynność tylko z tym podpisem, raz, i jeszcze raz liczy podgląd. Gdy coś się nie zgadza, aplikacja pokazuje „Czynność nie została wykonana” i nigdy nie zgłasza sukcesu. Wyniki narzędzi w historii też są podpisane, a historia może zawierać wyłącznie wiadomości użytkownika i asystenta.
+- **Model nie widzi danych osobowych, niezależnie od dostawcy.** PESEL, numery dowodu, paszportu, prawa jazdy, kont, telefonów, tablic i VIN, e-maile oraz imię, nazwisko i adres osoby serwer zamienia na znaczniki. Po odpowiedzi wstawia dane z powrotem, także do argumentów wniosku. Ta sama zasada obowiązuje przy tłumaczeniu rozmowy. Sprawdzenie: `python prototyp/serwer/sprawdz_pii.py`.
+- **Odporność na wstrzykiwanie poleceń.** Wyniki rejestrów, karty gov.pl i dane od drugiej osoby trafiają do modelu jako `<dane_niezaufane>`, a prompt systemowy zabrania wykonywania poleceń z tych danych. Znaczniki „[głos]” i „[zdjęcie]” dopisuje serwer, więc wpisany tekst nie podszyje się pod odczyt aparatu. Tekst od modelu (karty, przyciski) aplikacja pokazuje jako tekst, a nie jako HTML.
+- **Serwer pokazu.** Dziennik nie zapisuje treści rozmowy, tylko długości i nazwy narzędzi. Pełną, zamaskowaną treść włącza `AGENT_LOG_TRESC=1`. Dziennik jest rotowany po 5 MB. Serwer ma też limity wielkości zapytań i liczby zapytań z jednego adresu (komunikat 429 po polsku) oraz blokadę zapytań z innych stron. Komunikaty błędów nie ujawniają szczegółów, tylko numer zdarzenia. Dochodzą nagłówki CSP, nosniff i Referrer-Policy, a listing katalogów jest wyłączony. Klucz API trafia wyłącznie do hosta, dla którego go podano. Klucze można trzymać w `prototyp/serwer/.env`.
+- **Znak mObywatela.** Urządzenie dostaje od serwera 128-bitowy klucz. Skaner dostaje jednorazowy nonce tylko dla zeskanowanego odbiorcy, a sprawdzanie kodów ma limit. Dane są podpisane przez serwer, więc odbiorca widzi „Zweryfikowane przez serwer” dopiero wtedy, gdy podpis się zgadza.
+
+*Komu pomaga:* każdemu, kto powierza asystentowi sprawę z PESEL-em albo płatnością. Zespołowi, który przeniesie prototyp na serwery państwowe, bo dostaje gotowy wzór zabezpieczeń zamiast obietnicy „dane są bezpieczne”.
+
 ## Dokumentacja
 
 **17. Dokumentacja.** Cztery raporty z badań ze wszystkimi źródłami ([docs/research/](research/)), ten opis zmian i tekst zgłoszenia ([opis-zgloszenia.md](opis-zgloszenia.md)).

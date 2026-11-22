@@ -41,6 +41,8 @@ h1{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}
 @keyframes pulse{50%{transform:scale(1.5)}}
 .okhead{display:flex;align-items:center;gap:10px;background:#e7f6ec;color:var(--ok);border-radius:14px;padding:12px 16px;font-weight:600;margin-bottom:18px}
 .okhead small{margin-left:auto;font-weight:500;opacity:.85}
+.zweryf{display:flex;align-items:center;gap:6px;margin:-10px 0 16px;padding:0 4px;color:var(--ok);font-size:.875rem;font-weight:600}
+.zweryf[hidden]{display:none}.zweryf svg{flex:none;width:1.125rem;height:1.125rem}
 .person{display:flex;gap:20px;align-items:flex-start}
 .ph{flex:none;width:110px;height:142px;border-radius:12px;background:#e9eef5 50% 30%/cover no-repeat;box-shadow:0 0 0 1px var(--line)}
 .dl{flex:1}
@@ -112,6 +114,7 @@ h1{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}
  </div>
  <div class="box id hidden" id="wynik">
   <div class="okhead">✓ Tożsamość potwierdzona przez mObywatel<small id="godz"></small></div>
+  <p class="zweryf" id="zweryf" role="status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5.5 6v5c0 4.3 2.8 7.8 6.5 9.5 3.7-1.7 6.5-5.2 6.5-9.5V6z"/><path d="m9.2 12 2 2 3.6-3.8"/></svg><span>Zweryfikowane przez serwer</span></p>
   <div class="person"><div class="ph" id="foto"></div><div class="dl" id="dl"></div></div>
   <button class="btn">Przejdź do płatności</button><button class="link" id="reset">Zacznij od nowa</button>
  </div>
@@ -120,6 +123,7 @@ h1{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}
 <script src="sylwetki.js?v=16"></script>
 <script>
 const DEV='web'+Math.random().toString(36).slice(2,10);
+let KLUCZ=null;   // klucz urządzenia od serwera (pierwszy beat)
 const KTO='Autoplus Wypożyczalnia Samochodów';
 const CEL='prawo_jazdy';
 const ZAKRES=[['Zdjęcie','foto'],['Imię i nazwisko','imie_nazwisko'],['Prawo jazdy','prawo_jazdy']];
@@ -141,14 +145,14 @@ const st=document.getElementById('state');
 function setState(c,t){st.className='state '+c;const span=st.querySelector('span');if(span.textContent!==t)span.textContent=t}
 function odbierz(share){
  if(done)return false;
- if(share.ok&&share.dane)pokaz(share.dane);
+ if(share.ok&&share.dane){pokaz(share.dane);weryfikuj(share)}
  else setState('no','Druga osoba odmówiła. Możesz poprosić ponownie.');
  return true;
 }
 async function beat(){
  if(done||!znakServer)return;
  const invitation=zaproszenie();
- try{const r=await fetch('/api/znak/beat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:DEV,...invitation})});const j=await r.json();
+ try{const r=await fetch('/api/znak/beat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:DEV,klucz:KLUCZ,...invitation})});const j=await r.json();if(j.klucz)KLUCZ=j.klucz;
   if(j.zmien&&clock.token===invitation.token)clock.rotate();
   if(j.otrzymane?.length){j.otrzymane.forEach(odbierz);return}
   if(j.skanuje)setState('tel','Potwierdź przekazanie danych na telefonie.');
@@ -156,6 +160,12 @@ async function beat(){
  }catch(e){}
 }
 setInterval(beat,1000);beat();
+/* „Zweryfikowane przez serwer” tylko po potwierdzeniu podpisu danych przez serwer */
+async function weryfikuj(share){
+ if(!share.podpis||!znakServer)return;
+ try{const r=await fetch('/api/znak/weryfikuj',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({do:DEV,item:share})});const j=await r.json();
+  if(j.ok&&done)document.getElementById('zweryf').hidden=false}catch(e){}
+}
 function pokaz(d){
  done=true;
  const rows=(d.rows||[]).filter(r=>r[1]!=='foto');
@@ -167,6 +177,7 @@ function pokaz(d){
 }
 document.getElementById('reset').onclick=()=>{
  done=false;
+ document.getElementById('zweryf').hidden=true;
  clock.rotate();
  document.getElementById('dl').replaceChildren();
  document.getElementById('foto').style.backgroundImage='';
