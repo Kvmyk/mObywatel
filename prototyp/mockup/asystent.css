@@ -11,13 +11,13 @@
 .ai-pomoc:focus-visible,.ai-btn:focus-visible,.ai-row:focus-visible,.ai-x:focus-visible,.ai-more:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
 
 /* „Sprawdź tę odpowiedź”: źródła, data aktualizacji, instytucja i model (asystent-info.js, dodajZrodla) */
-.ai-zrodla{margin-top:.375rem;font-size:.875rem;line-height:1.4;color:var(--ink2)}
-.ai-zrodla summary{display:inline-flex;align-items:center;gap:.25rem;min-height:2.75rem;padding:0 .25rem;margin-left:-.25rem;border-radius:.5rem;font-weight:600;color:var(--red-dark);cursor:pointer;list-style:none}
-.ai-zrodla summary::-webkit-details-marker{display:none}
-.ai-zrodla summary svg{width:1rem;height:1rem;flex:none;transition:transform .2s var(--ease)}
-.ai-zrodla[open] summary svg{transform:rotate(180deg)}
-.ai-zrodla summary:focus-visible,.ai-zr-lista a:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
-.ai-zr-body{margin:0 0 .25rem;padding:.625rem .75rem;border-radius:.875rem;background:var(--surface);box-shadow:0 0 0 1px var(--hair)}
+.odp-akcje{display:flex;flex-wrap:wrap;align-items:center;gap:0 .25rem;margin:.25rem 0 0}
+.zr-toggle{display:inline-flex;align-items:center;gap:.25rem;min-height:2.75rem;padding:0 .5rem 0 0;border-radius:.5rem;color:var(--ink2);font-size:max(var(--text-floor,0rem),.875rem);font-weight:600;line-height:1.2;text-align:left}
+.zr-toggle svg{width:1rem;height:1rem;flex:none;transition:transform .2s var(--ease)}
+.zr-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.zr-toggle:focus-visible,.ai-zr-lista a:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+.ai-zr-body[hidden]{display:none}
+.ai-zr-body{margin:0 0 .25rem;font-size:.875rem;line-height:1.4;color:var(--ink2);padding:.625rem .75rem;border-radius:.875rem;background:var(--surface);box-shadow:0 0 0 1px var(--hair)}
 .ai-zr-lista{margin:0;padding:0;list-style:none}
 .ai-zr-lista li{display:flex;flex-direction:column;gap:.0625rem;padding:.5rem 0;border-top:1px solid var(--hair)}
 .ai-zr-lista li:first-child{padding-top:0;border-top:0}
@@ -33,9 +33,6 @@
 .tura .typing{padding:0}
 .tura-tekst{min-width:0;overflow-wrap:anywhere}
 .tura-dluzej{flex-basis:100%;margin:0;font-size:.875rem;color:var(--warn);font-weight:600}
-.tura-stop{margin-left:auto;min-height:2.75rem;padding:0 1rem;border-radius:1.375rem;background:var(--surface);color:var(--ink);font-size:.9375rem;font-weight:600;box-shadow:0 0 0 1px var(--edge)}
-.tura-stop:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
-.tura-stop:active{background:var(--muted-surface)}
 
 /* karta potwierdzenia: wysyłanie i błąd (agent.js, potwierdzNaSerwerze) */
 .cc-actions[hidden]{display:none}   /* .ui .actions ma display:flex, więc samo hidden nie wystarcza */
@@ -48,6 +45,8 @@
 .composer.zajety .bar{opacity:.75}
 .composer.zajety input{cursor:progress}
 .send:disabled{opacity:.45}
+.send.stop{background:var(--ink);color:var(--bg)}   /* Zatrzymaj w miejscu przycisku wysyłania */
+.send.stop svg{width:1.25rem;height:1.25rem}
 .msgs.tura-trwa :is(.chips button,.cc-actions .btn){opacity:.5;cursor:progress}
 
 /* menu historii: usuwanie rozmów (historia.js) */
@@ -137,6 +136,7 @@ a.ai-row b{color:var(--red-dark)}
 
 /* Dostępna rozmowa i podgląd rozpoznanej wypowiedzi. */
 .chat-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.chat-jump:not(:focus){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);border:0;white-space:nowrap}   /* skrót dla klawiatury i czytników: widoczny dopiero po fokusie */
 .chat-jump{position:relative;flex:none;align-self:flex-end;margin:.25rem 1rem;z-index:1;max-width:calc(100% - 2rem);min-height:2.75rem;padding:.5rem .75rem;border:1px solid var(--edge);border-radius:1rem;background:var(--surface);color:var(--ink);font:inherit;line-height:1.4}
 .chat-jump[hidden]{display:none}
 .glos-preview{position:absolute;z-index:97;inset:auto .75rem max(1rem,env(safe-area-inset-bottom));max-height:85%;overflow:auto;padding:1rem;border:2px solid var(--edge);box-shadow:0 0 0 100vmax var(--scrim);color:var(--ink);background:var(--surface)}
@@ -169,3 +169,9 @@ a.ai-row b{color:var(--red-dark)}
 .chat .sheethd .sheet-tools{grid-row:2;flex-wrap:wrap}
 .chat .sheethd .sheet-actions{grid-column:2}
 .chat .sheethd .sheet-actions .ai-pomoc,html:not(.tryb-prosty) .chat .sheethd .sheetx{flex:none;min-width:44px;min-height:44px;width:clamp(44px,2.75rem,56px);height:clamp(44px,2.75rem,56px)}
+
+/* programowy fokus na karcie lub odpowiedzi (czytnik ekranu): cichy kontur zamiast niebieskiej ramki */
+.msgs [tabindex="-1"]:focus-visible{outline:.125rem solid var(--ink3);outline-offset:.125rem;border-radius:.5rem}
+
+/* historia rozmów: podgląd ostatniej odpowiedzi w dwóch wierszach */
+.hmenu .mt small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
