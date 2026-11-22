@@ -9,18 +9,44 @@ _lock = threading.Lock()
 _idx = None
 
 STOP = set('i w z na do o od się nie że to jak co czy lub albo oraz a ale po przez dla jest są być może musisz możesz twoje twój twoja twoim swoje jeśli gdy ten ta te tym tego które który która jako przy także też już tylko ma mają dane danych'.split())
+OGOLNE = set('wniosek wniosku wnioskiem wnioski zlozyc zalatwic zglosic prosze sprawdzic szukam potrzebuje gdzie online moge chce aplikacji zrobic za ze'.split())
+GRUPY = {
+    'dowod': r'dowod(?:em|zie|owi|u|ow|y|ami|ach)?|mdowod',
+    'paszport': r'paszport\w*',
+    'pojazd': r'pojazd\w*|samochod\w*|aut(?:o|a|em|ach|ami)',
+    'kolizja': r'kolizj\w*|stlucz\w*|mstluczka',
+    'dziecko': r'dziec\w*|dzieck\w*|noworod\w*',
+    'urodzenie': r'urodz\w*|narodz\w*',
+    '800plus': r'800(?:\+|plus)?',
+    'mandat': r'mandat\w*',
+    'sprzedaz': r'sprzeda\w*|zby\w*',
+    'utrata': r'zgub\w*|utrat\w*|ukrad\w*|kradzie\w*',
+    'rejestracja': r'rejestrac\w*|zarejestr\w*|przerejestr\w*',
+    'wybory': r'wybor\w*|glosow\w*',
+    'zastrzezenie': r'zastrze\w*',
+    'pesel': r'pesel\w*',
+    'historia': r'histori\w*',
+    'dorosly': r'dorosl\w*|pelnolet\w*',
+    'tymczasowy': r'tymczasow\w*',
+    'zawieszenie': r'zawies\w*|zablok\w*|odblok\w*',
+    'sms': r'sms',
+}
+_WZORCE = [(n, re.compile(p)) for n, p in GRUPY.items()]
 
 def _bez(s):
     return ''.join(c for c in unicodedata.normalize('NFKD', s) if not unicodedata.combining(c)).replace('ł', 'l').replace('Ł', 'L')
 
 def tokeny(s):
     out = []
-    for w in re.findall(r'[0-9a-ząćęłńóśźż+\-]+', s.lower()):
+    for w in re.findall(r'[0-9a-z+]+', _bez(s.lower()).replace('800 plus', '800plus')):
         w = w.strip('-')
-        if len(w) < 2 or w in STOP: continue
-        w = _bez(w)
-        out.append(w[:6])          # prosty „rdzeń”: polska fleksja zmienia głównie końcówki
+        if len(w) < 2 or w in STOP_NORM or w in OGOLNE: continue
+        lemma = next((n for n, p in _WZORCE if p.fullmatch(w)), None)
+        rdzen = re.sub(r'(owego|owemu|owych|ami|ach|owie|enie|ania|ego|owej|owi|em|om|ow|ie|a|u|y)$', '', w) if len(w) > 4 else w
+        out.append(lemma or rdzen)
     return out
+
+STOP_NORM = {_bez(w) for w in STOP}
 
 def _sekcje(k):
     v = k.get('sekcje') or '[]'
@@ -46,28 +72,27 @@ def _wczytaj():
     with _lock:
         if _idx is not None: return _idx
         karty, frag = {}, []
-        pk, pf = os.path.join(KAT, 'cards.jsonl'), os.path.join(KAT, 'chunks.jsonl')
-        if not (os.path.exists(pk) and os.path.exists(pf)):
-            _idx = dict(karty={}, frag=[], df={}, avg=1, N=0, post={}, tyt={}); return _idx
-        pliki_k = [pk] + [os.path.join(KAT, f) for f in sorted(os.listdir(KAT)) if f.endswith('_cards.jsonl')]
-        pliki_f = [pf] + [os.path.join(KAT, f) for f in sorted(os.listdir(KAT)) if f.endswith('_chunks.jsonl')]
+        nazwy = set(os.listdir(KAT)) if os.path.isdir(KAT) else set()
+        pary = [(f, f[:-len('cards.jsonl')] + 'chunks.jsonl') for f in sorted(nazwy)
+                if f == 'cards.jsonl' or f.endswith('_cards.jsonl')]
+        pary = [(os.path.join(KAT, k), os.path.join(KAT, f)) for k, f in pary if f in nazwy]
         def linie(pliki):
             for p_ in pliki:
-                for l_ in open(p_, encoding='utf-8'):
-                    if l_.strip(): yield l_
-        for l in linie(pliki_k):
+                with open(p_, encoding='utf-8-sig') as plik:
+                    yield from (l_ for l_ in plik if l_.strip())
+        for l in linie(k for k, _ in pary):
             r = json.loads(l); karty[r['id']] = r
         df = Counter(); dl = 0; post = defaultdict(list); tyt = {}
-        for l in linie(pliki_f):
+        for l in linie(f for _, f in pary):
             r = json.loads(l)
-            if r.get('język', 'pl') != 'pl': continue
+            if r.get('język', 'pl') != 'pl' or r['karta_id'] not in karty: continue
             tf = Counter(tokeny(r['tekst']))
             i = len(frag)
             frag.append(dict(karta_id=r['karta_id'], sekcja=r.get('sekcja', ''), url=r.get('url', ''), usluga=r.get('usługa', ''), wariant=r.get('wariant', ''), n=sum(tf.values()) or 1))
             for t, f in tf.items(): post[t].append((i, f))
             df.update(tf.keys()); dl += frag[-1]['n']
             u = r.get('url', '')
-            if u not in tyt: tyt[u] = set(tokeny(r.get('usługa', '')))
+            tyt.setdefault(u, set()).update(tokeny(r.get('usługa', '')))
         _idx = dict(karty=karty, frag=frag, df=df, avg=dl / max(len(frag), 1), N=len(frag), post=post, tyt=tyt)
         return _idx
 
@@ -85,12 +110,16 @@ def szukaj(zapytanie, n=4, wariantow=3, znakow=1500):
     po_url = defaultdict(list)
     for i, s in sc.items(): po_url[I['frag'][i]['url']].append((s, i))
     wyniki = []
+    kotwice = set(q) & GRUPY.keys()
     for u, lst in po_url.items():
         lst.sort(reverse=True)
         tt = I['tyt'].get(u, set())
-        trafienie = sum(idf[t] for t in q if t in tt)            # słowa zapytania w nazwie usługi
-        nadmiar = sum(1 for t in tt if t not in idf)             # słowa nazwy, których nie było w pytaniu (np. „dziecka”)
-        w = lst[0][0] + 0.3 * sum(x[0] for x in lst[1:4]) + 2.2 * trafienie - 0.6 * nadmiar
+        if (kotwice and not kotwice <= tt) or (not kotwice and not set(q) & tt): continue
+        trafienie = sum(idf[t] for t in q if t in tt)
+        pokrycie = len(set(q) & tt) / len(q)
+        if pokrycie < 0.20: continue
+        w = lst[0][0] + 0.15 * sum(x[0] for x in lst[1:4]) + 3 * trafienie + 4 * pokrycie
+        w -= 1.5 * len((tt & GRUPY.keys()) - kotwice)
         wyniki.append((w, u, lst))
     wyniki.sort(key=lambda x: -x[0])
     out = []
@@ -98,17 +127,26 @@ def szukaj(zapytanie, n=4, wariantow=3, znakow=1500):
     for w, u, lst in wyniki[:n]:
         kid = [I['frag'][i]['karta_id'] for _, i in lst]
         warianty = list(dict.fromkeys(kid))[:wariantow]
-        trafione = {I['frag'][i]['sekcja'] for _, i in lst[:6]}
         wv = []
         for k_id in warianty:
             k = I['karty'].get(k_id, {})
-            sek = [dict(sekcja=x.get('tytuł', ''), tresc=re.sub(r'\n{3,}', '\n\n', x.get('treść_md', ''))[:znakow])
-                   for x in _sekcje(k) if x.get('tytuł', '') in trafione or any(x.get('tytuł', '').startswith(z) for z in wazne)]
+            trafione = [I['frag'][i]['sekcja'] for _, i in lst if I['frag'][i]['karta_id'] == k_id]
+            sekcje = sorted(enumerate(_sekcje(k)), key=lambda p: (
+                trafione.index(p[1].get('tytuł', '')) if p[1].get('tytuł', '') in trafione else len(trafione),
+                not p[1].get('tytuł', '').startswith(wazne)))
+            sek = [dict(id=f'{k_id}:{i + 1}', sekcja=x.get('tytuł', ''),
+                        tresc=re.sub(r'\n{3,}', '\n\n', x.get('treść_md', '')))
+                   for i, x in sekcje if len(x.get('treść_md', '')) <= znakow]
             wv.append(dict(wariant=_warunki(k), sekcje=sek[:7]))
         k0 = I['karty'].get(warianty[0], {})
+        if not any(v['sekcje'] for v in wv): continue
         out.append(dict(usluga=k0.get('usługa', ''), url=u, aktualizacja=(k0.get('ostatnia_aktualizacja') or '')[:10],
                         instytucja=k0.get('instytucja_usługa', ''), zrodlo=k0.get('źródło', ''), opis=(k0.get('opis_md') or '')[:600], warianty=wv))
     return out
+
+def gotowosc():
+    if _idx is None: return dict(gotowy=False, fragmenty=0, karty=0)
+    return dict(gotowy=bool(_idx['N']), fragmenty=_idx['N'], karty=len(_idx['karty']))
 
 if __name__ == '__main__':
     import sys
