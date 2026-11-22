@@ -33,7 +33,7 @@
   const close=document.getElementById('sheetX');
   close.onclick=()=>exitChat();
   document.getElementById('sheetscrim').onclick=()=>exitChat();
-  const heading=hd.querySelector('.ai-title h2')||hd.querySelector(':scope > b');
+  const heading=hd.querySelector('.ai-title h1')||hd.querySelector(':scope > b');
   let opener,reminderSelector;
   const chatOpener=()=>opener?.isConnected?opener:reminderSelector&&document.querySelector(reminderSelector);
   const restore=()=>window.AppFocus.target(chatOpener());
