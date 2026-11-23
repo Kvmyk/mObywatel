@@ -5,7 +5,7 @@
 (function(){
  if(typeof CONVS==='undefined'||typeof OS==='undefined'||typeof mkConv!=='function')return;
  const KLUCZ='mob.rozmowy.'+OS.id,MAX_ROZMOW=8,MAX_DYMKOW=30,MAX_API_ZNAKOW=180000,MAX_ZNAKOW=1500000;
- let czas=null;
+ let czas=null,licznikOd=0;
 
  /* kopia rozmowy do zapisu: bez wskaźników pisania, przycisków z domknięciami i kart, które można jeszcze potwierdzić */
  function dymki(box){
@@ -21,7 +21,10 @@
   k.querySelectorAll('.ui.cc .cc-status.wysylanie').forEach(s=>{s.className='cc-status wygasla';s.textContent='Nie potwierdzono'});
   k.querySelectorAll('.ui > button.btn').forEach(b=>b.remove());           // „Cofnij” działa tylko w żywej sesji
   k.querySelectorAll('.list .it').forEach(b=>{b.disabled=true});
-  k.querySelectorAll('details[open]').forEach(d=>d.removeAttribute('open'));
+  k.querySelectorAll('.czytaj,.ocena,.chat-jump').forEach(x=>x.remove());   // żywe przyciski: czytanie i ocenę dodadzą moduły po odtworzeniu
+  k.querySelectorAll('.odp-akcje:empty').forEach(x=>x.remove());
+  k.querySelectorAll('.ai-zr-body').forEach(x=>{x.hidden=true});
+  k.querySelectorAll('.zr-toggle').forEach(x=>x.setAttribute('aria-expanded','false'));
   return [...k.children].slice(-MAX_DYMKOW).map(n=>n.outerHTML).join('');
  }
  function zapisz(){
@@ -40,6 +43,11 @@
 
  /* przełącznik „Pokaż szczegóły” na odtworzonej karcie (oryginalne obsługi zdarzeń nie przeżywają odświeżenia) */
  function ozyw(box){
+  box.querySelectorAll('.zr-toggle').forEach((t,i)=>{   // „Sprawdź tę odpowiedź”: treść źródeł jest tuż pod rzędem
+   const cialo=t.closest('.odp-akcje')&&t.closest('.odp-akcje').nextElementSibling;if(!cialo)return;
+   const id='zr-o'+(++licznikOd);cialo.id=id;t.setAttribute('aria-controls',id);
+   t.onclick=()=>{const o=cialo.hidden;cialo.hidden=!o;t.setAttribute('aria-expanded',String(o))};
+  });
   box.querySelectorAll('.cc-toggle').forEach(t=>{
    t.onclick=()=>{
     const panel=t.nextElementSibling,otwarty=panel.hidden;

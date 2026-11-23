@@ -165,7 +165,7 @@ class H(SimpleHTTPRequestHandler):
                 log(dict(t='blokada', path='/api/agent'))
                 wynik = dict(messages=msgs, stan=req.get('stan'), events=[dict(t='text', html=ODDAJ, plain=ODDAJ)], czeka=None)
             elif not key:
-                wynik = dict(error='Model jest niedostępny. Spróbuj ponownie.', kod='model_niedostepny')
+                wynik = dict(error='Asystent jest teraz niedostępny. Możesz spróbować za chwilę lub przejść do pokazu.', kod='model_niedostepny')
             else:
                 t0 = time.monotonic()
                 ostatnia = (req.get('messages') or [{}])[-1]
@@ -188,8 +188,8 @@ class H(SimpleHTTPRequestHandler):
             status = 504 if timeout else 502
             eid = ochrona.id_zdarzenia()
             log(dict(t='agent_err', id=eid, conv=conv, typ=type(e).__name__, status=status, msg=str(e)[:300]))
-            wynik = dict(error=('Przekroczono czas odpowiedzi asystenta. Spróbuj ponownie. (zdarzenie %s)' if timeout
-                                 else 'Model jest niedostępny. Spróbuj ponownie. (zdarzenie %s)') % eid,
+            wynik = dict(error=('Asystent potrzebował za dużo czasu. Wyślij pytanie jeszcze raz.' if timeout
+                                 else 'Asystent jest teraz niedostępny. Możesz spróbować za chwilę lub przejść do pokazu.'),
                          kod='limit_czasu' if timeout else 'model_niedostepny', zdarzenie=eid)
         if strumien:
             try:
@@ -347,7 +347,7 @@ class H(SimpleHTTPRequestHandler):
                 try: d = json.loads(self.body()[:500] or b'{}')
                 except ValueError: d = {}
                 ocena = d.get('ocena') if d.get('ocena') in ('tak', 'nie') else None
-                powod = d.get('powod') if d.get('powod') in ('bledna', 'niezrozumiala', 'czlowiek') else None
+                powod = d.get('powod') if d.get('powod') in ('nie-o-to', 'bledna', 'niezrozumiala', 'czlowiek') else None
                 if not ocena: return self.js(dict(error='zla ocena'), 400)
                 log(dict(t='opinia', ocena=ocena, powod=powod))
                 return self.js(dict(ok=True))

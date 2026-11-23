@@ -101,13 +101,62 @@ def narzedzia(messages):
             or any(re.search(w, t['name']) for w in pasujace)]
 
 
+_POSTEP = {
+    'historia_pojazdu': 'Sprawdzam historię pojazdu…',
+    'moje_pojazdy': 'Sprawdzam Twoje pojazdy…',
+    'punkty_karne': 'Sprawdzam punkty karne…',
+    'bezpieczny_autobus': 'Sprawdzam dane autobusu…',
+    'sprawdz_oc': 'Sprawdzam ubezpieczenie pojazdu…',
+    'karta_uslugi': 'Szukam oficjalnej karty usługi…',
+    'gdzie_zalatwic': 'Sprawdzam, gdzie załatwisz sprawę…',
+    'status_pesel': 'Sprawdzam, czy PESEL jest zastrzeżony…',
+    'moje_dokumenty': 'Sprawdzam Twoje dokumenty…',
+    'do_zalatwienia': 'Sprawdzam, co masz do załatwienia…',
+    'twoje_sprawy': 'Sprawdzam status Twoich spraw…',
+    'skrzynka': 'Sprawdzam pisma w skrzynce…',
+    'naleznosci': 'Sprawdzam, co masz do zapłaty…',
+    'analizuj_wiadomosc': 'Sprawdzam podejrzaną wiadomość…',
+    'recepty': 'Sprawdzam recepty…',
+}
+
+
 def postep(nazwa):
-    if nazwa in {'moje_pojazdy', 'historia_pojazdu', 'punkty_karne', 'bezpieczny_autobus'}:
-        return 'Sprawdzam CEPiK…'
-    if nazwa == 'sprawdz_oc':
-        return 'Sprawdzam ubezpieczenie pojazdu…'
-    if nazwa in {'karta_uslugi', 'gdzie_zalatwic'}:
-        return 'Sprawdzam oficjalne źródła…'
-    if nazwa == 'status_pesel':
-        return 'Sprawdzam status PESEL…'
-    return 'Sprawdzam dane sprawy…'
+    return _POSTEP.get(nazwa, 'Sprawdzam dane sprawy…')
+
+
+_SKUTKI = {
+    'zastrzez_dokumenty': 'Dokumenty trafią do systemu Dokumenty Zastrzeżone.',
+    'zastrzez_pesel': 'Po potwierdzeniu numer PESEL będzie zastrzeżony w pokazie.',
+    'cofnij_zastrzezenie_pesel': 'Po potwierdzeniu zastrzeżenie numeru PESEL zostanie cofnięte w pokazie.',
+    'zawies_dowod': 'Zawieszonym e-dowodem nie będzie można się posłużyć.',
+    'odwies_dowod': 'Po potwierdzeniu zawieszenie e-dowodu zostanie cofnięte.',
+    'cofnij_zastrzezenie_dokumentu': 'Po potwierdzeniu dokument straci zastrzeżenie w bankach.',
+    'wniosek_dowod': 'W pokazie wniosek trafi do urzędu. Sprawdź dalsze kroki w szczegółach.',
+    'wniosek_paszport': 'W pokazie wniosek trafi do punktu paszportowego.',
+    'zglos_urodzenie': 'W pokazie zgłoszenie trafi do urzędu stanu cywilnego.',
+    'wniosek_800plus': 'W pokazie wniosek trafi do ZUS.',
+    'wyslij_pismo': 'W pokazie adresat otrzyma pismo przez e-Doręczenia.',
+    'podpisz_dokument': 'W pokazie podpis zostanie dodany do dokumentu.',
+    'zamow_odpis_kw': 'W pokazie zamówisz i opłacisz dokument z księgi wieczystej.',
+    'zaplac': 'W pokazie opłacisz należności wymienione w szczegółach.',
+    'umow_ewizyte_zus': 'W pokazie zarezerwujesz wybrany termin e-wizyty w ZUS.',
+    'zglos_zbycie_pojazdu': 'W pokazie zgłosisz zbycie pojazdu.',
+    'umowa_kupna_pojazdu': 'W pokazie druga strona otrzyma umowę do podpisu.',
+    'oswiadczenie_kolizji': 'W pokazie zapiszesz oświadczenie o kolizji.',
+    'zglos_szkode': 'W pokazie zgłoszenie trafi do ubezpieczyciela.',
+    'zloz_pcc3': 'W pokazie złożysz deklarację PCC-3 i opłacisz podatek.',
+    'zglos_incydent_cert': 'W pokazie zgłoszenie trafi do CERT Polska.',
+    'zgloszenie': 'W pokazie zgłoszenie trafi do wskazanej instytucji.',
+    'zapisz_na_szkolenie': 'W pokazie zapiszesz się na wybrane szkolenie.',
+    'zglos_podroz': 'W pokazie zgłosisz podróż w systemie Odyseusz.',
+    'zmien_miejsce_glosowania': 'W pokazie wniosek o zmianę miejsca głosowania trafi do urzędu.',
+    'zaloz_firme': 'W pokazie złożysz wniosek o wpis firmy do CEIDG.',
+}
+
+def skutek(nazwa, argumenty):
+    if nazwa == 'zastrzez_dokumenty' and argumenty.get('uniewaznij'):
+        return 'Dokumenty zostaną zastrzeżone i unieważnione w pokazie. Unieważnienia nie można cofnąć.'
+    if nazwa == 'aktualizuj_dane_kontaktowe':
+        return ('W pokazie nowy numer lub adres zostanie zapisany.'
+                if argumenty.get('kod') else 'W pokazie kod trafi na nowy numer lub adres.')
+    return _SKUTKI[nazwa]

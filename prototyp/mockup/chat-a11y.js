@@ -21,7 +21,16 @@
   timer=setTimeout(()=>{live.textContent=text},80);
   latest=[...chat.querySelectorAll('.msgs > .msg.bot, .msgs > .ui')].at(-1);
   jump.hidden=!newAnswer||!latest;
+  setTimeout(widac,400);
  }};
+ /* przycisk widać tylko, gdy nowej odpowiedzi nie ma na ekranie (np. ktoś czyta starsze wiadomości);
+    poza tym działa jak link „przejdź do treści”: pojawia się przy fokusie z klawiatury (asystent-plus.css) */
+ function widac(){
+  if(jump.hidden||!latest?.isConnected){jump.classList.remove('poza');return}
+  const r=latest.getBoundingClientRect(),box=(latest.closest('.msgs')||chat).getBoundingClientRect();
+  jump.classList.toggle('poza',r.top>=box.bottom-16||r.bottom<=box.top+16);
+ }
+ chat.addEventListener('scroll',widac,true);
  jump.onclick=()=>{
   if(latest?.isConnected){latest.tabIndex=-1;latest.focus();latest.scrollIntoView({block:'nearest'});jump.hidden=true}
  };
