@@ -44,9 +44,15 @@ h1.title{cursor:default}
 @keyframes wjazdP{from{transform:translateX(26%);opacity:0}}
 @keyframes wjazdL{from{transform:translateX(-26%);opacity:0}}
 .phone.przesuwa :is(.document-home,.scr[data-tab]){will-change:transform}
+/* gesty z dolnego paska (nawigacja.js): pasek nie przewija strony, w górę wysuwa podgląd arkusza asystenta (.wyciaga) */
+#bnav,.homebar{touch-action:none}
+.phone.wyciaga .chat{visibility:visible;opacity:1;transform:none;z-index:22;pointer-events:none;background:var(--bg);border-radius:1.5rem 1.5rem 0 0;box-shadow:0 -.5rem 2rem -.75rem rgba(15,25,60,.3)}
+/* jednorazowa podpowiedź gestu na przycisku asystenta */
+.bnav .mid.zacheta .ic{animation:zacheta .8s var(--ease) 2}
+@keyframes zacheta{0%,60%,100%{transform:none}25%{transform:translateY(-.25rem)}}
 @media (prefers-reduced-motion:reduce){
   .bnav-ind,.bnav .ic svg{transition:none}
-  .bnav .mid.gotowe .ic svg,.wjazd-p,.wjazd-l{animation:none}
+  .bnav .mid.gotowe .ic svg,.bnav .mid.zacheta .ic,.wjazd-p,.wjazd-l{animation:none}
 }
 @media (prefers-color-scheme:dark){
   .phone #bnav::before{box-shadow:inset 0 0 0 1px var(--hair),0 .875rem 2rem -1rem rgba(0,0,0,.8)}
@@ -64,7 +70,7 @@ h1.title{cursor:default}
 .hmenu,.phone.voicing .hmenu{z-index:30}
 
 /* Dokumenty i przypomnienia przewijają się razem nad dolnym paskiem. */
-.document-home{position:absolute;inset:0 0 var(--navH);overflow:auto;padding:calc(var(--qtopPad,56px) - 6px) 0 .5rem;scrollbar-width:none}
+.document-home{position:absolute;inset:0 0 var(--navH);overflow:auto;overscroll-behavior:contain;padding:calc(var(--qtopPad,56px) - 6px) 0 .5rem;scrollbar-width:none}
 .document-home :is(.top,.title,.stackwrap,.alt,.reminders){position:relative;inset:auto!important}
 .document-home .title{margin:0 16px 6px}
 .document-home .reminders{margin-top:14px}
