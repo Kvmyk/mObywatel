@@ -4,7 +4,7 @@
 /* ---------- pasek nad rozmową ---------- */
 .ai-bar:not(.sheethd){display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.25rem 1rem}
 .ai-title{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.125rem .375rem;text-align:center}
-.ai-title h2{margin:0;font-size:1rem;line-height:1.25;font-weight:700}
+.ai-title h1{margin:0;font-size:1rem;line-height:1.25;font-weight:700}
 .ai-tryb{color:var(--ink2);background:var(--muted-surface);border-radius:.5rem;padding:.125rem .375rem;font-size:.75rem;line-height:1.2;font-weight:600}
 .ai-pomoc{display:grid;place-items:center;min-width:2.75rem;min-height:2.75rem;border-radius:50%;color:var(--ink2)}
 .ai-pomoc svg{width:1.25rem;height:1.25rem}
@@ -164,7 +164,7 @@ a.ai-row b{color:var(--red-dark)}
 /* Nagłówek zachowuje miejsce na tytuł również przy tekście 200%. */
 .chat .sheethd{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem;padding-top:1rem}
 .chat .sheethd .ai-title{grid-column:1 / -1;grid-row:1;min-width:0;overflow-wrap:normal;word-break:normal}
-.chat .sheethd .ai-title h2{max-width:100%;line-height:1.4}
+.chat .sheethd .ai-title h1{max-width:100%;line-height:1.4}
 .chat .sheethd .sheet-tools{grid-row:2;flex-wrap:wrap}
 .chat .sheethd .sheet-actions{grid-column:2}
 .chat .sheethd .sheet-actions .ai-pomoc,html:not(.tryb-prosty) .chat .sheethd .sheetx{flex:none;min-width:44px;min-height:44px;width:clamp(44px,2.75rem,56px);height:clamp(44px,2.75rem,56px)}

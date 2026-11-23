@@ -204,7 +204,7 @@ function stageFrom(before){
 }
 function clearStage(){const st=$('#vstage');if(!st)return;[...st.children].forEach(n=>{if(n._ph&&n._ph.parentNode)n._ph.parentNode.replaceChild(n,n._ph);else n.remove()})}
 function pendingConfirm(){return !!$('#vstage .ui .actions')}
-function afterTurn(){if(!VOICE||CALLS)return;if(FILLER.end){FILLER.end.then(afterTurn);return}if(KONIEC){KONIEC=false;vstate('idle');setTimeout(()=>{if(VOICE&&!REC&&!SPEAKING)exitChat()},500);return}if(pendingConfirm()||(typeof PS!=='undefined'&&PS)||(typeof ZS!=='undefined'&&ZS)){vstate('wait');return}if(window.GLOS_AUTO)startRec();else vstate('idle')}
+function afterTurn(){if(!VOICE||CALLS)return;if(FILLER.end){FILLER.end.then(afterTurn);return}if(KONIEC){KONIEC=false;vstate('idle');return}if(pendingConfirm()||(typeof PS!=='undefined'&&PS)||(typeof ZS!=='undefined'&&ZS)){vstate('wait');return}if(window.GLOS_AUTO)startRec();else vstate('idle')}
 function enterVoice(){if(window.GLOS===false)return;audioCtx();fillerPrep();enterChat();closeHist();VOICE=true;app.classList.add('voicing');input.blur();$('#vheard').textContent='';vstate('idle');requestAnimationFrame(()=>$('#vmic').focus());startRec()}
 let voiceSession=0;
 function exitVoice(){voiceSession++;VOICE=false;stopRec(true);stopSpeaking();fillerStop();clearStage();app.classList.remove('voicing');vstate('idle');requestAnimationFrame(()=>{VIS.el.scrollTop=VIS.el.scrollHeight})}

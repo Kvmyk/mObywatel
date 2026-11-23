@@ -15,6 +15,7 @@
   const home = document.createElement('section');
   home.id = 'trybProstyHome';
   home.setAttribute('aria-label', 'Ekran główny widoku prostego');
+  const heading=document.createElement('h1');heading.className='chat-sr';heading.textContent='Ekran główny widoku prostego';home.append(heading);
   const composer = document.getElementById('composer');
   const documentHome = document.getElementById('document-home');
   documentHome.append(home);

@@ -4,7 +4,7 @@
  live.className='chat-sr';live.dataset.t='0';live.setAttribute('role','status');live.setAttribute('aria-atomic','true');
  document.getElementById('app').append(live);
  const jump=document.createElement('button');jump.type='button';jump.className='chat-jump';jump.hidden=true;
- jump.textContent='Przejdź do nowej odpowiedzi';
+ jump.textContent='Nowa odpowiedź';jump.title='Przejdź do nowej odpowiedzi';
  chat.insertBefore(jump,chat.querySelector('.msgs'));
  let latest=null,timer,batch=null;
  function decorate(){

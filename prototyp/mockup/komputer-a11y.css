@@ -1,0 +1,27 @@
+:where(button,a[href],input,textarea,select,summary,[tabindex]):focus-visible{outline:3px solid var(--focus,#19539e);outline-offset:2px}
+/* Rezerwacja na drugim urządzeniu: te same wymagania kontrastu i powiększenia tekstu. */
+.autoplus{--surface:#fff;--soft:#f2f4f8;--ok:#216c3f;--ok-wash:#e7f6ec;--on-brand:#fff;--focus:#19539e;line-height:1.5;overflow-wrap:anywhere}
+.autoplus :is(.nav,.box){background:var(--surface)}
+.autoplus .steps i,.autoplus .state,.autoplus .how ol{background:var(--soft)}
+.autoplus .steps .cur i,.autoplus .btn{background:var(--brand);color:var(--on-brand)}
+.autoplus .steps .done i{background:var(--ok);color:var(--on-brand)}
+.autoplus .okhead{background:var(--ok-wash)}
+.autoplus .row{gap:.75rem}
+.autoplus .row :is(span,b),.autoplus .dl{min-width:0;overflow-wrap:anywhere}
+.autoplus .row b{text-align:right}
+.autoplus .link{min-height:44px;min-width:44px;padding:.5rem;line-height:1.5}
+.autoplus :is(.nav .in,.steps,.car,.person){flex-wrap:wrap}
+.autoplus .steps{margin-left:0}
+.autoplus .muted,.autoplus .how ol,.autoplus .id h2{line-height:1.5}
+.autoplus .state.tel{background:#fff6e5;color:#754b00}
+.autoplus .state.no{background:#fdecef;color:#a3122f}
+.autoplus .ph{max-width:100%}
+@media(prefers-reduced-motion:reduce){.autoplus *{animation:none!important}}
+@media(prefers-color-scheme:dark){
+ .autoplus{color-scheme:dark;--bg:#14161b;--surface:#21242b;--soft:#333946;--ink:#f5f6f8;--ink2:#d1d5df;--line:#727b8c;--brand:#a3c7ff;--on-brand:#10233f;--ok:#91e2ac;--ok-wash:#1c392c;--focus:#93d3ff}
+ .autoplus .steps .done i{color:#102b1b}
+}
+.autoplus .box:not(.id) .row{flex-wrap:wrap;gap:.25rem .75rem}
+.autoplus .box:not(.id) .row span{flex:1 1 8rem}
+.autoplus .box:not(.id) .row b{margin-inline-start:auto;white-space:nowrap}
+.autoplus .steps i{width:auto;height:auto;min-width:1.5em;min-height:1.5em;line-height:1.5}

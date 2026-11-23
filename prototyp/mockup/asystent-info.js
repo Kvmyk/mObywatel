@@ -17,7 +17,7 @@
 
  /* ---------- jeden nagłówek rozmowy ---------- */
  const bar=document.createElement('div');bar.className='ai-bar';
- bar.innerHTML=`<div class="ai-title"><h2>Asystent AI</h2><span class="ai-tryb" hidden>Demo</span></div><button type="button" class="ai-pomoc" aria-label="Pomoc" title="Pomoc" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4M12 16.8h.01"/></svg></button>`;
+ bar.innerHTML=`<div class="ai-title"><h1>Asystent AI</h1><span class="ai-tryb" hidden>Demo</span></div><button type="button" class="ai-pomoc" aria-label="Pomoc" title="Pomoc" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4M12 16.8h.01"/></svg></button>`;
  chat.insertBefore(bar,chat.firstChild);
  function odswiezPasek(){bar.querySelector('.ai-tryb').hidden=tryb()!=='demo'}
  odswiezPasek();

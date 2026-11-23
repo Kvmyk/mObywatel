@@ -41,7 +41,7 @@
  }
  function widzet(){
   const box=document.createElement('div');
-  box.className='ocena';box.setAttribute('role','group');box.setAttribute('aria-label','Ocena odpowiedzi');
+  box.className='ocena';box.setAttribute('role','group');box.setAttribute('aria-label',Tt('Ocena odpowiedzi'));
   box.innerHTML=`<span class="oc-p">${Tt('Czy to pomogło?')}</span><span class="oc-a"><button type="button" class="oc-b" data-o="tak" aria-label="${Tt('Tak, pomogło')}">${KCIUK.tak}<span class="oc-et">${Tt('Tak')}</span></button><button type="button" class="oc-b" data-o="nie" aria-label="${Tt('Nie pomogło')}">${KCIUK.nie}<span class="oc-et">${Tt('Nie')}</span></button><button type="button" class="oc-b oc-x" data-o="zamknij" aria-label="${Tt('Zamknij pytanie o ocenę')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></span>`;
   box.querySelector('[data-o="zamknij"]').onclick=()=>{const o=box.parentElement&&box.parentElement.closest('.msg,.ui')||box.previousElementSibling;if(o&&o.dataset)o.dataset.ocenaZamknieta='1';const f=box.closest('.odp-akcje')&&box.closest('.odp-akcje').querySelector('.czytaj,.zr-toggle');box.remove();if(f)f.focus()};
   box.querySelector('[data-o="tak"]').onclick=()=>{zapisz({ocena:'tak'});podziekuj(box,'tak')};

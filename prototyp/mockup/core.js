@@ -47,7 +47,7 @@ const REVEAL='<button type="button" class="reveal" aria-label="Pokaż dane z mDo
 function shortName(n){const p=n.split(' ');return p.length>1?p.slice(0,-1).join(' '):n}
 function faceHTML(d,actions=false){
  const cells=d.f.map(([k,v])=>`<span><small>${k}</small><b>${v}</b></span>`).join('');
- const Tag=actions?'div':'span',Title=actions?'h3':'span';
+ const Tag=actions?'div':'span',Title=actions?'h2':'span';
  const ttl=`<${Title} class="ttl">${d.name}</${Title}>`;
  if(d.plate)return `<${Tag} class="face">${ttl}${sylH(d)}<span class="ov veh">${plateH(d.plate)}<span class="col"><span class="nm">${d.holder}</span><span class="dl">${cells}</span></span></span></${Tag}>`;
  return `<${Tag} class="face">${ttl}${d.id==='dowod'&&actions?LIVE:''}<span class="ov">${d.photo?PHOTO:''}<span class="col">${d.id==='dowod'?`<span class="nm">${PRIV(d.holder,shortName(d.holder))}</span><span class="dl pv">${cells}</span>${actions?REVEAL:''}`:`<span class="nm">${d.holder}</span><span class="dl">${cells}</span>`}</span></span></${Tag}>`;
@@ -97,7 +97,8 @@ function layout(){
   $('#stackwrap').style.top=stackTop+'px';$('#stackwrap').style.height=pocket+'px';$('#stackwrap').style.overflow='hidden';
   cards.forEach((c,i)=>{const j=n-1-i;c.style.zIndex=i+1;c.style.top=(j*7)+'px';c.style.transform=`scale(${.975-j*0.025})`;c.style.transformOrigin='50% 0'});
   const chat=$('#chat'),chatTop=chat.querySelector('.sheethd')?T:titleTop;
-  chat.style.top=chatTop+'px';chat.style.height=Math.max(0,H-chatTop-comp)+'px';
+  const back=$('.tp-chat-back'),backH=back&&getComputedStyle(back).display!=='none'?back.offsetHeight:0;
+  chat.style.top=chatTop+'px';chat.style.height=Math.max(0,H-chatTop-comp-backH)+'px';
  }else{
   $('#stackwrap').style.top=stackTop+'px';$('#stackwrap').style.height=((n-1)*off+cardH)+'px';$('#stackwrap').style.overflow='visible';
   cards.forEach((c,i)=>{
@@ -173,7 +174,7 @@ function el(h){const t=document.createElement('template');t.innerHTML=h.trim();r
 function chatT(t){return (window.T||((s)=>s))(t)}
 function chatFocusAfterRemoval(container){if(container?.contains(document.activeElement))input.focus()}
 function chatAnnounce(text,newAnswer=true){window.ChatA11y?.announce(text,newAnswer)}
-function end(){requestAnimationFrame(()=>msgs.scrollTo({top:msgs.scrollHeight,behavior:FAST||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}))}
+function end(){requestAnimationFrame(()=>{if(msgs.contains(document.activeElement))return;msgs.scrollTo({top:msgs.scrollHeight,behavior:FAST||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})})}
 function clearEmpty(){const e=msgs.querySelector('.empty');if(e)e.remove()}
 function addUser(t){zakonczCofanie();clearEmpty();msgs.append(el(`<div class="msg user" data-t="0">${esc(t)}</div>`));end();touch('user',t)}
 async function say(t){t=chatT(t);clearEmpty();const ty=el('<div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>');msgs.append(ty);end();await sleep(Math.min(1100,400+t.replace(/<[^>]+>/g,'').length*6));ty.remove();msgs.append(el(`<div class="msg bot">${t}</div>`));end();touch('bot',plain(t));chatAnnounce(plain(t))}
@@ -190,7 +191,7 @@ async function result(o){
  const decyzja=cofanieWyniku;
  const c=await info({icon:'check',tone:'ok',...o});
  const heading=c.querySelector('.tt');
- heading.setAttribute('role','heading');heading.setAttribute('aria-level','3');
+ heading.setAttribute('role','heading');heading.setAttribute('aria-level','2');
  window.AppFocus?.target(heading);
  const cofnij=o.cofnij||decyzja?.cofnij;
  if(cofnij){
@@ -227,7 +228,7 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
  const tresc=`${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${note&&note!==ostrzezenie?`<div class="note">${note}</div>`:''}${srcH(source)}`;
  const szczegoly=tresc?`<button type="button" class="cc-toggle" aria-expanded="false" aria-controls="${detId}">${T_('Pokaż szczegóły')}${svg('chev')}</button><div class="cc-details" id="${detId}" hidden>${tresc}</div>`:'';
  const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1"><p class="cc-sum">${sum}</p>${eff}${warunki?`<p class="cc-terms">${warunki}</p>`:''}<div class="actions cc-actions"><button type="button" class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button type="button" class="btn primary">${label}</button></div>${szczegoly}</div>`);
- const summary=c.querySelector('.cc-sum');summary.setAttribute('role','heading');summary.setAttribute('aria-level','3');window.AppFocus?.target(summary);
+ const summary=c.querySelector('.cc-sum');summary.setAttribute('role','heading');summary.setAttribute('aria-level','2');window.AppFocus?.target(summary);
  const actions=c.querySelector('.cc-actions'),[no,ok]=actions.children;
  const toggle=c.querySelector('.cc-toggle');
  if(toggle)toggle.onclick=()=>{
@@ -259,11 +260,12 @@ function zakonczCofanie(){ukryjCofnij();przyciskCofnij?.remove();przyciskCofnij=
 function pokazCofnij({tekst='Zrobione.',cofnij}){
  const u=$('#undo');if(!u||typeof cofnij!=='function')return;
  zakonczCofanie();
- const sek=document.querySelector('.tryb-prosty')?20:10;
+ const bezLimitu=document.documentElement.classList.contains('tryb-prosty'),sek=10;
  $('#undoT').textContent=tekst;u.style.setProperty('--sek',sek+'s');
  u.hidden=false;u.classList.remove('run');void u.offsetWidth;u.classList.add('run');
  let pozostalo=sek*1000,start=null;
  function zegar(){
+  if(bezLimitu)return;
   if(u.hidden)return;
   const pauza=u.matches(':hover, :focus-within');
   u.querySelector('.u-bar').style.animationPlayState=pauza?'paused':'running';
@@ -301,7 +303,7 @@ function faceid(opt={}){inflight++;return new Promise(r=>{
  function skan(){czysc();f.classList.remove('fail','done','pin');fx.innerHTML=`<p class="fxs" role="status">Spójrz na telefon</p>${przyciski()}`;podepnij();
   T.push(setTimeout(()=>{if(blad){blad=false;f.classList.add('fail');fx.innerHTML=`<p class="fxs" role="alert">Nie rozpoznano twarzy</p><button type="button" class="btn primary" data-a="znow">Spróbuj ponownie</button>${przyciski()}`;podepnij();fx.querySelector('[data-a="znow"]').focus()}else sukces()},FAST?5:1300))}
  function pin(){czysc();f.classList.remove('fail','done');f.classList.add('pin');
-  fx.innerHTML=`<form class="pinf" novalidate><label for="pinIn">Wpisz PIN do mObywatela</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-describedby="pinH"><small id="pinH">W pokazie zadziała dowolny PIN z co najmniej 4 cyfr.</small><button type="submit" class="btn primary">Potwierdź</button>${opt.anuluj?'<button type="button" class="btn ghost" data-a="x">Anuluj</button>':''}</form>`;
+  fx.innerHTML=`<form class="pinf" novalidate><label for="pinIn">Wpisz PIN do mObywatela</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" aria-describedby="pinH"><small id="pinH">W pokazie zadziała dowolny PIN z co najmniej 4 cyfr.</small><button type="submit" class="btn primary">Potwierdź</button>${opt.anuluj?'<button type="button" class="btn ghost" data-a="x">Anuluj</button>':''}</form>`;
   podepnij();const fm=fx.querySelector('form'),inp=fx.querySelector('#pinIn');inp.focus();
   fm.onsubmit=e=>{e.preventDefault();if(/^\d{4,8}$/.test(inp.value))sukces();else{let er=fm.querySelector('.err');if(!er){er=document.createElement('small');er.className='err';er.setAttribute('role','alert');inp.after(er)}er.textContent='PIN ma od 4 do 8 cyfr.';inp.setAttribute('aria-invalid','true');inp.focus()}}}
  f.classList.add('on');skan();
