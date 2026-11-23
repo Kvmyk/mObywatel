@@ -37,3 +37,10 @@
   if(app.style.getPropertyValue('--simple-back-height')!==height){app.style.setProperty('--simple-back-height',height);layout()}
  }).observe(back);
 })();
+(() => {
+ const nav=document.getElementById('bnav');if(!nav)return;
+ new ResizeObserver(()=>{
+  const height=nav.offsetHeight+'px';
+  if(app.style.getPropertyValue('--navH')!==height){app.style.setProperty('--navH',height);layout()}
+ }).observe(nav);
+})();
