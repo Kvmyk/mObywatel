@@ -15,10 +15,14 @@
    message.prepend(prefix);
   });
  }
- window.ChatA11y={begin(){batch=[]},finish(){const text=(batch||[]).join(' ');batch=null;if(text)this.announce(text)},announce(text,newAnswer=true){
-  if(batch){batch.push(text);return}
+ function status(text){
   clearTimeout(timer);live.textContent='';
   timer=setTimeout(()=>{live.textContent=text},80);
+ }
+ window.ChatA11y={ready(){status(chatT('Odpowiedź gotowa'))},begin(){batch=[]},finish(){const text=(batch||[]).join(' ');batch=null;if(text)this.announce(text)},announce(text,newAnswer=true){
+  if(!app.classList.contains('chatting')||WR!==VIS)return;
+  if(batch){batch.push(text);return}
+  status(text);
   latest=[...chat.querySelectorAll('.msgs > .msg.bot, .msgs > .ui')].at(-1);
   jump.hidden=!newAnswer||!latest;
   setTimeout(widac,400);

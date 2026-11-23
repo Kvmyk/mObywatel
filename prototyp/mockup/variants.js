@@ -76,24 +76,24 @@ function layoutAlt(top,h,W){
  if(VARIANT==='karuzela'){
   const compact=h<330;ALT.classList.toggle('compact',compact);
   const actH=0,dotH=10,gaps=12+12+30;
-  const cardW=Math.min(W-40,(h-actH-dotH-gaps)*1.5),cardH=cardW/1.5,pad=(W-cardW)/2;
+  const cardW=Math.min(W-40,Math.max(Math.min(W-40,248),(h-actH-dotH-gaps)*1.5)),cardH=cardW/1.5,pad=(W-cardW)/2;
   const car=$('#car');car.style.paddingInline=pad+'px';car.style.scrollPaddingInline=pad+'px';car.style.height=cardH+'px';
   car.querySelectorAll('.ccard').forEach(c=>{c.style.width=cardW+'px';c.style.height=cardH+'px'});
   car.scrollLeft=carIdx*(cardW+12);
   const used=cardH+gaps+dotH+actH,extra=Math.max(0,h-used);
   $('.alt .dots').style.marginTop='14px';$('#cstat').style.marginTop='12px';
-  ALT.style.height=h+'px';return h;
+  const hh=Math.max(h,used+14+12);ALT.style.height=hh+'px';return hh;
  }
  if(VARIANT==='pion'){
   const compact=h<360;ALT.classList.toggle('compact',compact);
   const actH=0,statH=20,gaps=10+12;
-  const vh=Math.max(120,h-actH-statH-gaps);
-  let cardW=Math.min(W-48,(vh-(compact?36:56))*1.5);const cardH=cardW/1.5;
+  const vh=Math.max(120,h-actH-statH-gaps,Math.round(Math.min(W-48,232)/1.5)+(h<360?36:56));
+  let cardW=Math.min(W-48,Math.max(Math.min(W-48,232),(vh-(compact?36:56))*1.5));const cardH=cardW/1.5;
   const vc=$('#vcar');vc.style.height=vh+'px';const pad=(vh-cardH)/2;vc.style.paddingBlock=pad+'px';vc.style.scrollPaddingBlock=pad+'px';
   vc.querySelectorAll('.vcard').forEach(c=>{c.style.width=cardW+'px';c.style.height=cardH+'px'});
   vc.scrollTop=carIdx*(cardH+12);vDepth();
   $('#cstat').style.marginTop='10px';$('#acts').style.marginTop='12px';
-  ALT.style.height=h+'px';return h;
+  const hh=Math.max(h,vh+statH+gaps);ALT.style.height=hh+'px';return hh;
  }
  if(VARIANT==='lista'){
   const rowW=W-32,rowH=Math.max(40,Math.min(104,(h-3*8)/4));
@@ -110,7 +110,7 @@ function layoutAlt(top,h,W){
   ALT.style.height='auto';gitems.forEach(b=>{b.style.width=tw+'px'});
   let cw=tw;ustaw(cw);
   const rzedy=Math.max(1,Math.ceil(gitems.length/2)),zajete=()=>grid?grid.offsetHeight:0;
-  if(zajete()>h){cw=Math.max(72,cw-1.5*(zajete()-h)/rzedy);ustaw(cw)}
+  if(zajete()>h){cw=Math.max(Math.min(tw,128),cw-1.5*(zajete()-h)/rzedy);ustaw(cw)}
   ALT.classList.toggle('tight',cw<tw);
   const used=zajete();ALT.style.height=Math.max(used,h)+'px';return Math.max(used,h);
  }
