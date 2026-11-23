@@ -158,7 +158,7 @@ def tlumacz_wolne(teksty, src, dst, key):
     wynik = [_ZNACZNIKI.sub(lambda m: mapa[int(m[1])], tekst) for tekst, mapa in zip(res, mapy)]
     return (anonimizacja.przywroc_teksty(wynik) if agent.ANONIMIZUJ else wynik), True
 
-POLA = ('title', 'source', 'body', 'flag', 'note', 'label')
+POLA = ('title', 'source', 'body', 'flag', 'note', 'label', 'skutek')
 def tlumacz_zdarzenia(events, lang, key):
     """Karty z rejestrów (po polsku) tłumaczymy na język interfejsu."""
     if lang == 'pl' or lang not in JEZYKI: return events

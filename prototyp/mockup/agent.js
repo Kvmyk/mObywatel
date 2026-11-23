@@ -55,7 +55,7 @@ async function agentCall(c,extra,voice,hak){
  })};
  const obsluz=e=>{
   tura.sygnal();
-  if(e.t==='postep')tura.postep(e.tekst);
+  if(e.t==='postep')tura.postep(chatT(e.tekst));
   else if(e.t==='wynik')res=e;
   else if(e.t==='blad_akcji')bladAkcji=e.tekst||'Nie udało się wykonać czynności.';
   else if(e.t==='zrodla'){if(!x.bezZrodel)kolejka=kolejka.then(()=>{x.zrodla=e})}
@@ -64,16 +64,19 @@ async function agentCall(c,extra,voice,hak){
  try{
   const r=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json'},signal:tura.ctl.signal,
    body:JSON.stringify(Object.assign({conv:c.id,messages:c.api,stan:c.stan,osoba:OS.id,lang:window.LANG||'pl',stream:true},extra))});
-  if(!r.ok){let j={};try{j=await r.json()}catch(e){}err=j.error||('HTTP '+r.status)}
-  else if(/ndjson/i.test(r.headers.get('content-type')||'')&&r.body&&r.body.getReader){
+  if(/ndjson/i.test(r.headers.get('content-type')||'')&&r.body&&r.body.getReader){
    await czytajNdjson(r,obsluz);await kolejka;
    if(!res&&!bladAkcji)err='Połączenie z serwerem przerwane przed końcem odpowiedzi';
+  }else if(!r.ok){
+   try{res=await r.json()}catch(e){}
+   err=res?.error||('HTTP '+r.status);
   }else{                                           // stary serwer: cały wynik naraz
    res=await r.json();tura.sygnal();
    const evs=res.events||[];const b=evs.find(e=>e&&e.t==='blad_akcji');
    if(b)bladAkcji=b.tekst||'Nie udało się wykonać czynności.';
    else for(const e of evs){if(e.t==='zrodla'){if(!x.bezZrodel)x.zrodla=e}else if(e.t!=='postep'){start();await renderEvent(e,x);x.n++}}
   }
+  if(res?.error)err=res.error;
   if(!err&&!bladAkcji)start();
  }catch(e){
   if(tura.zatrzymane)przerwane=true;else if(tura.limit)err='timeout: brak odpowiedzi serwera przez 45 s';else err=String(e);
@@ -82,7 +85,7 @@ async function agentCall(c,extra,voice,hak){
  try{
   if(bladAkcji)err=bladAkcji;
   if(przerwane){if(VOICE)vstate('idle');return {przerwano:true}}
-  if(err){if(VOICE)vstate('idle');return {err,blad:!!bladAkcji}}
+  if(err){if(VOICE)vstate('idle');return {err,blad:!!bladAkcji,kod:res?.kod}}
   c.api=res.messages;c.stan=res.stan;
   await zakonczRender(x);
   return {};
@@ -99,12 +102,14 @@ async function agentSend(t,opts={}){
  const r=await agentCall(c,{voice:!!voice,photo:!!opts.photo},voice);
  clearTimeout(ft);
  if(r&&r.przerwano){c.api.pop();lockOld(c.el);window.ZRODLO_ODP=null;await say('Przerwałem. Nic nie zostało wysłane.')}
- else if(r&&r.err){c.api.pop();lockOld(c.el);console.warn('agent:',r.err);await bladAgenta(t,r.err,opts)}
+ else if(r&&r.err){c.api.pop();lockOld(c.el);console.warn('agent:',r.err);await bladAgenta(t,r.err,opts,r.kod)}
 }
 /* błąd asystenta: żadnego cichego przełączenia na skrypt. Mówimy, co się stało i pytamy, co dalej.
    „Spróbuj ponownie” nie dubluje dymki użytkownika i zabiera starą kartę błędu. */
-async function bladAgenta(t,err,opts={}){
- const karta=await info({icon:'alert',tone:'warn',title:chatT('Nie udało się odebrać odpowiedzi'),tl:1,body:chatT('Nie wiem, czy Twoja wiadomość dotarła. Sprawdź stan sprawy przed ponowną próbą.')+'<details><summary>'+chatT('Szczegóły techniczne')+'</summary><p>'+esc(String(err))+'</p></details>'});
+async function bladAgenta(t,err,opts={},kod){
+ const problem=kod==='limit_czasu'||kod==='model_niedostepny';
+ const tresc=problem?esc(chatT(err)):chatT('Nie wiem, czy Twoja wiadomość dotarła. Sprawdź stan sprawy przed ponowną próbą.')+'<details><summary>'+chatT('Szczegóły techniczne')+'</summary><p>'+esc(String(err))+'</p></details>';
+ const karta=await info({icon:'alert',tone:'warn',title:chatT('Nie udało się odebrać odpowiedzi'),tl:1,body:tresc});
  const row=el('<div class="chips" data-t="0"></div>');
  const ponow=document.createElement('button'),demo=document.createElement('button');ponow.type=demo.type='button';ponow.textContent=chatT('Spróbuj ponownie');demo.textContent=chatT('Przejdź do trybu demo');
  ponow.onclick=()=>act(()=>{chatFocusAfterRemoval(row);row.remove();karta.remove();agentSend(t,Object.assign({},opts,{chip:true}))});
@@ -166,7 +171,7 @@ async function renderEvent(e,x){
  else if(e.t==='multi'){multi(e.opcje,sel=>agentSend(sel.join(', '),{chip:true}),true);if(e.mow)x.speak.push(e.mow)}
  else if(e.t==='qrflow'){x.qrEv=e}
  else if(e.t==='koniec'){KONIEC=VOICE}
- else if(e.t==='confirm'){await confirmCard({icon:e.icon,title:e.title,source:e.source,rows:e.rows||[],note:e.note||'',body:e.body||'',label:e.label||'Potwierdź',pojazd:e.pojazd||null,tl:e.tl,
+ else if(e.t==='confirm'){await confirmCard({icon:e.icon,title:e.title,source:e.source,rows:e.rows||[],note:e.note||'',skutek:e.skutek,body:e.body||'',label:e.label||'Potwierdź',pojazd:e.pojazd||null,tl:e.tl,
    serwer:hak=>agentConfirm(e.id,true,e.podpis,hak),onCancel:()=>agentConfirm(e.id,false,e.podpis)});if(voice)x.speak.push(e.mow||((e.title?e.title+'. ':'')+'Sprawdź dane na karcie i potwierdź.'))}
  if(VOICE&&(e.t==='qr'||e.t==='doc'||e.t==='confirm'))stageFrom(before);
 }
