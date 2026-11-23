@@ -218,8 +218,9 @@
  window.otworzEkran=otworzEkran;window.zamknijEkran=zamknijEkran;
  document.getElementById('ekranBack').onclick=()=>zamknijEkran();
 
- const KOLEJNOSC=['dostep','bliscy','asystent-info','tryb-prosty'];
- const IKONY={dostep:'shield',bliscy:'baby',['asystent-info']:'dots',['tryb-prosty']:'doc'};
+ const KOLEJNOSC=['dostep','bliscy','asystent-info','tryb-prosty','wyglad'];
+ const IKONY={dostep:'shield',bliscy:'baby',['asystent-info']:'dots',['tryb-prosty']:'doc',wyglad:'wyglad'};
+ if(typeof I!=='undefined'&&!I.wyglad)I.wyglad='<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>';   // ikona motywu: koło pół na pół
  function rzadEkranu(id,e){
   return `<li><button type="button" class="dn-b" data-e="${h(id)}"><span class="ti">${svg(IKONY[id]||'doc')}</span><span class="kt"><b>${h(e.tytul||id)}</b><small>${h(e.opis||'')}</small></span>${svg('chev')}</button></li>`;
  }

@@ -686,22 +686,36 @@ button, .strip, .face .live, .face .reveal {min-width:44px;min-height:44px}
   .plate i,.strip .lead .plate i,.sylban .plate i{font-size:max(var(--text-floor,0rem),.625rem)}
 }
 
+/* ciemny motyw: z systemu (chyba że w Wyglądzie wybrano „Jasny”) albo wybrany ręcznie: [data-theme="dark"] na <html>, ustawia motyw.js */
 @media (prefers-color-scheme:dark){
-  :root{
-    color-scheme:dark;
+  :root:where(:not([data-theme="light"])){color-scheme:dark;
     --bg:#14161b; --surface:#21242b; --ink:#f5f6f8;
     --ink2:#d1d5df; --ink3:#b0b7c6; --hair:#454a55;
     --red:#ff8da1; --red-dark:#ffafbd; --red-wash:#3b232b; --on-red:#291219;
     --ok:#8ee1a9; --ok-wash:#1c392c; --warn:#ffd284; --warn-wash:#3e3020;
     --edge:#9099ad; --muted-surface:#333946; --focus:#93d3ff;
-    --scrim:rgb(5 7 10 / 72%);
-  }
-  body{background:#0e1014}
-  .phone{box-shadow:0 0 0 10px #22242a,0 0 0 11px #3a3d46}
-  .homebar{background:var(--ink2)}
-  :is(.hmenu,.lmenu) .scrim,#todo .scrim{background:var(--scrim)}
-  .auth .box{background:#21242b}
-  .qbtn.ghost,.tx-close,.qclose{background:var(--muted-surface)}
-  .qrx.dark .qclose{background:#333946}
-  .pill{background:#3b232b;color:var(--red)}
+    --scrim:rgb(5 7 10 / 72%);}
+  :where(:root:not([data-theme="light"])) body{background:#0e1014}
+  :where(:root:not([data-theme="light"])) .phone{box-shadow:0 0 0 10px #22242a,0 0 0 11px #3a3d46}
+  :where(:root:not([data-theme="light"])) .homebar{background:var(--ink2)}
+  :where(:root:not([data-theme="light"])) :is(.hmenu,.lmenu) .scrim,:where(:root:not([data-theme="light"])) #todo .scrim{background:var(--scrim)}
+  :where(:root:not([data-theme="light"])) .auth .box{background:#21242b}
+  :where(:root:not([data-theme="light"])) .qbtn.ghost,:where(:root:not([data-theme="light"])) .tx-close,:where(:root:not([data-theme="light"])) .qclose{background:var(--muted-surface)}
+  :where(:root:not([data-theme="light"])) .qrx.dark .qclose{background:#333946}
+  :where(:root:not([data-theme="light"])) .pill{background:#3b232b;color:var(--red)}
 }
+:root:where([data-theme="dark"]){color-scheme:dark;
+    --bg:#14161b; --surface:#21242b; --ink:#f5f6f8;
+    --ink2:#d1d5df; --ink3:#b0b7c6; --hair:#454a55;
+    --red:#ff8da1; --red-dark:#ffafbd; --red-wash:#3b232b; --on-red:#291219;
+    --ok:#8ee1a9; --ok-wash:#1c392c; --warn:#ffd284; --warn-wash:#3e3020;
+    --edge:#9099ad; --muted-surface:#333946; --focus:#93d3ff;
+    --scrim:rgb(5 7 10 / 72%);}
+:where(:root[data-theme="dark"]) body{background:#0e1014}
+:where(:root[data-theme="dark"]) .phone{box-shadow:0 0 0 10px #22242a,0 0 0 11px #3a3d46}
+:where(:root[data-theme="dark"]) .homebar{background:var(--ink2)}
+:where(:root[data-theme="dark"]) :is(.hmenu,.lmenu) .scrim,:where(:root[data-theme="dark"]) #todo .scrim{background:var(--scrim)}
+:where(:root[data-theme="dark"]) .auth .box{background:#21242b}
+:where(:root[data-theme="dark"]) .qbtn.ghost,:where(:root[data-theme="dark"]) .tx-close,:where(:root[data-theme="dark"]) .qclose{background:var(--muted-surface)}
+:where(:root[data-theme="dark"]) .qrx.dark .qclose{background:#333946}
+:where(:root[data-theme="dark"]) .pill{background:#3b232b;color:var(--red)}

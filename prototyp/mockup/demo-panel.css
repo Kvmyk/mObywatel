@@ -144,14 +144,20 @@
   .demo-panel .demo-panel-toggle:focus-visible { outline-offset: 0; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .demo-panel {
-    --demo-canvas: #26292e;
+/* ciemny motyw: z systemu (chyba że w Wyglądzie wybrano „Jasny”) albo wybrany ręcznie: [data-theme="dark"] na <html>, ustawia motyw.js */
+@media (prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) .demo-panel{--demo-canvas: #26292e;
     --demo-control: #30343a;
     --demo-selected: #434b57;
     --demo-ink: #f0f2f4;
     --demo-muted: #c3cbd4;
     --demo-line: #929eab;
-    color-scheme: dark;
-  }
+    color-scheme: dark;}
 }
+:where(:root[data-theme="dark"]) .demo-panel{--demo-canvas: #26292e;
+    --demo-control: #30343a;
+    --demo-selected: #434b57;
+    --demo-ink: #f0f2f4;
+    --demo-muted: #c3cbd4;
+    --demo-line: #929eab;
+    color-scheme: dark;}
