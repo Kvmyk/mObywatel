@@ -147,6 +147,8 @@ html.tryb-prosty {
   border-color: var(--red);
   color: var(--on-red);
 }
-@media (prefers-color-scheme:dark) {
-  .tp-help a {background: var(--muted-surface);}
+/* ciemny motyw: z systemu (chyba że w Wyglądzie wybrano „Jasny”) albo wybrany ręcznie: [data-theme="dark"] na <html>, ustawia motyw.js */
+@media (prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) .tp-help a{background: var(--muted-surface);}
 }
+:where(:root[data-theme="dark"]) .tp-help a{background: var(--muted-surface);}

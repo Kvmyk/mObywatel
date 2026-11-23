@@ -134,6 +134,8 @@
   clip-path: inset(50%);
 }
 
-@media (prefers-color-scheme:dark) {
-  .dostep-actions button, .qwydluz { background: var(--muted-surface); }
+/* ciemny motyw: z systemu (chyba że w Wyglądzie wybrano „Jasny”) albo wybrany ręcznie: [data-theme="dark"] na <html>, ustawia motyw.js */
+@media (prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) .dostep-actions button,:where(:root:not([data-theme="light"])) .qwydluz{background: var(--muted-surface);}
 }
+:where(:root[data-theme="dark"]) .dostep-actions button,:where(:root[data-theme="dark"]) .qwydluz{background: var(--muted-surface);}
