@@ -231,7 +231,7 @@
   const infolinia='<li><a class="dn-b" href="tel:+48422535474"><span class="kt"><b>Zadzwoń do infolinii</b><small>42 253 54 74</small></span></a></li>';
   box.innerHTML=`<div class="dn-profil"><span class="oav" style="background-image:url(assets/foto-${OS.id}.jpg)" role="img" aria-label="Zdjęcie: ${h(OS.imie)} ${h(OS.nazwisko)}"></span><div><b>${h(OS.imie)} ${h(OS.nazwisko)}</b><small>${m?'PESEL '+h(m.slice(0,6))+'•••'+h(m.slice(-2)):h(OS.opis)}</small></div></div>`+
    `<h2 class="kat-h">Prywatność, dostęp i pomoc</h2><ul class="dn-l">${infolinia}${glowne.map(id=>rzadEkranu(id,E[id])).join('')}</ul>`+
-   `<p class="dn-stopka">Na ekranie dotykowym przesuń palcem w bok, aby przejść do sąsiedniej sekcji, także do Asystenta i z powrotem. Przesuń palcem w górę od dolnego paska, aby wysunąć Asystenta.</p>`+
+   `<p class="dn-stopka">Na ekranie dotykowym przesuń palcem w bok, aby przejść do sąsiedniej sekcji, także do Asystenta i z powrotem. Na dolnym pasku możesz też przesuwać palcem podświetlenie i puścić je na wybranej sekcji. Przesuń palcem w górę od dolnego paska, aby wysunąć Asystenta.</p>`+
    `<p class="dn-stopka">To prototyp z fikcyjnymi danymi. Nie jest usługą administracji publicznej.</p>`;
   box.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>otworzEkran(b.dataset.e));
  }
@@ -399,17 +399,39 @@
    scrim.style.transition='opacity .25s';scrim.style.opacity='0';
    clearTimeout(zegar);zegar=setTimeout(zdejmijPodglad,260);
   }
+  /* ---------- palec przesuwany wzdłuż paska prowadzi podświetlenie; po puszczeniu otwiera się zakładka pod palcem ---------- */
+  function suwak(cx){
+   const n=bnav.getBoundingClientRect(),k=(n.width/bnav.offsetWidth)||1,x=(cx-n.left)/k;
+   const c=KOL.map(t=>{const p=pozIc(t);return p?p.x+p.w/2:NaN});
+   if(c.some(isNaN))return s.pod;
+   let i=0;while(i<KOL.length-2&&x>c[i+1])i++;
+   const f=Math.max(0,Math.min(1,(x-c[i])/(c[i+1]-c[i]||1)));
+   wskaznikMiedzy(KOL[i],KOL[i+1],f);
+   const cel=KOL[f>.5?i+1:i];
+   if(cel!==s.pod){
+    bnav.querySelectorAll('button').forEach(b=>b.classList.toggle('pod',b.dataset.tab===cel));
+    if(s.pod)try{navigator.vibrate?.(8)}catch(er){}
+   }
+   return cel;
+  }
+  function koniecSuwaka(){
+   bnav.classList.remove('ciagnie','suwa');
+   bnav.querySelectorAll('button.pod').forEach(b=>b.classList.remove('pod'));
+  }
   app.addEventListener('touchstart',e=>{
    s=null;if(e.touches.length!==1)return;
-   const m=mozna(e);if(!m)return;
    const t=e.target,pasek=naPasku(t);
+   // na pasku przesuwanie podświetlenia działa też nad otwartym dokumentem lub ekranem (jak dotknięcie przycisku)
+   let m=mozna(e),tylko=false;
+   if(!m&&pasek&&!prosty()&&!app.classList.contains('voicing')){m={scr:null};tylko=true}
+   if(!m)return;
    const el=czat()?chat:ekranZakladki(tab);if(!el)return;
    // poza samą sekcją gest zaczyna się też na dolnym pasku oraz (przy czacie) na tle nad arkuszem i przy polu wiadomości
    if(!el.contains(t)&&!pasek&&!(czat()&&t.closest('#sheetscrim,#composer')))return;
    if(app.classList.contains('wyciaga'))return;   // poprzedni podgląd jeszcze się chowa
    if(el===chat)czyscCzat();
    const p=e.touches[0];
-   s={x:p.clientX,y:p.clientY,el,w:el.offsetWidth||1,dx:0,dy:0,tryb:null,cel:null,od:biez(),scr:m.scr,pasek,lx:p.clientX,ly:p.clientY,t:e.timeStamp,t0:e.timeStamp,vx:0,vy:0,h:1};
+   s={x:p.clientX,y:p.clientY,el,w:el.offsetWidth||1,dx:0,dy:0,tryb:null,cel:null,od:biez(),scr:m.scr,pasek,lx:p.clientX,ly:p.clientY,t:e.timeStamp,t0:e.timeStamp,vx:0,vy:0,h:1,pod:null,tylko};
   },{passive:true});
   app.addEventListener('touchmove',e=>{
    if(!s||e.touches.length!==1)return;
@@ -418,10 +440,16 @@
    s.lx=p.clientX;s.ly=p.clientY;s.t=e.timeStamp;s.dy=dy;
    if(!s.tryb){
     const ax=Math.abs(dx),ay=Math.abs(dy);
-    if(ax>=8&&ax>1.15*ay)s.tryb=s.scr&&listaPrzewija(s.scr,dx)?'lista':'x';
-    else if(ay>=10)s.tryb=s.pasek&&!czat()&&dy<0&&ay>1.15*ax?(ruch()?'gora':'gora-bez'):'y';
+    if(ax>=8&&ax>1.15*ay)s.tryb=s.pasek?'suwak':s.scr&&listaPrzewija(s.scr,dx)?'lista':'x';
+    else if(ay>=10)s.tryb=s.pasek&&!s.tylko&&!czat()&&dy<0&&ay>1.15*ax?(ruch()?'gora':'gora-bez'):'y';
     else return;
     if(s.tryb==='gora')s.h=podglad();
+    if(s.tryb==='suwak')bnav.classList.add('suwa');
+   }
+   if(s.tryb==='suwak'){
+    if(e.cancelable)e.preventDefault();
+    s.pod=suwak(p.clientX);
+    return;
    }
    if(s.tryb==='gora'||s.tryb==='gora-bez'){
     if(e.cancelable)e.preventDefault();
@@ -443,10 +471,21 @@
    wskaznikMiedzy(s.od,s.cel,Math.min(1,Math.abs(dx)/s.w));
   },{passive:false});
   const pusc=e=>{
-   if(!s)return;const {el,dx,dy,cel,tryb,vx,vy,pasek,h,w,t0}=s;s=null;
+   if(!s)return;const {el,dx,dy,cel,tryb,vx,vy,pasek,h,w,t0,pod,tylko,od}=s;s=null;
    const ms=e.timeStamp-t0;   // średnia prędkość całego ruchu: ostatni krok bywa zlany przez przeglądarkę
-   if(pasek&&(tryb==='x'||tryb==='gora'||tryb==='gora-bez'))poGescie=Date.now();
+   if(pasek&&(tryb==='suwak'||tryb==='x'||tryb==='gora'||tryb==='gora-bez'))poGescie=Date.now();
    const puszczony=e.type==='touchend';
+   if(tryb==='suwak'){   // podświetlenie dojeżdża do zakładki pod palcem (przejście z nawigacja.css), sekcja wjeżdża z właściwej strony
+    koniecSuwaka();
+    if(!puszczony||!pod||(pod===od&&!tylko)){ruszWskaznik(1);return}
+    const zi=KOL.indexOf(od),di=KOL.indexOf(pod);
+    if(pod===od)idz(pod);
+    else if(czat())wyjdzZCzatu(pod,di>zi?-1:1);
+    else if(pod==='asystent'&&!tylko)wejdzDoCzatu(di>zi?1:-1);
+    else idz(pod);
+    ruszWskaznik(1);
+    return;
+   }
    if(tryb==='gora'){
     if(puszczony&&(-dy>h*.2||(dy<-24&&(vy<-.5||(ms>0&&ms<300&&-dy/ms>.35)))))otworzZDolu();else anulujZDolu();
     return;
