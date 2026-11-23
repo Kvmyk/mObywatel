@@ -1,0 +1,29 @@
+/* Korekty po audycie WCAG 2.2; tokeny kolorów i geometria aplikacji pozostają wspólne. */
+:where(button,a[href],input,textarea,select,summary,[tabindex]):focus-visible{outline:3px solid var(--focus,#19539e);outline-offset:2px}
+:where(.document-home,.msgs,.scr,.scrb,.ai-pb,.hl,.vstage,.vfoot){scroll-padding-block:1rem}
+.voice-tools{flex:none;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:.375rem 1rem}
+.voice-tools button,.u-close{min-height:44px;min-width:44px;padding:.5rem .75rem;font:inherit;line-height:1.4;border:1px solid var(--edge);border-radius:.75rem;background:var(--surface);color:var(--ink)}
+.voice-tools button{max-width:100%;overflow-wrap:anywhere}
+.undo{flex-wrap:wrap}
+.undo .u-b{background:var(--surface);color:var(--ink)}
+.undo .u-close{flex:none}
+.tryb-prosty .undo .u-bar{display:none}
+.tryb-prosty .undo :is(button){min-height:48px}
+.phone.chatting .undo{bottom:var(--undo-bottom,calc(var(--navH) + 9rem))}
+.phone:has(#undo:not([hidden])) :is(.msgs,.document-home,.scrb){padding-bottom:calc(var(--undo-space,5rem) + 1rem)}
+/* W dużym tekście jeden powrót z etykietą wystarcza; narzędzia w nagłówku nie wypierają treści. */
+.tryb-prosty .chat .sheethd .sheetx .tp-label{display:none}
+.tryb-prosty .chat .sheethd .sheetx svg{display:block}
+.tryb-prosty .chat .sheethd .sheetx{min-width:44px;min-height:44px;width:clamp(44px,2.75rem,56px);height:clamp(44px,2.75rem,56px);padding:0}
+.tryb-prosty .phone.chatting .chat{max-height:none}
+.tryb-prosty .phone.chatting .composer,.tryb-prosty .phone.chatting .voice{bottom:var(--simple-back-height,3.5rem)}
+/* Nie wygaszamy tekstu ani obrysu fokusu przy krawędzi przewijanej rozmowy. */
+.chat .msgs{-webkit-mask-image:none;mask-image:none}
+.chat .chat-jump{margin:.25rem .5rem;max-width:calc(100% - 1rem);padding:.25rem .5rem;line-height:1.4}
+.chat .cc .actions .btn,.chat .cc .actions .btn.ghost{flex:1 1 min(100%,6rem);min-width:0;overflow-wrap:break-word;word-break:normal}
+.tryb-prosty .ui > .czytaj{margin:.25rem .5rem .875rem;padding:.5rem .375rem;max-width:calc(100% - 1rem);width:calc(100% - 1rem);overflow-wrap:normal;white-space:normal}
+.tryb-prosty .ui > .czytaj{gap:.25rem}
+.tryb-prosty .ui > .czytaj svg{width:1rem;height:1rem}
+/* Etykiety dolnych zakładek pozostają całymi słowami bez nachodzenia przy 200% tekstu. */
+.phone .bnav{height:auto;min-height:4.5rem;flex-wrap:wrap;align-items:stretch;padding-bottom:max(.5rem,env(safe-area-inset-bottom,0px))}
+.phone .bnav button{flex:1 1 max(3.5rem,calc(7rem - 56px));min-height:clamp(52px,3.25rem,80px)}

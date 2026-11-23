@@ -142,7 +142,7 @@
     } else if (previous && (document.activeElement === document.body ||
         previous.element.contains(document.activeElement) || !visible(document.activeElement))) {
       const opener = [previous, ...closing].map(entry => entry.opener).find(node => node && node !== document.body && visible(node));
-      if (!focusTarget(opener)) focusTarget(document.querySelector('.chatting .ai-title h2') || document.querySelector('#homeBtn'));
+      if (!focusTarget(opener)) focusTarget(document.querySelector('.chatting .ai-title h1') || document.querySelector('#homeBtn'));
     }
     lastTrigger = null;
   }

@@ -135,7 +135,7 @@
    wpis(u,'Podgląd świadczeń w ZUS');zapisz();window.ZRODLO_ODP='ZUS';
    await info({icon:'coin',title:'ZUS: '+u.od,source:'ZUS (upoważnienie do '+u.do+'), stan na '+dzisData(),rows:[['Świadczenie',p.zus.swiadczenie],['Kwota',p.zus.kwota],['Dodatek',p.zus.dodatek],['Wypłata',p.zus.wyplata]]});
   }else await say('Działasz w imieniu: '+u.od+'. Upoważnienie obejmuje: '+u.zakres.map(z=>ZAKRESY[z].toLowerCase()).join(', ')+', do '+u.do+'.');
-  chips([{label:'Recepty',go:()=>wCzacie('recepty',u.id),zakres:'recepty'},{label:'Sprawy w ZUS',go:()=>wCzacie('zus',u.id),zakres:'zus'}].filter(o=>u.zakres.includes(o.zakres)).concat([{label:'Wróć do siebie',go:()=>{wpis(u,'Koniec działania w imieniu: '+p.relacja);zapisz();ustawJako(null);window.ZRODLO_ODP='mObywatel';say('Wróciłeś do swoich spraw.'.replace('Wróciłeś',OS.plec==='K'?'Wróciłaś':'Wróciłeś'))}},{label:'Pokaż upoważnienie',go:pokazEkran}]));
+  chips([{label:'Recepty',go:()=>wCzacie('recepty',u.id),zakres:'recepty'},{label:'Sprawy w ZUS',go:()=>wCzacie('zus',u.id),zakres:'zus'}].filter(o=>u.zakres.includes(o.zakres)&&o.zakres!==co).concat([{label:'Wróć do siebie',go:()=>{wpis(u,'Koniec działania w imieniu: '+p.relacja);zapisz();ustawJako(null);window.ZRODLO_ODP='mObywatel';say('Wróciłeś do swoich spraw.'.replace('Wróciłeś',OS.plec==='K'?'Wróciłaś':'Wróciłeś'))}},{label:'Pokaż upoważnienie',go:pokazEkran}]));
  }
  window.Bliscy={wCzacie,ustawJako,pokazEkran,stan:()=>ST};
 })();

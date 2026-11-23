@@ -13,7 +13,8 @@ h1.title{cursor:default}
 .bnav{position:absolute;left:0;right:0;bottom:0;height:var(--navH);z-index:72;display:flex;align-items:flex-start;padding:.375rem .25rem 0;background:var(--surface);border-top:1px solid var(--edge);box-shadow:0 -.5rem 1.5rem -1rem rgba(15,25,60,.2)}
 .bnav button{position:relative;flex:1 1 0;min-width:0;min-height:3.25rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;color:var(--ink2);font-size:.8125rem;line-height:1.1;letter-spacing:-.005em}
 .bnav button svg{position:relative;z-index:1;width:1.5rem;height:1.5rem}
-.bnav button span{position:relative;z-index:1;max-width:100%;overflow-wrap:anywhere;text-wrap:balance;text-align:center}
+.bnav button span{position:relative;z-index:1;max-width:100%;overflow-wrap:normal;hyphens:none;text-wrap:balance;text-align:center}   /* słowo „Dokumenty” nie może pękać w środku */
+@media (max-width:22.5rem){.bnav{padding-inline:0}.bnav button{font-size:.75rem;letter-spacing:-.02em}}
 .bnav button.on{color:var(--red-dark);font-weight:700}
 .bnav button.on::before{content:"";position:absolute;top:.125rem;left:50%;width:3.25rem;height:1.875rem;margin-left:-1.625rem;border-radius:1rem;background:var(--red-wash);box-shadow:inset 0 0 0 1px var(--red)}
 .bnav .mid svg{width:2.25rem;height:2.25rem;padding:.4375rem;border-radius:50%;background:var(--red);color:var(--on-red);box-shadow:0 .25rem .75rem -.25rem rgba(220,20,60,.6)}

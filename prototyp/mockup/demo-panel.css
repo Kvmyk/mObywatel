@@ -90,18 +90,29 @@
     background: none;
   }
   .demo-panel-head { display: none; }
-  .demo-panel-toggle {
+  /* uchwyt to wąski pasek przy samej krawędzi (16 px, treść aplikacji zaczyna się od 16 px), więc nie zasłania treści */
+  .demo-panel .demo-panel-toggle {
+    position: relative;
     display: grid;
     place-items: center;
-    inline-size: 22px;
+    inline-size: 16px;
     block-size: 56px;
     min-block-size: 0;
     padding: 0;
-    border-inline-start: 0;
-    border-radius: 0 .5rem .5rem 0;
-    background: var(--demo-canvas);
-    opacity: .85;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .demo-panel .demo-panel-toggle::before {
+    content: "";
+    position: absolute;
+    inset-block: 8px;
+    inset-inline-start: 0;
+    inline-size: 6px;
+    border-radius: 0 6px 6px 0;
+    background: var(--demo-line);
+    opacity: .6;
   }
   .demo-panel-summary {
     position: absolute;
@@ -110,14 +121,7 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .demo-panel-chevron {
-    inline-size: 7px;
-    block-size: 7px;
-    margin-inline-start: -3px;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: rotate(-45deg);
-  }
+  .demo-panel-chevron { display: none; }   /* sama kreska wystarczy; stan podaje aria-expanded */
   .demo-panel-options { display: none; }
   .demo-panel[data-expanded] {
     display: flex;
@@ -136,11 +140,8 @@
     background: var(--demo-canvas);
     box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
   }
-  .demo-panel[data-expanded] .demo-panel-toggle { opacity: 1; }
-  .demo-panel[data-expanded] .demo-panel-chevron {
-    margin-inline: 3px 0;
-    transform: rotate(135deg);
-  }
+  .demo-panel[data-expanded] .demo-panel-toggle::before { opacity: 1; }
+  .demo-panel .demo-panel-toggle:focus-visible { outline-offset: 0; }
 }
 
 @media (prefers-color-scheme: dark) {
