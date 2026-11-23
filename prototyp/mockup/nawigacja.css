@@ -301,3 +301,14 @@ h1.title{cursor:default}
 .wy-light{background:#f2f3f7}.wy-light i{background:#fff;box-shadow:0 0 0 1px #d5d8e0}.wy-light i:last-child{background:#1d3f8a;box-shadow:none}
 .wy-dark{background:#14161b}.wy-dark i{background:#2a2e37}.wy-dark i:last-child{background:#3d6bd4}
 .wy-system{background:linear-gradient(135deg,#f2f3f7 50%,#14161b 50%)}.wy-system i{background:linear-gradient(135deg,#fff 50%,#2a2e37 50%)}.wy-system i:last-child{background:linear-gradient(135deg,#1d3f8a 50%,#3d6bd4 50%)}
+
+/* ---------- lista ze statusem: wiersz pojazdów jak pozostałe (okrągły awatar z sylwetką auta), mała tablica w tekście zamiast szerokiej tablicy z przodu ---------- */
+.strip .avatar.veh{display:grid;place-items:center;background:#eef1f6}
+.strip .avatar.veh svg{display:block;width:86%;height:auto;overflow:visible}
+.strip .st small.nr{display:flex;align-items:center;flex-wrap:wrap;gap:.125rem .375rem;margin:.125rem 0;opacity:1}
+.strip .st small.nr>span{opacity:.88;min-width:0}
+.strip .st .nr .plate{flex:none;border-radius:.25rem;box-shadow:0 0 0 1px #111 inset,0 1px 3px rgba(0,0,0,.25)}
+.strip .st .nr .plate i{width:auto;padding:0 .1875rem .125rem;font-size:.5rem;line-height:1;white-space:nowrap}
+.strip .st .nr .plate b{font-size:max(var(--text-floor,0rem),.8125rem);line-height:1;letter-spacing:.03em;padding:.1875rem .3125rem .125rem;white-space:nowrap}
+/* plakietka terminu w wierszu pojazdów stoi pod tekstem, a nie w osobnej kolumnie (inaczej zabiera miejsce tablicy i nazwie) */
+.strip .st .pill{display:inline-block;max-width:100%;margin-top:.1875rem;padding:.125rem .5rem;white-space:normal;text-align:left}

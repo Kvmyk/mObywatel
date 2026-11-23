@@ -46,9 +46,9 @@ function buildAlt(){
  }
  if(VARIANT==='lista'){
   ALT.innerHTML=DOCS.map(d=>`<button class="strip" style="background-image:url(${d.strip})" data-id="${d.id}">
-   <span class="lead">${d.photo?`<span class="avatar">${PHOTO}</span>`:d.plate?plateH(d.plate):''}</span>
-   <span class="st"><b>${d.name}</b><small>${d.id==='dowod'?PRIV(OS.imie+' '+OS.nazwisko,OS.imie):(d.who||OS.imie+' '+OS.nazwisko)}</small><em>${d.id==='dowod'?PRIV(d.line,'Dane ukryte'):d.line}</em></span>
-   ${d.alert?`<span class="pill">${d.alert}</span>`:`<span class="chev">${svg('chev')}</span>`}</button>`).join('');
+   <span class="lead">${d.photo?`<span class="avatar">${PHOTO}</span>`:d.plate&&typeof SY==='function'?`<span class="avatar veh" aria-hidden="true">${SY(d.model,d.kolor,{shadow:false})}</span>`:d.plate?plateH(d.plate):''}</span>
+   <span class="st"><b>${d.name}</b>${d.plate?`<small class="nr">${plateH(d.plate)}<span>${d.model||''}</span></small>`:`<small>${d.id==='dowod'?PRIV(OS.imie+' '+OS.nazwisko,OS.imie):(d.who||OS.imie+' '+OS.nazwisko)}</small>`}${d.plate&&d.alert?`<span class="pill">${d.alert}</span>`:`<em>${d.id==='dowod'?PRIV(d.line,'Dane ukryte'):d.line}</em>`}</span>
+   ${d.alert&&!d.plate?`<span class="pill">${d.alert}</span>`:`<span class="chev">${svg('chev')}</span>`}</button>`).join('');
   ALT.querySelectorAll('.strip').forEach(b=>b.onclick=()=>openDoc(b.dataset.id));
  }
  if(VARIANT==='siatka'){
