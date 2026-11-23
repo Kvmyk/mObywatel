@@ -7,6 +7,9 @@ function zapiszBlokady(zmiany){Object.assign(OFF,zmiany);window.Stan?.set('bloka
 const DOC=id=>DOCS.find(d=>d.id===id);
 const POJ=()=>DOC('auto');
 const imieNazw=()=>OS.imie+' '+OS.nazwisko;
+/* „w Gdańsku” zamiast „w mieście Gdańsk”: miejscownik dla miast z danych demo, dla innych bezpieczna forma opisowa */
+const MIEJSCOWNIK={'Elbląg':'w Elblągu','Gdańsk':'w Gdańsku','Warszawa':'w Warszawie','Kraków':'w Krakowie','Lublin':'w Lublinie','Bodzentyn':'w Bodzentynie'};
+const wMiejscu=m=>MIEJSCOWNIK[m]||'w miejscowości '+m;
 const maskPesel=p=>p.slice(0,6)+'•••'+p.slice(9);
 /* dane kafelka danej osoby dla scenariusza k (pierwszy pasujący) */
 function daneKafla(k,n){const t=TILES.filter(x=>(x.k0||x.k)===k&&x.dane);if(n&&t.length>1){const m=t.find(x=>norm(x.dane.tytul||'').split(/\s+/).some(w=>w.length>=3&&n.includes(w.slice(0,5))));if(m)return m.dane}return t.length?t[0].dane:null}
@@ -71,6 +74,7 @@ const S={
    return;
   }
   if(!OFF.zab){await say('Gotowe.');return}
+  if(OFF.pesel&&!(OFF.peselDo>Date.now())){await say('Twój PESEL też jest już zastrzeżony, więc nikt nie weźmie kredytu na Twoje dane.');await S.koniec2();return}
   await say('Blokada nie zastrzega PESEL. Chcesz zastrzec go osobno?');
   chips([{label:'Zastrzeż PESEL',go:()=>S.pesel(S.koniec2)},{label:'Unieważnij dowód na stałe',go:S.uniewaznij},{label:'Na razie wystarczy',go:S.koniec2}]);
  },
@@ -172,8 +176,15 @@ const S={
  async stluczka(){
   if(!POJ()){await say('Nie masz pojazdu w Moich pojazdach. mStłuczka działa, gdy auto jest zarejestrowane w Polsce i widać je w aplikacji. Jeśli prowadzisz cudze auto, spiszcie oświadczenie na papierze albo wezwij policję: <b>112</b>.');return}
   await say('Najpierw najważniejsze: czy ktoś jest ranny?');
-  chips([{label:'Tak',go:()=>info({icon:'alert',tone:'warn',title:'Zadzwoń pod 112',body:'Przy rannych nie spisujemy oświadczenia. Zadbaj o bezpieczeństwo, włącz światła awaryjne i ustaw trójkąt.'})},
+  chips([{label:'Tak',go:S.ranni},
    {label:'Nie, nikt nie jest ranny',go:S.stl2}]);
+ },
+ /* ranni: jeden jasny krok (połączenie z 112), bez oceny i bez dalszych pytań */
+ async ranni(){
+  const c=await info({icon:'alert',tone:'warn',title:'Zadzwoń pod 112',body:'Przy rannych nie spisujemy oświadczenia. Zadbaj o bezpieczeństwo, włącz światła awaryjne i ustaw trójkąt.'});
+  if(!c)return;
+  c.dataset.bezOceny='1';c.dataset.trzyma='1';
+  c.insertAdjacentHTML('beforeend','<div class="actions"><a class="btn primary" href="tel:112">Zadzwoń pod 112</a></div>');
  },
  async stl2(){
   const a=POJ(),moj=a.model+', '+a.plate+', OC '+(OS.moje.oc||'').split(',')[0];
@@ -273,7 +284,7 @@ const S={
     await say('Mogę też złożyć wniosek o 800+'+(DOC('kdr')?' i o Kartę Dużej Rodziny dla '+(fem?'córki':'syna'):'')+'.');
     const do800='31.05.'+(new Date().getMonth()>=5?ROK_BIEZ+1:ROK_BIEZ);
     chips([{label:'Złóż wniosek o 800+',go:()=>{const id=idSpr('800'),T='Wniosek o 800+: '+nm;confirmCard({icon:'coin',title:'Wniosek o świadczenie 800+',source:'ZUS, rejestr PESEL',rows:[['Dziecko',nm],['Kwota','800 zł miesięcznie'],['Od kiedy','od dnia urodzenia, jeśli wyślesz w ciągu 3 miesięcy'],['Okres','do '+do800+', potem nowy wniosek od 1 lutego'],['Konto do wypłaty','PL •• 4412']],label:'Wyślij do ZUS',
-      streszczenie:'Wyślesz do ZUS wniosek o 800 zł miesięcznie na '+nm+'.',skutek:'Decyzję wyda ZUS, zwykle w ciągu miesiąca. Pieniądze przyjdą z wyrównaniem od dnia urodzenia.',
+      streszczenie:'Wyślesz do ZUS wniosek o 800 zł miesięcznie dla '+(fem?'córki':'syna')+'.',skutek:'Decyzję wyda ZUS, zwykle w ciągu miesiąca. Pieniądze przyjdą z wyrównaniem od dnia urodzenia.',
       decyduje:'ZUS',oplata:'bezpłatnie',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
       then:()=>{result({title:'Wniosek wysłany do ZUS',rows:[['Odpowiedź','na Twoje konto w eZUS, zwykle w ciągu miesiąca'],['Wypłata','z wyrównaniem od dnia urodzenia']]});
        zapiszSprawe({id,tytul:T,status:'w-toku',numer:nrSpr('800'),termin:dIso(30),nastepnyKrok:'Czekasz na decyzję ZUS',kategoria:'rodzina'})}})}}]
@@ -439,12 +450,12 @@ const S={
  async glosowanie(dane){
   const d=dane||daneKafla('glosowanie')||{miasto:OS.miasto,organ:'wójt, burmistrz albo prezydent miasta'};
   if(!d.zameldowany){await say('Głosujesz tam, gdzie jesteś wpisan'+rodz('a','y')+' do rejestru wyborców. Zwykle to adres zameldowania. Twój obwód sprawdzisz na stronie gminy albo w PKW.');return}
-  await say('Teraz głosujesz w miejscowości '+d.zameldowany+', bo tam masz zameldowanie na pobyt stały. Jeśli na stałe mieszkasz w mieście '+d.miasto+', możesz się tam wpisać do rejestru wyborców. Zameldowanie się nie zmieni.');
+  await say('Teraz głosujesz '+wMiejscu(d.zameldowany)+', bo tam masz zameldowanie na pobyt stały. Jeśli na stałe mieszkasz '+wMiejscu(d.miasto)+', możesz się tam wpisać do rejestru wyborców. Zameldowanie się nie zmieni.');
   const id=idSpr('wybory'),T='Wpis do rejestru wyborców: '+d.miasto;
   await confirmCard({icon:'doc',title:'Wniosek o wpisanie do rejestru wyborców',source:'Centralny Rejestr Wyborców',rows:[['Gmina',d.miasto],['Adres zamieszkania',OS.moje.adres],['Podstawa','stałe zamieszkanie bez zameldowania'],['Decyzja','w ciągu 3 dni']],
    label:'Podpisz i wyślij',
-   streszczenie:'Poprosisz o wpisanie do rejestru wyborców w mieście '+d.miasto+'.',
-   skutek:'Będziesz głosować w mieście '+d.miasto+' we wszystkich wyborach. W miejscowości '+d.zameldowany+' zostaniesz skreślon'+rodz('a','y')+' z rejestru.',
+   streszczenie:'Poprosisz o wpisanie do rejestru wyborców '+wMiejscu(d.miasto)+'.',
+   skutek:'Będziesz głosować '+wMiejscu(d.miasto)+' we wszystkich wyborach. '+wMiejscu(d.zameldowany).replace(/^w/,'W')+' zostaniesz skreślon'+rodz('a','y')+' z rejestru.',
    decyduje:d.organ,oplata:'bezpłatnie',odwracalne:true,cofnij:()=>cofnietaSprawa(id,T),
    then:()=>{const nr=nrSpr('CRW');result({title:'Wniosek wysłany',source:'Centralny Rejestr Wyborców',rows:[['Numer',nr],['Decyzja','do '+dPlus(3)+', przyjdzie do skrzynki']]});
     zapiszSprawe({id,tytul:T,status:'w-toku',numer:nr,termin:dIso(3),nastepnyKrok:'Czekasz na decyzję: '+d.organ,kategoria:'wybory'})}});
@@ -475,7 +486,7 @@ const S={
  /* nierozpoznany tekst: najpierw pasujące sprawy z katalogu (sprawy.js), potem cały katalog, infolinia na końcu */
  async fallback(t){
   const trafienia=t&&typeof window.SzukajSpraw==='function'?window.SzukajSpraw(t,3):[];
-  const dalej=[{label:'Pokaż wszystkie sprawy',go:pokazWszystkieSprawy},{label:'Infolinia mObywatela',go:()=>S.infolinia()}];
+  const dalej=[{label:'Pokaż wszystkie sprawy',go:pokazWszystkieSprawy},window.Konsultant?{label:'Porozmawiaj z konsultantem',go:S.konsultant}:{label:'Infolinia mObywatela',go:()=>S.infolinia()}];
   if(trafienia.length){
    await say('Nie mam pewności, o co chodzi. Czy chodzi o:');bezOceny();
    chips(trafienia.map(x=>({label:x.tytul,go:x.uruchom})).concat(dalej));
@@ -493,6 +504,11 @@ const S={
   await say('Podsumowanie sprawy i kod rozmowy są gotowe. Podaj kod konsultantowi na infolinii mObywatela.');
   bezOceny();
   window.Konsultant.pokaz();
+ },
+ /* naprawa po nieporozumieniu („nie o to chodziło”): przeprosiny, prośba o inne słowa i drogi wyjścia */
+ async naprawa(){
+  await say('Przepraszam, źle zrozumiałem. Napisz innymi słowami, co chcesz załatwić, albo wybierz sprawę.');bezOceny();
+  chips(OS.sugg.slice(0,3).map(([a])=>({label:a,go:()=>route(a)})).concat([{label:'Pokaż wszystkie sprawy',go:pokazWszystkieSprawy}],window.Konsultant?[{label:'Porozmawiaj z konsultantem',go:S.konsultant}]:[]));
  },
  /* krótkie odpowiedzi: powitanie, podziękowanie, „co potrafisz” */
  async powitanie(){
@@ -527,7 +543,10 @@ function rozmowka(n){
 }
 
 const norm=t=>t.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'');
+/* „nie o to chodziło”: naprawa działa zawsze, także gdy asystent czeka na odpowiedź (np. na treść SMS-a) */
+const nieOTo=n=>/\b(nie o to\b.*\bchodz\w*|zle mnie zrozumial\w*|nie zrozumial(es|as)\b|nie to mial(em|am) na mysli)/.test(n);
 function route(t){
+ if(nieOTo(norm(t))){pending=null;return S.naprawa()}
  if(pending){const p=pending;pending=null;return p(t)}
  window.ZRODLO_ODP=null;
  const n=norm(t);
