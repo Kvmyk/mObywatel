@@ -88,6 +88,7 @@ async function agentCall(c,extra,voice,hak){
   if(err){if(VOICE)vstate('idle');return {err,blad:!!bladAkcji,kod:res?.kod}}
   c.api=res.messages;c.stan=res.stan;
   await zakonczRender(x);
+  if(x.hasReply)answerFinished(c);
   return {};
  }finally{window.ChatA11y?.finish();settle()}
 }
@@ -173,6 +174,7 @@ async function renderEvent(e,x){
  else if(e.t==='koniec'){KONIEC=VOICE}
  else if(e.t==='confirm'){await confirmCard({icon:e.icon,title:e.title,source:e.source,rows:e.rows||[],note:e.note||'',skutek:e.skutek,body:e.body||'',label:e.label||'Potwierdź',pojazd:e.pojazd||null,tl:e.tl,
    serwer:hak=>agentConfirm(e.id,true,e.podpis,hak),onCancel:()=>agentConfirm(e.id,false,e.podpis)});if(voice)x.speak.push(e.mow||((e.title?e.title+'. ':'')+'Sprawdź dane na karcie i potwierdź.'))}
+ if(msgs.lastChild!==before&&msgs.lastElementChild?.matches('.msg.bot,.ui,.chips'))x.hasReply=true;
  if(VOICE&&(e.t==='qr'||e.t==='doc'||e.t==='confirm'))stageFrom(before);
 }
 async function zakonczRender(x){
@@ -341,11 +343,10 @@ async function initAgent(){
  route=t=>agentSend(t);
  /* wejścia z kafli, kart Dziś, dokumentów i Pomocy bliskiej osobie trafiają do agenta z ukrytym kontekstem (zamiast skryptów S.*, które dawałyby fikcyjne dane) */
  startTopic=function(t,fn,ctx){
-  if(VIS.title)newConv();enterChat();
+  enterChat();
   const k=ctx||window.KONTEKST_TEMATU||'';window.KONTEKST_TEMATU=null;
-  act(()=>{addUser(t);agentSend(t,k?{hidden:t+'\n[Kontekst z aplikacji, użytkownik go nie widzi: '+k+']'}:{})});
+  queueMessage(()=>{addUser(t);return agentSend(t,k?{hidden:t+'\n[Kontekst z aplikacji, użytkownik go nie widzi: '+k+']'}:{})});
  };
- const _send=send;send=function(t){if(VIS.zajeta)return;_send(t)};   // pole jest zablokowane, ale Enter i chipy nie mogą wejść w trakcie tury
  const formularz=$('#composer'),_sub=formularz.onsubmit;formularz.onsubmit=e=>{if(VIS.zajeta){e.preventDefault();return}_sub.call(formularz,e)};
  $('#mic').onclick=()=>{if(!VIS.zajeta)enterVoice()};
  $('#vmic').onclick=vmicTap;

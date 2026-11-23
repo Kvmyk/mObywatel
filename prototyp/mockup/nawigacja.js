@@ -22,6 +22,33 @@
   hd.classList.add('sheethd');
   const help=hd.querySelector('.ai-pomoc');
   hd.insertAdjacentHTML('afterbegin','<span class="grab" aria-hidden="true"></span>');
+  const grab=hd.querySelector('.grab');
+  let drag=null;
+  grab.onpointerdown=e=>{
+   if(drag||!e.isPrimary||e.button!==0)return;
+   grab.setPointerCapture(e.pointerId);
+   drag={id:e.pointerId,start:e.clientY,y:e.clientY,time:e.timeStamp,speed:0};
+   chat.classList.add('sheet-dragging');
+  };
+  grab.onpointermove=e=>{
+   if(drag?.id!==e.pointerId)return;
+   const dt=e.timeStamp-drag.time;
+   if(dt>0)drag.speed=(e.clientY-drag.y)/dt;
+   drag.time=e.timeStamp;drag.y=e.clientY;
+   chat.style.translate='0 '+Math.max(0,e.clientY-drag.start)+'px';
+  };
+  function endDrag(e){
+   if(drag?.id!==e.pointerId)return;
+   const dy=e.clientY-drag.start;
+   const close=e.type==='pointerup'&&(dy>chat.offsetHeight/4||
+    (dy>20&&e.timeStamp-drag.time<100&&drag.speed>.6));
+   drag=null;
+   if(grab.hasPointerCapture(e.pointerId))grab.releasePointerCapture(e.pointerId);
+   chat.classList.remove('sheet-dragging');
+   chat.style.removeProperty('translate');
+   if(close)exitChat();
+  }
+  grab.onpointerup=grab.onpointercancel=grab.onlostpointercapture=endDrag;
   const tools=document.createElement('div');tools.className='sheet-tools';
   tools.append(document.getElementById('histBtn'),document.getElementById('newBtn'));
   hd.prepend(tools);

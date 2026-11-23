@@ -113,7 +113,11 @@ h1.title{cursor:default}
 .sheet-tools{display:flex;min-width:0}
 .sheet-actions{justify-content:flex-end}
 .phone.chatting .sheet-tools :not(.sheetx) > .tp-label{display:none}
-.sheethd .grab{position:absolute;top:.4375rem;left:50%;width:2.375rem;height:.3125rem;margin-left:-1.1875rem;border-radius:.1875rem;background:var(--edge)}
+.sheethd .grab{position:absolute;z-index:1;top:0;left:50%;width:3.5rem;height:1.5rem;transform:translateX(-50%);touch-action:none;cursor:grab}
+.sheethd .grab::before{content:"";display:block;width:2.375rem;height:.3125rem;margin:.4375rem auto;border-radius:.1875rem;background:var(--edge)}
+.phone.chatting .chat:has(.sheethd){transition:opacity .3s .1s,transform .45s .05s var(--ease),translate .18s ease-out}
+.phone.chatting .chat.sheet-dragging:has(.sheethd){transition:none}
+@media(prefers-reduced-motion:reduce){.phone.chatting .chat:has(.sheethd){transition:none}}
 .sheethd b{font-size:1rem;font-weight:700}
 .sheetx{justify-self:end;width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
 .sheetx svg{width:1.25rem;height:1.25rem}
