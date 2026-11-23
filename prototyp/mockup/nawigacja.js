@@ -231,7 +231,7 @@
   const infolinia='<li><a class="dn-b" href="tel:+48422535474"><span class="kt"><b>Zadzwoń do infolinii</b><small>42 253 54 74</small></span></a></li>';
   box.innerHTML=`<div class="dn-profil"><span class="oav" style="background-image:url(assets/foto-${OS.id}.jpg)" role="img" aria-label="Zdjęcie: ${h(OS.imie)} ${h(OS.nazwisko)}"></span><div><b>${h(OS.imie)} ${h(OS.nazwisko)}</b><small>${m?'PESEL '+h(m.slice(0,6))+'•••'+h(m.slice(-2)):h(OS.opis)}</small></div></div>`+
    `<h2 class="kat-h">Prywatność, dostęp i pomoc</h2><ul class="dn-l">${infolinia}${glowne.map(id=>rzadEkranu(id,E[id])).join('')}</ul>`+
-   `<p class="dn-stopka">Na ekranie dotykowym przesuń palcem w bok, aby przejść do sąsiedniej sekcji, także do Asystenta i z powrotem.</p>`+
+   `<p class="dn-stopka">Na ekranie dotykowym przesuń palcem w bok, aby przejść do sąsiedniej sekcji, także do Asystenta i z powrotem. Przesuń palcem w górę od dolnego paska, aby wysunąć Asystenta.</p>`+
    `<p class="dn-stopka">To prototyp z fikcyjnymi danymi. Nie jest usługą administracji publicznej.</p>`;
   box.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>otworzEkran(b.dataset.e));
  }
@@ -320,21 +320,26 @@
   };
  }
 
- /* ---------- przesuwanie palcem w bok zmienia sekcję, także na asystenta i z niego (tylko dotyk; przyciski paska pozostają główną drogą) ---------- */
+ /* ---------- przesuwanie palcem w bok zmienia sekcję, także na asystenta i z niego; w górę od dolnego paska wysuwa asystenta (tylko dotyk; przyciski paska pozostają główną drogą) ---------- */
  {
-  const PROG=56,chat=document.getElementById('chat');let s=null,zegar=0;
+  const PROG=56,chat=document.getElementById('chat'),scrim=document.getElementById('sheetscrim');let s=null,zegar=0,poGescie=0;
   const czat=()=>app.classList.contains('chatting');
   const biez=()=>czat()?'asystent':tab;
+  const naPasku=t=>!!t.closest?.('#bnav,.homebar');
+  /* zwraca null (gest zablokowany) albo {scr}: scr to poziomo przewijana lista pod palcem; dostaje gest, dopóki może przewinąć się w stronę ruchu */
   function mozna(e){
-   if(prosty()||app.classList.contains('todo')||app.classList.contains('voicing')||app.classList.contains('hist')||ekranId!==null||czy('detail'))return false;
+   if(prosty()||app.classList.contains('todo')||app.classList.contains('voicing')||app.classList.contains('hist')||ekranId!==null||czy('detail'))return null;
    const t=e.target;
    // .sheethd należy do pionowego zamykania arkusza, .ai-sheet to okno „Co potrafię”
-   if(!t.closest||t.closest('#stackwrap,[data-noswipe],input,textarea,select,[contenteditable="true"],[role="slider"],.zad-menu,.sheethd,.ai-sheet,[role="dialog"]'))return false;
+   if(!t.closest||t.closest('[data-noswipe],input,textarea,select,[contenteditable="true"],[role="slider"],.zad-menu,.sheethd,.ai-sheet,[role="dialog"]'))return null;
+   let scr=null;
    for(let el=t;el&&el!==app;el=el.parentElement){
-    if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return false;   // poziomo przewijane listy zachowują swój gest
+    if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX)){scr=el;break}
    }
-   return true;
+   return {scr};
   }
+  /* czy poziomo przewijana lista może jeszcze przewinąć się w stronę ruchu palca (dx>0: treść jedzie w prawo) */
+  const listaPrzewija=(el,dx)=>dx>0?el.scrollLeft>0:el.scrollLeft<el.scrollWidth-el.clientWidth-1;
   function czyscCzat(){clearTimeout(zegar);chat.style.translate='';chat.style.transition='';chat.classList.remove('sheet-dragging')}
   function koniec(el){
    if(el===chat)czyscCzat();
@@ -361,16 +366,68 @@
    try{idz(cel)}finally{wyjscieGestem=false}
    clearTimeout(zegar);zegar=setTimeout(czyscCzat,ruch()?450:0);
   }
+  /* ---------- w górę od paska: podgląd arkusza (.wyciaga) jedzie za palcem, asystent otwiera się dopiero po puszczeniu ---------- */
+  function gornaKrawedz(){   // jak layout() w core.js: górny brzeg otwartego arkusza
+   const st=document.querySelector('.status'),framed=st&&getComputedStyle(st).display!=='none';
+   return framed?50:Math.max(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0,6);
+  }
+  function podglad(){
+   czyscCzat();
+   const T=gornaKrawedz(),H=app.clientHeight;
+   chat.style.top=T+'px';chat.style.height=Math.max(0,H-T)+'px';
+   chat.style.transition='none';chat.style.translate='0 100%';
+   scrim.style.transition='none';scrim.style.opacity='0';
+   app.classList.add('wyciaga');
+   return chat.offsetHeight||1;
+  }
+  function zdejmijPodglad(){app.classList.remove('wyciaga');chat.style.translate='';chat.style.transition='';scrim.style.opacity='';scrim.style.transition='';layout()}
+  function pociagnij(dy,h){
+   const y=Math.max(0,h+dy);
+   chat.style.translate='0 '+y+'px';
+   scrim.style.opacity=String(Math.max(0,Math.min(1,1-y/h)));
+  }
+  function otworzZDolu(){
+   chat.style.transition='translate .32s var(--ease)';
+   scrim.style.transition='';scrim.style.opacity='';
+   app.classList.remove('wyciaga');
+   asystent();void chat.offsetWidth;
+   chat.style.translate='';
+   clearTimeout(zegar);zegar=setTimeout(czyscCzat,400);
+  }
+  function anulujZDolu(){
+   chat.style.transition='translate .25s var(--ease)';chat.style.translate='0 100%';
+   scrim.style.transition='opacity .25s';scrim.style.opacity='0';
+   clearTimeout(zegar);zegar=setTimeout(zdejmijPodglad,260);
+  }
   app.addEventListener('touchstart',e=>{
-   s=null;if(e.touches.length!==1||!mozna(e))return;
-   const el=czat()?chat:ekranZakladki(tab);if(!el||!el.contains(e.target))return;
+   s=null;if(e.touches.length!==1)return;
+   const m=mozna(e);if(!m)return;
+   const t=e.target,pasek=naPasku(t);
+   const el=czat()?chat:ekranZakladki(tab);if(!el)return;
+   // poza samą sekcją gest zaczyna się też na dolnym pasku oraz (przy czacie) na tle nad arkuszem i przy polu wiadomości
+   if(!el.contains(t)&&!pasek&&!(czat()&&t.closest('#sheetscrim,#composer')))return;
+   if(app.classList.contains('wyciaga'))return;   // poprzedni podgląd jeszcze się chowa
    if(el===chat)czyscCzat();
-   const p=e.touches[0];s={x:p.clientX,y:p.clientY,el,w:el.offsetWidth||1,dx:0,tryb:null,cel:null,od:biez()};
+   const p=e.touches[0];
+   s={x:p.clientX,y:p.clientY,el,w:el.offsetWidth||1,dx:0,dy:0,tryb:null,cel:null,od:biez(),scr:m.scr,pasek,lx:p.clientX,ly:p.clientY,t:e.timeStamp,t0:e.timeStamp,vx:0,vy:0,h:1};
   },{passive:true});
   app.addEventListener('touchmove',e=>{
    if(!s||e.touches.length!==1)return;
-   const p=e.touches[0],dx=p.clientX-s.x,dy=p.clientY-s.y;
-   if(!s.tryb){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;s.tryb=Math.abs(dx)>1.5*Math.abs(dy)?'x':'y'}
+   const p=e.touches[0],dx=p.clientX-s.x,dy=p.clientY-s.y,dt=e.timeStamp-s.t;
+   if(dt>0){s.vx=(p.clientX-s.lx)/dt;s.vy=(p.clientY-s.ly)/dt}
+   s.lx=p.clientX;s.ly=p.clientY;s.t=e.timeStamp;s.dy=dy;
+   if(!s.tryb){
+    const ax=Math.abs(dx),ay=Math.abs(dy);
+    if(ax>=8&&ax>1.15*ay)s.tryb=s.scr&&listaPrzewija(s.scr,dx)?'lista':'x';
+    else if(ay>=10)s.tryb=s.pasek&&!czat()&&dy<0&&ay>1.15*ax?(ruch()?'gora':'gora-bez'):'y';
+    else return;
+    if(s.tryb==='gora')s.h=podglad();
+   }
+   if(s.tryb==='gora'||s.tryb==='gora-bez'){
+    if(e.cancelable)e.preventDefault();
+    if(s.tryb==='gora')pociagnij(dy,s.h);
+    return;
+   }
    if(s.tryb!=='x')return;
    if(e.cancelable)e.preventDefault();
    s.dx=dx;s.cel=KOL[KOL.indexOf(s.od)+(dx<0?1:-1)]||null;
@@ -386,9 +443,22 @@
    wskaznikMiedzy(s.od,s.cel,Math.min(1,Math.abs(dx)/s.w));
   },{passive:false});
   const pusc=e=>{
-   if(!s)return;const {el,dx,cel,tryb}=s;s=null;
+   if(!s)return;const {el,dx,dy,cel,tryb,vx,vy,pasek,h,w,t0}=s;s=null;
+   const ms=e.timeStamp-t0;   // średnia prędkość całego ruchu: ostatni krok bywa zlany przez przeglądarkę
+   if(pasek&&(tryb==='x'||tryb==='gora'||tryb==='gora-bez'))poGescie=Date.now();
+   const puszczony=e.type==='touchend';
+   if(tryb==='gora'){
+    if(puszczony&&(-dy>h*.2||(dy<-24&&(vy<-.5||(ms>0&&ms<300&&-dy/ms>.35)))))otworzZDolu();else anulujZDolu();
+    return;
+   }
+   if(tryb==='gora-bez'){   // prefers-reduced-motion: bez podglądu, decyzja po puszczeniu
+    if(puszczony&&(dy<-40||(dy<-24&&vy<-.5)))asystent();
+    return;
+   }
    if(tryb!=='x')return;
-   if(cel&&e.type==='touchend'&&Math.abs(dx)>=PROG){
+   // dłuższy ruch albo krótki szybki flick w tę samą stronę
+   const dosc=Math.abs(dx)>=Math.min(PROG,w*.18)||(Math.abs(dx)>24&&((Math.abs(vx)>.45&&Math.sign(vx)===Math.sign(dx))||(ms>0&&ms<300&&Math.abs(dx)/ms>.3)));
+   if(cel&&puszczony&&dosc){
     app.classList.remove('przesuwa');bnav.classList.remove('ciagnie');
     if(el===chat)wyjdzZCzatu(cel,dx);
     else{koniec(el);if(cel==='asystent')wejdzDoCzatu(dx<0?1:-1);else idz(cel)}
@@ -404,6 +474,16 @@
    setTimeout(()=>koniec(el),280);
   };
   app.addEventListener('touchend',pusc);app.addEventListener('touchcancel',pusc);
+  /* po geście zaczętym na pasku przeglądarka może jeszcze wysłać „click” do przycisku pod palcem */
+  bnav.addEventListener('click',e=>{if(Date.now()-poGescie<350){e.stopPropagation();e.preventDefault()}},true);
+  /* jednorazowa podpowiedź gestu: przycisk asystenta lekko podskakuje przy pierwszej wizycie */
+  try{
+   const K='mob-podpowiedz-asystent',b=bnav.querySelector('.mid');
+   if(b&&!localStorage.getItem(K)&&ruch()&&!prosty()){
+    localStorage.setItem(K,'1');
+    setTimeout(()=>{b.classList.add('zacheta');b.addEventListener('animationend',function f(ev){if(ev.animationName!=='zacheta')return;b.removeEventListener('animationend',f);b.classList.remove('zacheta')})},1200);
+   }
+  }catch(e){}
  }
 
  /* ---------- start ---------- */
