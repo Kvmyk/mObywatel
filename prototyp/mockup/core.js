@@ -311,7 +311,7 @@ let pending=null;
 function emptyState(box=VIS.el){
  if(box.children.length)return;
  // AI Act art. 50: od pierwszej rozmowy mówimy wprost, że to asystent AI i że może się mylić
- const e=el(`<div class="empty"><h2>W czym mogę pomóc, ${OS.wolacz}?</h2><p>Jestem asystentem AI i mogę się mylić, dlatego pod odpowiedzią możesz sprawdzić źródło. Nic nie wyślę bez Twojego potwierdzenia.</p><button type="button" class="ai-more">Co potrafię, a czego nie</button><div class="sugg"></div></div>`);
+ const e=el(`<div class="empty"><h2>W czym mogę pomóc, ${OS.wolacz}?</h2><p>Jestem asystentem AI i mogę się pomylić. Sprawdzę dokumenty i terminy, wyjaśnię pismo, przygotuję wniosek. Niczego nie wyślę bez Twojego potwierdzenia.</p><button type="button" class="ai-more">Co potrafię, a czego nie</button><div class="sugg"></div></div>`);
  const mo=e.querySelector('.ai-more');if(window.AsystentInfo)mo.onclick=()=>window.AsystentInfo.pokazInfo();else mo.hidden=true;
  OS.sugg
   .forEach(([a,b])=>{const x=el(`<button><span>${a}<small>${b}</small></span>${svg('chev')}</button>`);x.onclick=()=>send(a);e.querySelector('.sugg').append(x)});

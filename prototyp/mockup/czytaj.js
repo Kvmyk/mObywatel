@@ -16,7 +16,7 @@
  function ustaw(b,czyta){
   if(!b)return;
   b.setAttribute('aria-pressed',String(czyta));b.classList.toggle('czyta',czyta);
-  b.innerHTML=(czyta?STOP:IKONA)+`<span class="czytaj-et">${Tt(czyta?'Zatrzymaj czytanie':'Przeczytaj na głos')}</span>`;   // sama ikona na ekranie, nazwa dla czytników; napis widać w Widoku prostym
+  b.innerHTML=(czyta?STOP:IKONA)+`<span class="czytaj-et">${Tt(czyta?'Zatrzymaj':'Posłuchaj')}</span>`;   // sama ikona na ekranie, nazwa dla czytników; napis widać w Widoku prostym
  }
  function zatrzymaj(){
   const g=gra;gra=null;if(!g)return;

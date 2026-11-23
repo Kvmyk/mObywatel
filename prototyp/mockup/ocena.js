@@ -1,14 +1,17 @@
 /* ---------- ocena odpowiedzi: „Czy to pomogło? Tak / Nie” pod ostatnią odpowiedzią tury ----------
    Wzór: Wirtualny asystent mObywatela (kciuk w górę/w dół, zgłoszenie błędu) i Diia.AI („skuteczne / nieskuteczne” z powodem).
-   Tura kończy się, gdy nic się już nie dzieje (core.js: inflight=0, onIdle). Oceny nie ma pod pytaniem z podpowiedziami,
-   pod kartą czekającą na potwierdzenie ani pod grzecznościami (data-bez-oceny).
+   Tura kończy się, gdy nic się już nie dzieje (core.js: inflight=0, onIdle). Pytamy tylko w punkcie spoczynku rozmowy:
+   nie pod odpowiedzią z podpowiedziami następnego kroku (sprawa jeszcze trwa, mniej elementów pod dymkiem),
+   nie pod kartą czekającą na potwierdzenie ani pod grzecznościami (data-bez-oceny).
+   „Nie o to chodziło” od razu naprawia rozmowę (demo: S.naprawa, AI: fokus w polu pytania).
    Zapis: w trybie AI POST /api/opinia (serwer zapisuje tylko ocenę i powód, bez treści rozmowy), w trybie demo localStorage. */
 (function(){
  if(typeof onIdle!=='function')return;
-const Tt=t=>window.T?window.T(t):t;
- const POWODY=[['bledna','Błędna informacja'],['niezrozumiala','Nie rozumiem odpowiedzi'],['czlowiek','Chcę porozmawiać z człowiekiem']];
+ const Tt=t=>window.T?window.T(t):t;
+ const POWODY=[['nie-o-to','Nie o to chodziło'],['bledna','Błędna informacja'],['niezrozumiala','Nie rozumiem odpowiedzi'],['czlowiek','Chcę porozmawiać z człowiekiem']];
  const PODZIEKOWANIE={
   tak:'Dziękujemy za ocenę.',
+  'nie-o-to':'Dziękujemy. Napisz innymi słowami, o co chodzi.',
   bledna:'Dziękujemy. Ważne informacje sprawdź w źródle albo na infolinii mObywatela.',
   niezrozumiala:'Dziękujemy. Zapytaj innymi słowami albo posłuchaj odpowiedzi na głos.',
   czlowiek:'Dziękujemy. Otwieram kontakt z konsultantem.'
@@ -52,16 +55,21 @@ const Tt=t=>window.T?window.T(t):t;
     zapisz({ocena:'nie',powod:p});
     podziekuj(box,p);
     if(p==='czlowiek'&&window.Konsultant)setTimeout(()=>window.Konsultant.pokaz(),350);
+    if(p==='nie-o-to')setTimeout(napraw,350);
    });
    box.querySelector('[data-p]').focus({preventScroll:true});
   };
   return box;
  }
+ function napraw(){
+  if(window.AGENT_TRYB!=='ai'&&typeof S!=='undefined'&&S.naprawa&&typeof act==='function'){act(()=>S.naprawa());return}
+  const p=document.getElementById('prompt');if(p)p.focus();
+ }
 
  /* sama treść wiadomości, bez dopisanego źródła i przycisku czytania */
  function trescWiadomosci(m){const k=m.cloneNode(true);k.querySelectorAll('.odp-akcje,.ai-zr-body,.ai-src,.czytaj,.ocena,.chat-sr').forEach(x=>x.remove());return k.textContent.trim()}
- /* ostatnia odpowiedź tury: wiadomość asystenta albo karta.Ocena trafia pod nią, nad podpowiedzi następnego kroku.
-    Bez oceny: pytanie asystenta (tekst kończy się „?” albo wybór wielokrotny), karta czekająca na potwierdzenie, grzeczności. */
+ /* ostatnia odpowiedź tury: wiadomość asystenta albo karta, bez podpowiedzi pod nią.
+    Bez oceny: pytanie asystenta (tekst kończy się „?” albo asystent czeka na odpowiedź), karta czekająca na potwierdzenie, grzeczności. */
  function sprawdz(){
   if(inflight||typeof VIS==='undefined'||!VIS)return;
   if(app.classList.contains('voicing'))return;
@@ -75,11 +83,9 @@ const Tt=t=>window.T?window.T(t):t;
   if(ost.matches('.ui.warn,.ui.blad')||(ost.matches('.msg.bot')&&/^(Przerwałem|Anulowałem|Nie masz internetu)/.test(trescWiadomosci(ost))))return;   // błąd, przerwanie i anulowanie nie są odpowiedzią do oceny
   const tura=elementy.slice(0,i+1),pytanie=tura.map(e=>e.matches('.msg.user')).lastIndexOf(true);
   if(pytanie<0)return;   // tura zaczyna się od wiadomości użytkownika
-  if(podpowiedzi){
-   if(podpowiedzi.querySelector('.next'))return;
-   const tekst=tura.slice(pytanie).filter(e=>e.matches('.msg.bot')).pop();
-   if(tekst&&/\?\s*$/.test(trescWiadomosci(tekst)))return;
-  }
+  if(podpowiedzi)return;   // są podpowiedzi następnego kroku: rozmowa trwa, ocena przyjdzie na jej końcu
+  if(typeof pending!=='undefined'&&pending)return;   // asystent czeka na odpowiedź (np. imię dziecka)
+  if(ost.matches('.msg.bot')&&/\?\s*$/.test(trescWiadomosci(ost)))return;
   if(ost.dataset.ocenaZamknieta||ost.querySelector('.ocena')||(ost.nextElementSibling&&ost.nextElementSibling.matches('.ocena')))return;
   box.querySelectorAll('.ocena:not(.oceniona)').forEach(x=>x.remove());
   if(ost.matches('.msg.bot')&&window.AsystentInfo&&window.AsystentInfo.rzadAkcji)window.AsystentInfo.rzadAkcji(ost).append(widzet());   // ten sam cichy rząd co źródła i czytanie
