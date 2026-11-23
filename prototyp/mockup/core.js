@@ -174,13 +174,14 @@ function el(h){const t=document.createElement('template');t.innerHTML=h.trim();r
 function chatT(t){return (window.T||((s)=>s))(t)}
 function chatFocusAfterRemoval(container){if(container?.contains(document.activeElement))input.focus()}
 function chatAnnounce(text,newAnswer=true){window.ChatA11y?.announce(text,newAnswer)}
+function focusChatResult(node){if(WR===VIS&&app.classList.contains('chatting'))window.AppFocus?.target(node)}
 function end(){requestAnimationFrame(()=>{if(msgs.contains(document.activeElement))return;msgs.scrollTo({top:msgs.scrollHeight,behavior:FAST||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})})}
 function clearEmpty(){const e=msgs.querySelector('.empty');if(e)e.remove()}
 function addUser(t){zakonczCofanie();clearEmpty();msgs.append(el(`<div class="msg user" data-t="0">${esc(t)}</div>`));end();touch('user',t)}
 async function say(t){t=chatT(t);clearEmpty();const ty=el('<div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>');msgs.append(ty);end();await sleep(Math.min(1100,400+t.replace(/<[^>]+>/g,'').length*6));ty.remove();msgs.append(el(`<div class="msg bot">${t}</div>`));end();touch('bot',plain(t));chatAnnounce(plain(t))}
 function hd(icon,title){return `<div class="hd"><div class="ic">${svg(icon)}</div><div class="tt">${title}</div></div>`}
 const srcH=s=>s?`<div class="src">${svg('db')}${s}</div>`:'';
-async function card(h){await sleep(160);const c=el(h);msgs.append(c);end();return c}
+async function card(h){await sleep(160);const c=el(h);msgs.append(c);if(!AGENT)WR.demoAnswer=true;end();return c}
 function info({icon='doc',title,source,rows=[],body='',flag='',note='',tone='',pojazd=null,tl=0,sprawa}){
  /* karta wyniku (zielona) zostawia ślad w Stanie: sprawa z numerem, terminem i kolejnym krokiem (widać ją w zakładce Sprawy) */
  if(tone==='ok'&&window.Stan&&Stan.zRezultatu)try{Stan.zRezultatu({icon,title,source,rows,note,sprawa})}catch(e){console.warn('Stan:',e)}
@@ -192,7 +193,7 @@ async function result(o){
  const c=await info({icon:'check',tone:'ok',...o});
  const heading=c.querySelector('.tt');
  heading.setAttribute('role','heading');heading.setAttribute('aria-level','2');
- window.AppFocus?.target(heading);
+ focusChatResult(heading);
  const cofnij=o.cofnij||decyzja?.cofnij;
  if(cofnij){
   const tytul=decyzja?.title||o.title;
@@ -202,7 +203,7 @@ async function result(o){
    await cofnij();
    while(c.nextElementSibling&&!c.nextElementSibling.matches('.msg.user'))c.nextElementSibling.remove();
    c.replaceChildren(el('<p role="status">Cofnięto: '+esc(tytul)+'</p>'));
-   window.AppFocus?.target(c.firstElementChild);
+   focusChatResult(c.firstElementChild);
   }});
   przyciskCofnij=b;b.onclick=$('#undoB').onclick;c.append(b);
  }
@@ -228,7 +229,7 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
  const tresc=`${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${note&&note!==ostrzezenie?`<div class="note">${note}</div>`:''}${srcH(source)}`;
  const szczegoly=tresc?`<button type="button" class="cc-toggle" aria-expanded="false" aria-controls="${detId}">${T_('Pokaż szczegóły')}${svg('chev')}</button><div class="cc-details" id="${detId}" hidden>${tresc}</div>`:'';
  const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1"><p class="cc-sum">${sum}</p>${eff}${warunki?`<p class="cc-terms">${warunki}</p>`:''}<div class="actions cc-actions"><button type="button" class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button type="button" class="btn primary">${label}</button></div>${szczegoly}</div>`);
- const summary=c.querySelector('.cc-sum');summary.setAttribute('role','heading');summary.setAttribute('aria-level','2');window.AppFocus?.target(summary);
+ const summary=c.querySelector('.cc-sum');summary.setAttribute('role','heading');summary.setAttribute('aria-level','2');focusChatResult(summary);
  const actions=c.querySelector('.cc-actions'),[no,ok]=actions.children;
  const toggle=c.querySelector('.cc-toggle');
  if(toggle)toggle.onclick=()=>{
@@ -241,7 +242,7 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
   if(serwer)return potwierdzNaSerwerze({c,actions,no,ok,sum:c.querySelector('.cc-sum'),serwer,onCancel});   // tryb AI (agent.js): „Potwierdzone” dopiero po odpowiedzi serwera
   actions.remove();c.classList.add('done');
   c.querySelector('.cc-sum').insertAdjacentHTML('afterend',`<p class="cc-status" role="status">${T_('Potwierdzone')}</p>`);
-  window.AppFocus?.target(c.querySelector('.cc-status'));
+  focusChatResult(c.querySelector('.cc-status'));
   window.__sprawaNowa=null;
   const decyzja={title,cofnij:cofnij&& (async()=>{
    await cofnij();
@@ -319,24 +320,40 @@ function emptyState(box=VIS.el){
   .forEach(([a,b])=>{const x=el(`<button><span>${a}<small>${b}</small></span>${svg('chev')}</button>`);x.onclick=()=>send(a);e.querySelector('.sugg').append(x)});
  box.append(e);
 }
-function enterChat(){if(!app.classList.contains('chatting')){app.classList.add('chatting');emptyState();layout()}}
+function enterChat(){if(!app.classList.contains('chatting')){app.classList.add('chatting');VIS.unread=false;window.Nawigacja?.asystentGotowy?.(false);renderHist();emptyState();layout()}}
 function exitChat(){closeHist();app.classList.remove('chatting');input.blur();layout()}
-function send(t){if(!t)return;enterChat();act(()=>{msgs.querySelectorAll('.chips').forEach(x=>x.remove());addUser(t);route(t)})}   // podpowiedzi z poprzedniej odpowiedzi są już nieaktualne
+function send(t){if(!t)return;enterChat();queueMessage(()=>{msgs.querySelectorAll('.chips').forEach(x=>x.remove());addUser(t);return route(t)})}   // podpowiedzi z poprzedniej odpowiedzi są już nieaktualne
 
 /* ---------- rozmowy: osobne wątki z historią (w pamięci, do odświeżenia) ---------- */
 const CONVS=[];let VIS=null,WR=null,idleQ=[],convSeq=0;
 function mkConv(box){const c={id:++convSeq,el:box||document.createElement('div'),title:'',icon:'doc',last:'',t:Date.now(),pending:null,unread:false};c.el.className='msgs';c.el.removeAttribute('id');CONVS.push(c);return c}
+function answerFinished(c){
+ if(c===VIS&&app.classList.contains('chatting'))return;
+ c.unread=true;renderHist();
+ if(!app.classList.contains('chatting')){
+  window.Nawigacja?.asystentGotowy?.(true);
+  window.ChatA11y?.ready();
+ }
+}
+async function queueMessage(fn){
+ const target=VIS;
+ while(inflight)await idle();
+ if(!CONVS.includes(target))return;
+ if(WR!==target){WR.pending=pending;WR=target;msgs=target.el;pending=target.pending}
+ try{await fn()}finally{if(!inflight)onIdle()}
+}
 function onIdle(){
+ if(WR?.demoAnswer){WR.demoAnswer=false;answerFinished(WR)}
  if(WR!==VIS){WR.pending=pending;pending=VIS.pending;WR=VIS;msgs=VIS.el}
  const q=idleQ;idleQ=[];q.forEach(r=>r());renderHist();
 }
 function idle(){return inflight?new Promise(r=>idleQ.push(r)):Promise.resolve()}
 async function act(fn){if(inflight&&WR!==VIS)await idle();fn()}
-function switchTo(c){
+function switchTo(c,announce=true){
  if(c===VIS)return;
  $('#chat').replaceChild(c.el,VIS.el);VIS=c;c.unread=false;
  if(!inflight){WR.pending=pending;pending=c.pending;WR=c;msgs=c.el}
- chatAnnounce(chatT('Rozmowa:')+' '+(c.title||chatT('Nowa rozmowa')),false);
+ if(announce)chatAnnounce(chatT('Rozmowa:')+' '+(c.title||chatT('Nowa rozmowa')),false);
  emptyState(c.el);requestAnimationFrame(()=>{c.el.scrollTop=c.el.scrollHeight});renderHist();
 }
 function newConv(){
@@ -349,7 +366,7 @@ function touch(kind,text){
  const c=WR;if(!c)return;c.t=Date.now();
  if(kind==='user'&&!c.title){c.title=text.replace(/^📷\s*/,'Zdjęcie: ');c.icon=topicIcon(text)}
  if(kind==='bot')c.last=text;
- if(c!==VIS)c.unread=true;
+ if(kind==='bot'&&!AGENT)c.demoAnswer=true;
  renderHist();
 }
 const hm=ts=>new Date(ts).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
@@ -364,7 +381,7 @@ function renderHist(){
 }
 function openHist(){if(!app.classList.contains('chatting'))return;renderHist();app.classList.add('hist');$('#histBtn').setAttribute('aria-expanded','true')}
 function closeHist(){app.classList.remove('hist');const b=$('#histBtn');b&&b.setAttribute('aria-expanded','false')}
-function startTopic(t,fn){if(VIS.title)newConv();enterChat();act(()=>{addUser(t);fn?fn():route(t)})}
+function startTopic(t,fn){enterChat();queueMessage(()=>{addUser(t);return fn?fn():route(t)})}
 VIS=WR=mkConv(msgs);
 app.addEventListener('scroll',()=>{if(app.scrollTop||app.scrollLeft){app.scrollTop=0;app.scrollLeft=0}});
 

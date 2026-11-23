@@ -30,12 +30,16 @@
  function zapisz(){
   czas=null;
   try{
-   const lista=CONVS.filter(c=>c.title).sort((a,b)=>b.t-a.t).slice(0,MAX_ROZMOW).map(c=>{
+   const ordered=CONVS.filter(c=>c.title).sort((a,b)=>b.t-a.t);
+   const saved=ordered.slice(0,MAX_ROZMOW);
+   if(VIS.title&&!saved.includes(VIS))saved[saved.length-1]=VIS;
+   const lista=saved.map(c=>{
     const api=c.api&&JSON.stringify(c.api).length<=MAX_API_ZNAKOW?c.api:[];
     return {id:c.id,title:c.title,icon:c.icon,t:c.t,last:c.last||'',html:dymki(c.el),api,stan:api.length?c.stan:null};
    });
-   let txt=JSON.stringify(lista);
-   while(txt.length>MAX_ZNAKOW&&lista.length>1){lista.pop();txt=JSON.stringify(lista)}   // najstarsze odpadają pierwsze
+   const snapshot=()=>JSON.stringify({selected:VIS.title?VIS.id:null,threads:lista});
+   let txt=snapshot();
+   while(txt.length>MAX_ZNAKOW&&lista.length>1){lista.splice(lista.findLastIndex(r=>r.id!==VIS.id),1);txt=snapshot()}   // najstarsze odpadają pierwsze
    if(lista.length)sessionStorage.setItem(KLUCZ,txt);else sessionStorage.removeItem(KLUCZ);
   }catch(e){console.warn('historia:',e)}
  }
@@ -58,13 +62,18 @@
  }
  function odtworz(){
   let lista=[];try{lista=JSON.parse(sessionStorage.getItem(KLUCZ)||'[]')}catch(e){}
+  const legacy=Array.isArray(lista);
+  const selected=legacy?lista[0]?.id:lista?.selected;
+  if(!legacy)lista=lista?.threads;
   if(!Array.isArray(lista))return;
+  let active=null;
   lista.slice().reverse().forEach(r=>{
    if(!r||!r.title||typeof r.html!=='string')return;
-   const c=mkConv();c.title=String(r.title);c.icon=r.icon||'doc';c.t=+r.t||Date.now();c.last=String(r.last||'');
+   const c=mkConv();if(r.id===selected)active=c;c.title=String(r.title);c.icon=r.icon||'doc';c.t=+r.t||Date.now();c.last=String(r.last||'');
    c.el.innerHTML=r.html;ozyw(c.el);
    c.api=Array.isArray(r.api)?r.api:[];c.stan=r.stan||null;
   });
+  if(active)switchTo(active,false);
   renderHist();
  }
 
