@@ -1,5 +1,4 @@
-﻿Rozmowa zachowuje kontekst i kolejkuje wiadomości. Po odświeżeniu wraca wybrany wątek danej osoby.
-Gotowa odpowiedź aktualizuje stan nawigacji i region statusu PL/EN/UK. Arkusz obsługuje przeciągnięcie oraz zamknięcie klawiaturą.
-node --check i git diff --check przeszły. Chrome headless: Marta i Jan, 320/390/430 px, jasny/ciemny, powiększony tekst i ograniczony ruch.
-Sprawdzono kolejkę, odpowiedź w tle, przeciągnięcie i odtworzenie historii; w widoku prostym także EN/UK i symulowaną odpowiedź API.
-Port 8791 równolegle obsługiwał inne drzewo robocze; pełną macierz wykonano na osobnym serwerze tego worktree.
+Zaktualizowano docs/zmiany.md, docs/opis-zgloszenia.md, README.md i prototyp/README.md do aktualnego interfejsu i uruchamiania.
+Formularz zgłoszeniowy: 2679 znaków (limit 4000).
+Sprawdzenie odnośników względnych w czterech plikach: wszystkie prowadzą do istniejących plików.
+Serwer 8792: 5/5 profili HTTP 200; zatrzymany. Test konsoli przeglądarki pominięty: brak przeglądarki/Playwright w środowisku.
