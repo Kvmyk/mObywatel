@@ -64,7 +64,7 @@
    <div class="ui ks-karta"><div class="hd"><div class="tt">Podsumowanie sprawy</div></div>
     ${p.wiersze.length?`<div class="rows">${p.wiersze.map(([k,v])=>`<div class="row"><span>${h(k)}</span><b>${h(v)}</b></div>`).join('')}</div>`:''}
     ${p.sprawa?'':`<p class="note">${p.wiersze.length?'W tej rozmowie nie ma jeszcze złożonej sprawy. Konsultant zobaczy temat rozmowy.':'Rozmowa jeszcze się nie zaczęła. Konsultant zobaczy tylko kod.'}</p>`}</div>
-   <div class="ks-akcje"><button type="button" class="ai-btn ghost" data-a="kopiuj">Kopiuj kod i podsumowanie</button><a class="ai-btn primary" href="tel:${INFOLINIA_TEL}"><span>Zadzwoń</span> <span data-t="0">${INFOLINIA}</span></a></div>
+   <div class="ks-akcje"><button type="button" class="ai-btn ghost" data-a="kopiuj" aria-label="Kopiuj kod i podsumowanie">Kopiuj kod</button><a class="ai-btn primary" href="tel:${INFOLINIA_TEL}"><span>Zadzwoń</span> <span data-t="0">${INFOLINIA}</span></a></div>
    <p class="ks-stan" role="status"></p>
    <p class="ai-small">W prawdziwej usłudze konsultant po podaniu kodu zobaczy to podsumowanie. W tym pokazie kod jest przykładowy i nic nie jest wysyłane. Podsumowanie nie zawiera numeru PESEL.</p>
   </div>`;

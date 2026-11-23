@@ -8,6 +8,19 @@
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 h1.title{cursor:default}
+/* ---------- tablica rejestracyjna na karcie pojazdów ---------- */
+.face .plate i{width:auto;min-width:5.8cqw;padding-inline:1cqw;white-space:nowrap;letter-spacing:0}
+@container (max-width:240px){
+  .face .plate{border-radius:1.8cqw}
+  .face .plate i{min-width:7cqw;padding-bottom:1.4cqw;font-size:max(.5rem,4cqw)}
+  .face .plate b{font-size:max(.625rem,6.4cqw);letter-spacing:.03em;padding:1.6cqw 2.4cqw 1.3cqw}
+}
+/* ---------- ramka telefonu na desktopie: stałe proporcje telefonu (440×932), żeby w wysokim oknie nie robił się „tablet”, a w niskim nie spłaszczał.
+   Wysokość 932px; w niższym oknie cała ramka zmniejsza się proporcjonalnie (nie węższa niż ~321px, niżej strona się przewija). ---------- */
+@media (min-width:521px){
+  body{min-height:100dvh;padding:24px 0}
+  body > #app.phone{--ph:clamp(680px,calc(100dvh - 48px),932px);flex:none;height:var(--ph);min-height:0;max-height:none;width:calc(var(--ph) * 440 / 932);max-width:440px}
+}
 
 /* ---------- dolny pasek: pływający dok ----------
    Dok rysuje ::before, więc offsetHeight paska (z marginesem doku) trafia do --navH (ux-a11y.js) i treść kończy się nad dokiem.
