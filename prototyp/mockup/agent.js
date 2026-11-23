@@ -24,7 +24,15 @@ function lockOld(box){box.querySelectorAll('.ui .actions, .chips').forEach(chatF
 function odswiezWejscie(){
  const z=!!(VIS&&VIS.zajeta),f=$('#composer');
  input.readOnly=z;if(z||input.placeholder===chatT('Asystent odpowiada…'))input.placeholder=chatT(z?'Asystent odpowiada…':'Co chcesz załatwić?');
- f.classList.toggle('zajety',z);const b=f.querySelector('.send');if(b)b.disabled=z;
+ f.classList.toggle('zajety',z);
+ /* w trakcie tury przycisk wysyłania staje się „Zatrzymaj” (tam, gdzie kciuk już jest); przy potwierdzaniu czynności zostaje nieaktywny */
+ const b=f.querySelector('.send');if(!b)return;
+ const mozna=z&&VIS.tura&&VIS.tura.mozeStop;
+ if(!b.dataset.ikona){b.dataset.ikona=b.innerHTML;b.dataset.nazwa=b.getAttribute('aria-label')||''}
+ b.disabled=z&&!mozna;b.classList.toggle('stop',!!mozna);b.type=mozna?'button':'submit';
+ b.onclick=mozna?()=>VIS.tura&&VIS.tura.stop():null;
+ b.setAttribute('aria-label',mozna?chatT('Zatrzymaj'):(b.dataset.nazwa||chatT('Wyślij')));
+ b.innerHTML=mozna?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>':b.dataset.ikona;
 }
 function przyciskiTury(c,flaga){c.el.querySelectorAll('.chips button,.cc-actions .btn').forEach(b=>{b.disabled=flaga})}
 function zajetaTura(c,flaga){c.zajeta=flaga;c.el.classList.toggle('tura-trwa',flaga);przyciskiTury(c,flaga);odswiezWejscie()}
@@ -35,7 +43,7 @@ async function agentCall(c,extra,voice,hak){
  inflight++;CALLS++;KONIEC=false;if(VOICE)vstate('think');
  const potwierdza=!!(extra&&extra.confirm&&extra.confirm.ok);
  if(extra&&extra.confirm)c.el.querySelectorAll('.chips').forEach(r=>{chatFocusAfterRemoval(r);r.remove()});   // przyciski dołączone do karty tracą sens, gdy użytkownik już zdecydował
- const tura=startTury(c);if(potwierdza)tura.el.querySelector('.tura-stop').hidden=true;   // przerwanie w trakcie wykonywania czynności zostawiłoby ją w nieznanym stanie
+ const tura=startTury(c);tura.mozeStop=!potwierdza;c.tura=tura;   // przerwanie w trakcie wykonywania czynności zostawiłoby ją w nieznanym stanie
  oczekiwanieAsystenta(1);zajetaTura(c,true);
  const x=nowyRender(voice);window.ChatA11y?.begin();x.bezZrodel=!!(extra&&extra.confirm&&extra.confirm.ok===false);
  let res=null,err=null,przerwane=false,bladAkcji=null,kolejka=Promise.resolve();
@@ -70,7 +78,7 @@ async function agentCall(c,extra,voice,hak){
  }catch(e){
   if(tura.zatrzymane)przerwane=true;else if(tura.limit)err='timeout: brak odpowiedzi serwera przez 45 s';else err=String(e);
  }finally{oczekiwanieAsystenta(-1)}
- CALLS--;tura.koniec();zajetaTura(c,false);
+ CALLS--;tura.koniec();c.tura=null;zajetaTura(c,false);
  try{
   if(bladAkcji)err=bladAkcji;
   if(przerwane){if(VOICE)vstate('idle');return {przerwano:true}}
