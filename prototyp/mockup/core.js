@@ -83,14 +83,16 @@ function layout(){
  const remH=$('#reminders').offsetHeight;
  const chatting=app.classList.contains('chatting');
  const stackTop=chatting?titleTop+2:homeTop;
- const remTop=H-comp-remH-6;
+ let remTop=H-comp-remH-6;
  const avail=remTop-14-stackTop;
  if(!chatting){
-  cardH=Math.min(cardH,Math.max(120,avail/(1+(n-1)*0.25)),Math.max(120,avail-(n-1)*44));
+  /* karta nie schodzi poniżej sensownego rozmiaru 3:2 – brakujące miejsce zabiera zakładka stosu, a przypomnienia schodzą niżej */
+  const minH=Math.min(cardH,Math.round(Math.min(W-32,248)/1.5));
+  cardH=Math.min(cardH,Math.max(minH,avail/(1+(n-1)*0.25)),Math.max(minH,avail-(n-1)*36));
   cardW=cardH*1.5;
  }
  $('#stack').style.width=cardW+'px';$('#stack').style.margin='0 auto';
- const off=n>1?Math.max(44,cardH*0.25,Math.min(76,(avail-cardH)/(n-1))):0;
+ const off=n>1?Math.max(chatting?44:36,cardH*0.25,Math.min(76,(avail-cardH)/(n-1))):0;
  const cards=[...$('#stack').children];
  if(chatting){
   const pocket=78;
@@ -109,8 +111,10 @@ function layout(){
  }
  if(!chatting&&typeof layoutAlt==='function'&&VARIANT!=='stos'){
   app.style.setProperty('--list-room',Math.max(44,avail)+'px');
-  layoutAlt(stackTop,avail,W);
+  const used=layoutAlt(stackTop,avail,W);
+  if(used>avail)remTop=Math.max(remTop,stackTop+used+14);
  }
+ if(!chatting&&(typeof VARIANT==='undefined'||VARIANT==='stos')){const stackEnd=stackTop+(n-1)*off+cardH;remTop=Math.max(remTop,stackEnd+14)}
  $('#reminders').style.top=remTop+'px';
 }
 window.addEventListener('resize',layout);
