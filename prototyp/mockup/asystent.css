@@ -10,8 +10,51 @@
 .ai-pomoc svg{width:1.25rem;height:1.25rem}
 .ai-pomoc:focus-visible,.ai-btn:focus-visible,.ai-row:focus-visible,.ai-x:focus-visible,.ai-more:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
 
-/* źródło pod odpowiedzią asystenta */
-.msg.bot .ai-src{display:block;margin-top:.375rem;font-size:.8125rem;line-height:1.35;color:var(--ink2)}
+/* „Sprawdź tę odpowiedź”: źródła, data aktualizacji, instytucja i model (asystent-info.js, dodajZrodla) */
+.ai-zrodla{margin-top:.375rem;font-size:.875rem;line-height:1.4;color:var(--ink2)}
+.ai-zrodla summary{display:inline-flex;align-items:center;gap:.25rem;min-height:2.75rem;padding:0 .25rem;margin-left:-.25rem;border-radius:.5rem;font-weight:600;color:var(--red-dark);cursor:pointer;list-style:none}
+.ai-zrodla summary::-webkit-details-marker{display:none}
+.ai-zrodla summary svg{width:1rem;height:1rem;flex:none;transition:transform .2s var(--ease)}
+.ai-zrodla[open] summary svg{transform:rotate(180deg)}
+.ai-zrodla summary:focus-visible,.ai-zr-lista a:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+.ai-zr-body{margin:0 0 .25rem;padding:.625rem .75rem;border-radius:.875rem;background:var(--surface);box-shadow:0 0 0 1px var(--hair)}
+.ai-zr-lista{margin:0;padding:0;list-style:none}
+.ai-zr-lista li{display:flex;flex-direction:column;gap:.0625rem;padding:.5rem 0;border-top:1px solid var(--hair)}
+.ai-zr-lista li:first-child{padding-top:0;border-top:0}
+.ai-zr-lista a{color:var(--red-dark);font-weight:600;text-decoration:underline;text-underline-offset:.1875rem;overflow-wrap:anywhere}
+.ai-zr-lista small{font-size:.8125rem;color:var(--ink2)}
+.ai-zr-model,.ai-zr-uwaga{margin:.375rem 0 0;font-size:.8125rem;color:var(--ink2)}
+.ai-zr-lista+.ai-zr-model{margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--hair)}
+.ai-zr-model b{color:var(--ink)}
+.ai-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* postęp tury asystenta: kropki, linia postępu, „Zatrzymaj” (agent-strumien.js) */
+.tura{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .625rem;padding:.25rem .125rem;color:var(--ink2);font-size:.9375rem;line-height:1.35}
+.tura .typing{padding:0}
+.tura-tekst{min-width:0;overflow-wrap:anywhere}
+.tura-dluzej{flex-basis:100%;margin:0;font-size:.875rem;color:var(--warn);font-weight:600}
+.tura-stop{margin-left:auto;min-height:2.75rem;padding:0 1rem;border-radius:1.375rem;background:var(--surface);color:var(--ink);font-size:.9375rem;font-weight:600;box-shadow:0 0 0 1px var(--edge)}
+.tura-stop:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+.tura-stop:active{background:var(--muted-surface)}
+
+/* karta potwierdzenia: wysyłanie i błąd (agent.js, potwierdzNaSerwerze) */
+.cc-actions[hidden]{display:none}   /* .ui .actions ma display:flex, więc samo hidden nie wystarcza */
+.cc-status.wysylanie{color:var(--ink2)}
+.cc-status.blad{color:var(--red-dark)}
+.cc-blad{margin:.25rem 1rem .5rem;font-size:.9375rem;line-height:1.4;color:var(--ink)}
+.ui.cc.blad{box-shadow:inset 0 0 0 .125rem var(--red)}
+
+/* jedna tura naraz: pole wiadomości i przyciski czekają na odpowiedź */
+.composer.zajety .bar{opacity:.75}
+.composer.zajety input{cursor:progress}
+.send:disabled{opacity:.45}
+.msgs.tura-trwa :is(.chips button,.cc-actions .btn){opacity:.5;cursor:progress}
+
+/* menu historii: usuwanie rozmów (historia.js) */
+.hmenu .hdel{flex:none;display:flex;align-items:center;justify-content:center;width:calc(100% - 1rem);min-height:2.75rem;margin:.25rem .5rem .5rem;padding:0 1rem;border-radius:.875rem;color:var(--red-dark);font-size:.9375rem;font-weight:600}
+.hmenu .hdel:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+.hmenu .hdel.pewne{background:var(--red);color:var(--on-red)}
+.hmenu .hdel[hidden]{display:none}
 
 /* pusty ekran rozmowy: link do „Co potrafię” */
 .empty .ai-more{display:inline-flex;align-items:center;min-height:2.75rem;margin:-.375rem 0 .625rem;padding:0;font-size:.9375rem;font-weight:600;color:var(--red-dark);text-decoration:underline;text-underline-offset:.1875rem}
@@ -91,3 +134,38 @@ a.ai-row b{color:var(--red-dark)}
   .bl-ctx{background:var(--muted-surface);color:var(--ink)}
   .bl-ctx button{background:var(--surface);box-shadow:inset 0 0 0 1px var(--edge)}
 }
+
+/* Dostępna rozmowa i podgląd rozpoznanej wypowiedzi. */
+.chat-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.chat-jump{position:relative;flex:none;align-self:flex-end;margin:.25rem 1rem;z-index:1;max-width:calc(100% - 2rem);min-height:2.75rem;padding:.5rem .75rem;border:1px solid var(--edge);border-radius:1rem;background:var(--surface);color:var(--ink);font:inherit;line-height:1.4}
+.chat-jump[hidden]{display:none}
+.glos-preview{position:absolute;z-index:97;inset:auto .75rem max(1rem,env(safe-area-inset-bottom));max-height:85%;overflow:auto;padding:1rem;border:2px solid var(--edge);box-shadow:0 0 0 100vmax var(--scrim);color:var(--ink);background:var(--surface)}
+.glos-preview h2{margin:0 0 .75rem;font-size:1.25rem;line-height:1.4}
+.glos-preview label{display:block;margin-bottom:.375rem}
+.glos-preview textarea{box-sizing:border-box;display:block;width:100%;min-height:7rem;resize:vertical;font:inherit;line-height:1.5;padding:.75rem;background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:.75rem}
+.glos-preview .actions{padding:1rem 0 0;display:flex;flex-wrap:wrap;gap:.5rem}
+.glos-preview .btn{flex:1 1 5rem;white-space:normal;padding:.5rem;line-height:1.4}
+.voice .vstage{justify-content:flex-start}
+.voice .vfoot{max-height:70%;overflow-y:auto;flex:none}
+.voice .vheard{display:block;-webkit-line-clamp:unset;overflow:visible;line-height:1.5;overflow-wrap:anywhere;text-align:left}
+.vtranscript{max-width:100%;width:100%;margin-bottom:.5rem;color:var(--ink2);line-height:1.5}
+.vtranscript summary{min-height:2.75rem;padding:.5rem;cursor:pointer}
+.voice .vstate,.ui .body,.ui .note,.ui .row,.chips button{line-height:1.5}
+.voice-auto{display:flex;align-items:center;gap:.5rem;max-width:100%;min-height:2.75rem;color:var(--ink2);font-size:1rem;line-height:1.4;text-align:left}
+.voice-auto input{flex:none;width:1.25rem;height:1.25rem;accent-color:var(--red)}
+.tp-ask-choice{display:block;width:100%;min-height:3rem;margin:.75rem 0;padding:.75rem;border:1px solid var(--edge);border-radius:1rem;color:var(--ink);background:var(--surface);font:inherit;text-align:left;line-height:1.5}
+.tp-chat-back{display:none}
+.tryb-prosty .phone.chatting .tp-chat-back{position:absolute;display:block;bottom:0;left:0;right:0;z-index:29;width:100%;min-height:3rem;padding:.5rem .75rem;background:var(--surface);color:var(--ink);border-top:1px solid var(--edge);font:inherit;line-height:1.4}
+.tryb-prosty .phone.chatting .composer{bottom:3.5rem}
+.tryb-prosty .phone.chatting .voice{bottom:3.5rem}
+.tryb-prosty .phone.chatting .chat{max-height:calc(100% - var(--histTop,100px) - 12rem)}
+@media(max-width:360px){.glos-preview{inset-inline:.5rem;padding:.75rem}.voice .vfoot{padding-inline:1rem}.chat-jump{font-size:.875rem}}
+.chat .msg,.chat .empty p,.chat .empty h2,.chat .ui .tt,.chat .ui .note{line-height:1.5}
+.phone.voicing .chat{visibility:hidden;pointer-events:none}
+/* Nagłówek zachowuje miejsce na tytuł również przy tekście 200%. */
+.chat .sheethd{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem;padding-top:1rem}
+.chat .sheethd .ai-title{grid-column:1 / -1;grid-row:1;min-width:0;overflow-wrap:normal;word-break:normal}
+.chat .sheethd .ai-title h2{max-width:100%;line-height:1.4}
+.chat .sheethd .sheet-tools{grid-row:2;flex-wrap:wrap}
+.chat .sheethd .sheet-actions{grid-column:2}
+.chat .sheethd .sheet-actions .ai-pomoc,html:not(.tryb-prosty) .chat .sheethd .sheetx{flex:none;min-width:44px;min-height:44px;width:clamp(44px,2.75rem,56px);height:clamp(44px,2.75rem,56px)}

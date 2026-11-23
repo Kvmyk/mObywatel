@@ -163,24 +163,27 @@ function openDoc(id){
   if(a==='qr'){qrFlow({doc:id});return}
   if(a==='data')$('#docData').focus();
   if(a==='pesel'||a==='lost'){det.classList.remove('on');startTopic(a==='pesel'?'Zastrzeż mój PESEL':rodz('Zgubiłam portfel','Zgubiłem portfel'))}
-  if(a==='ask'){det.classList.remove('on');startTopic(OS.ask[id]||'Opowiedz mi o tym dokumencie')}
+  if(a==='ask'){det.classList.remove('on');startTopic(OS.ask[id]||'Opowiedz mi o tym dokumencie',undefined,'Użytkownik otworzył dokument „'+d.name+'” w portfelu i stuknął „Zapytaj asystenta”.')}
  });
 }
 
 /* ---------- rozmowa ---------- */
 const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function el(h){const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild}
+function chatT(t){return (window.T||((s)=>s))(t)}
+function chatFocusAfterRemoval(container){if(container?.contains(document.activeElement))input.focus()}
+function chatAnnounce(text,newAnswer=true){window.ChatA11y?.announce(text,newAnswer)}
 function end(){requestAnimationFrame(()=>msgs.scrollTo({top:msgs.scrollHeight,behavior:FAST||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}))}
 function clearEmpty(){const e=msgs.querySelector('.empty');if(e)e.remove()}
 function addUser(t){zakonczCofanie();clearEmpty();msgs.append(el(`<div class="msg user" data-t="0">${esc(t)}</div>`));end();touch('user',t)}
-async function say(t){clearEmpty();const ty=el('<div class="typing"><i></i><i></i><i></i></div>');msgs.append(ty);end();await sleep(Math.min(1100,400+t.replace(/<[^>]+>/g,'').length*6));ty.remove();msgs.append(el(`<div class="msg bot">${t}</div>`));end();touch('bot',plain(t))}
+async function say(t){t=chatT(t);clearEmpty();const ty=el('<div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>');msgs.append(ty);end();await sleep(Math.min(1100,400+t.replace(/<[^>]+>/g,'').length*6));ty.remove();msgs.append(el(`<div class="msg bot">${t}</div>`));end();touch('bot',plain(t));chatAnnounce(plain(t))}
 function hd(icon,title){return `<div class="hd"><div class="ic">${svg(icon)}</div><div class="tt">${title}</div></div>`}
 const srcH=s=>s?`<div class="src">${svg('db')}${s}</div>`:'';
 async function card(h){await sleep(160);const c=el(h);msgs.append(c);end();return c}
 function info({icon='doc',title,source,rows=[],body='',flag='',note='',tone='',pojazd=null,tl=0,sprawa}){
  /* karta wyniku (zielona) zostawia ślad w Stanie: sprawa z numerem, terminem i kolejnym krokiem (widać ją w zakładce Sprawy) */
  if(tone==='ok'&&window.Stan&&Stan.zRezultatu)try{Stan.zRezultatu({icon,title,source,rows,note,sprawa})}catch(e){console.warn('Stan:',e)}
- return card(`<div class="ui ${tone}"${tl?' data-t="0"':''}>${hd(icon,title)}${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${flag?`<div class="flag">${flag}</div>`:''}${note?`<div class="note">${note}</div>`:''}${srcH(source)}</div>`);
+ return card(`<div class="ui ${tone}"${tl?' data-t="0"':''}>${hd(icon,title)}${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${flag?`<div class="flag">${flag}</div>`:''}${note?`<div class="note">${note}</div>`:''}${srcH(source)}</div>`).then(c=>{chatAnnounce([title,plain(body),...rows.map(r=>r.join(': ')),note].filter(Boolean).map(chatT).join('. '));return c});
 }
 let cofanieWyniku=null, przyciskCofnij=null;
 async function result(o){
@@ -207,7 +210,7 @@ async function result(o){
 const ANULUJ_ZA={'Zastrzeż':'Nie zastrzegaj','Zablokuj':'Nie blokuj','Zapłać':'Nie płać','Wyślij':'Nie wysyłaj','Podpisz':'Nie podpisuj','Złóż':'Nie składaj','Potwierdź':'Nie potwierdzaj','Przedłuż':'Nie przedłużaj','Odblokuj':'Nie odblokowuj','Unieważnij':'Nie unieważniaj','Zgłoś':'Nie zgłaszaj','Zapisz':'Nie zapisuj','Zmień':'Nie zmieniaj','Przygotuj':'Nie przygotowuj','Zamów':'Nie zamawiaj','Zarezerwuj':'Nie rezerwuj'};
 const nazwaAnulowania=l=>ANULUJ_ZA[String(l||'').split(' ')[0]]||'Nie, wróć';
 let szczegolyPotwierdzenia=0;
-async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0}){
+async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0,serwer}){
  const T_=window.T||(s=>s);
  rows=rows.slice();
  const ma=re=>rows.some(r=>re.test(String(r[0])));
@@ -224,6 +227,7 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
  const tresc=`${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${note&&note!==ostrzezenie?`<div class="note">${note}</div>`:''}${srcH(source)}`;
  const szczegoly=tresc?`<button type="button" class="cc-toggle" aria-expanded="false" aria-controls="${detId}">${T_('Pokaż szczegóły')}${svg('chev')}</button><div class="cc-details" id="${detId}" hidden>${tresc}</div>`:'';
  const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1"><p class="cc-sum">${sum}</p>${eff}${warunki?`<p class="cc-terms">${warunki}</p>`:''}<div class="actions cc-actions"><button type="button" class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button type="button" class="btn primary">${label}</button></div>${szczegoly}</div>`);
+ const summary=c.querySelector('.cc-sum');summary.setAttribute('role','heading');summary.setAttribute('aria-level','3');window.AppFocus?.target(summary);
  const actions=c.querySelector('.cc-actions'),[no,ok]=actions.children;
  const toggle=c.querySelector('.cc-toggle');
  if(toggle)toggle.onclick=()=>{
@@ -232,7 +236,9 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
   toggle.firstChild.textContent=T_(open?'Ukryj szczegóły':'Pokaż szczegóły');
  };
  ok.onclick=()=>act(async()=>{
-  zakonczCofanie();await faceid();actions.remove();c.classList.add('done');
+  zakonczCofanie();await faceid();
+  if(serwer)return potwierdzNaSerwerze({c,actions,no,ok,sum:c.querySelector('.cc-sum'),serwer,onCancel});   // tryb AI (agent.js): „Potwierdzone” dopiero po odpowiedzi serwera
+  actions.remove();c.classList.add('done');
   c.querySelector('.cc-sum').insertAdjacentHTML('afterend',`<p class="cc-status" role="status">${T_('Potwierdzone')}</p>`);
   window.AppFocus?.target(c.querySelector('.cc-status'));
   window.__sprawaNowa=null;
@@ -245,7 +251,7 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
   finally{cofanieWyniku=null}
 
  });
- no.onclick=()=>act(()=>{zakonczCofanie();actions.remove();onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
+ no.onclick=()=>act(()=>{zakonczCofanie();actions.remove();window.ZRODLO_ODP=null;onCancel?onCancel():say('Anulowałem. Nic nie zostało wysłane.')});
 }
 let cofnijT=null;
 function ukryjCofnij(){clearTimeout(cofnijT);cofnijT=null;$('#undo').hidden=true}
@@ -272,13 +278,13 @@ function pokazCofnij({tekst='Zrobione.',cofnij}){
 }
 function chips(opts,noT){
  const row=el('<div class="chips"></div>');if(noT)row.dataset.t='0';
- opts.forEach(o=>{const b=el(`<button>${o.label}</button>`);b.onclick=()=>act(()=>{row.remove();pending=null;addUser(o.say||o.label);o.go&&o.go()});row.append(b)});
+ opts.forEach(o=>{const b=document.createElement('button');b.textContent=o.label;b.onclick=()=>act(()=>{chatFocusAfterRemoval(row);row.remove();pending=null;addUser(o.say||o.label);o.go&&o.go()});row.append(b)});
  msgs.append(row);end();
 }
 function multi(opts,next,noT){
  const row=el('<div class="chips"></div>'),sel=new Set();if(noT)row.dataset.t='0';
- opts.forEach(o=>{const b=el(`<button>${o}</button>`);b.onclick=()=>{sel.has(o)?sel.delete(o):sel.add(o);b.classList.toggle('sel')};row.append(b)});
- const n=el('<button class="next">Dalej</button>');n.onclick=()=>{if(!sel.size)return;act(()=>{row.remove();const a=opts.filter(o=>sel.has(o));addUser(a.join(', '));next(a)})};row.append(n);
+ opts.forEach(o=>{const b=document.createElement('button');b.textContent=o;b.setAttribute('aria-pressed','false');b.onclick=()=>{sel.has(o)?sel.delete(o):sel.add(o);b.classList.toggle('sel');b.setAttribute('aria-pressed',String(sel.has(o)))};row.append(b)});
+ const n=el('<button class="next">Dalej</button>');n.onclick=()=>{if(!sel.size)return;act(()=>{chatFocusAfterRemoval(row);row.remove();const a=opts.filter(o=>sel.has(o));addUser(a.join(', '));next(a)})};row.append(n);
  msgs.append(row);end();
 }
 /* potwierdzenie biometrią z drugą drogą (WCAG 2.2, 3.3.8): zawsze można użyć PIN-u; ?faceid=blad pokazuje nieudane rozpoznanie.
@@ -313,7 +319,7 @@ function emptyState(box=VIS.el){
 }
 function enterChat(){if(!app.classList.contains('chatting')){app.classList.add('chatting');emptyState();layout()}}
 function exitChat(){closeHist();app.classList.remove('chatting');input.blur();layout()}
-function send(t){if(!t)return;enterChat();act(()=>{addUser(t);route(t)})}
+function send(t){if(!t)return;enterChat();act(()=>{msgs.querySelectorAll('.chips').forEach(x=>x.remove());addUser(t);route(t)})}   // podpowiedzi z poprzedniej odpowiedzi są już nieaktualne
 
 /* ---------- rozmowy: osobne wątki z historią (w pamięci, do odświeżenia) ---------- */
 const CONVS=[];let VIS=null,WR=null,idleQ=[],convSeq=0;
@@ -328,6 +334,7 @@ function switchTo(c){
  if(c===VIS)return;
  $('#chat').replaceChild(c.el,VIS.el);VIS=c;c.unread=false;
  if(!inflight){WR.pending=pending;pending=c.pending;WR=c;msgs=c.el}
+ chatAnnounce(chatT('Rozmowa:')+' '+(c.title||chatT('Nowa rozmowa')),false);
  emptyState(c.el);requestAnimationFrame(()=>{c.el.scrollTop=c.el.scrollHeight});renderHist();
 }
 function newConv(){

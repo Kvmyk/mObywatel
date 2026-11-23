@@ -43,7 +43,7 @@ class _Widok:
     def values(s): return s._v().values()
 OSOBA = _Widok('osoba'); RODZINA = _Widok('rodzina'); DOKUMENTY = _Widok('dokumenty'); NALEZNOSCI = _Widok('naleznosci')
 SKRZYNKA = _Widok('skrzynka'); PLIKI = _Widok('pliki'); KURSY = _Widok('kursy'); POJAZDY = _Widok('pojazdy')
-POJAZD = _Widok('pojazdy', lambda v: v[0])
+POJAZD = _Widok('pojazdy', lambda v: v[0] if v else {'nr': 'brak pojazdu', 'ubezpieczyciel': 'brak'})
 DRUGA_STRONA = dict(kierowca='Piotr Nowak', pojazd='Opel Astra, WPI 22R31', model='Opel Astra', kolor='szary', oc='PZU, polisa 1102 774 551, ważne', mobywatel=True)
 
 def stan_poczatkowy():
@@ -209,7 +209,10 @@ def oc_tekst(p, krotko=False):
     return t
 NOTA_OC = 'Umowa OC zwykle przedłuża się sama na kolejny rok, jeśli jej nie wypowiesz. Sprawdź to u ubezpieczyciela.'
 def r_moje_pojazdy(a, s):
-    ps = P()['pojazdy']; p = ps[0]
+    ps = P()['pojazdy']
+    if not ps:
+        return dict(pojazdy=[], uwaga='w CEPiK nie ma pojazdów zarejestrowanych na tę osobę'), dict(icon='car', title='Moje pojazdy', source='CEPiK', rows=[['Pojazdy', 'brak zarejestrowanych na Twoje nazwisko']])
+    p = ps[0]
     rows = [['Pojazd', '%s, %d' % (p['marka'], p['rok'])], ['Nr rejestracyjny', p['nr']], ['OC', oc_tekst(p)],
             ['Badanie techniczne', 'do ' + pl(d(p['badanie_do'])) + (' (' + za_ile(p['badanie_do']) + ')' if (d(p['badanie_do']) - DZIS).days < 45 else '')], ['Licznik', p['licznik']]]
     for q in ps[1:]:
@@ -569,15 +572,24 @@ def r_gdzie_zalatwic(a, s):
 def r_karta_uslugi(a, s):
     """Oficjalne karty usług gov.pl / biznes.gov.pl z bazy wiedzy (wiedza.py)."""
     import wiedza
-    w = wiedza.szukaj(a.get('zapytanie') or a.get('sprawa') or '', n=2, wariantow=3, znakow=700)
+    w = wiedza.szukaj(a['zapytanie'], n=2, wariantow=2, znakow=3000)
     if not w: return dict(znaleziono=False, uwaga='brak karty w bazie; nie zgaduj procedury, odeślij do gov.pl albo właściwego urzędu'), None
-    out = []
-    for k in w:
-        out.append(dict(usluga=k['usluga'], url=k['url'], aktualizacja=k['aktualizacja'], instytucja=k['instytucja'],
-                        warianty=[dict(wariant=v['wariant'], sekcje={x['sekcja']: re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', x['tresc']).replace('**', '') for x in v['sekcje']}) for v in k['warianty']]))
-    import agent   # PLLuM (WIEDZA_MODEL) streszcza karty dla głównego modelu, np. Bielika wywołującego narzędzia
-    odp = agent.odpowiedz_z_wiedzy(a.get('zapytanie') or a.get('sprawa') or '', out)
-    if odp: return dict(znaleziono=True, karty=out, odpowiedz_z_kart=odp, model_wiedzy=agent.model_pl(agent.WIEDZA_MODEL) or agent.WIEDZA_MODEL), None
-    return dict(znaleziono=True, karty=out), None
+    meta = ('usluga', 'url', 'aktualizacja', 'instytucja')
+    karty = [{f: k[f] for f in meta} for k in w]
+    limit = 9500
+    dowody, pary = [], []
+    for karta, k in zip(karty, w):
+        warianty = [dict(wariant=v['wariant'], sekcje=[]) for v in k['warianty']]
+        dowody.append(dict(karta, warianty=warianty))
+        pary.extend(zip(k['warianty'], warianty))
+    for i in range(7):
+        for oryginal, wynik in pary:
+            if i >= len(oryginal['sekcje']): continue
+            sekcja = oryginal['sekcje'][i]
+            koszt = len(sekcja['tresc']) + len(sekcja['sekcja']) + len(sekcja['id']) + 40
+            if koszt <= limit:
+                wynik['sekcje'].append(sekcja)
+                limit -= koszt
+    return dict(znaleziono=True, karty=dowody), dict(t='zrodla', karty=karty, model=None)
 
 READ = {k[2:]: v for k, v in list(globals().items()) if k.startswith('r_')}

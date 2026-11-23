@@ -1,7 +1,8 @@
 /* tryb skryptowy (bez serwera): zastrzec = w bankach (SDZ), zablokować = zawieszenie e-dowodu na 14 dni, unieważnić = na stałe.
    Wszystkie dane (imię, urząd, kwoty, pojazdy, terminy, punkty) bierzemy z bieżącej osoby (OS, osoby.js), terminy liczymy od dzisiaj (dPlus).
    Karty potwierdzenia dostają pola v2 (streszczenie, skutek, decyduje, oplata, odwracalne, cofnij), a złożona sprawa trafia do window.Stan (Moje sprawy). */
-const OFF={zastrz:false,zab:false,uniew:false,pesel:!!window.Stan?.get('dostep')?.pesel,...window.Stan?.get('blokadySkryptowe')};
+const OFF={zastrz:false,zab:false,uniew:false,pesel:!!window.Stan?.get('dostep')?.pesel||OS.id==='jan',...window.Stan?.get('blokadySkryptowe')};
+/* Jan zaczyna z zastrzeżonym PESEL (tak jak na serwerze asystenta), więc „odblokuj PESEL na chwilę” ma sens */
 function zapiszBlokady(zmiany){Object.assign(OFF,zmiany);window.Stan?.set('blokadySkryptowe',OFF)}
 const DOC=id=>DOCS.find(d=>d.id===id);
 const POJ=()=>DOC('auto');
@@ -109,6 +110,7 @@ const S={
  async cards(after){await say((after?'Zostały karty płatnicze. ':'')+'Kart nie zastrzegę za Ciebie, zrobi to bank. Najszybciej w aplikacji banku albo pod numerem <b>+48 828 828 828</b>, jeśli Twój bank jest w systemie Zastrzegam.pl. Zastrzeżonej karty nie da się odblokować, bank wyda nową.')},
  async pesel(next){
   if(OFF.uniew&&!(OFF.peselDo>Date.now())){await say('Twój PESEL jest już zastrzeżony z urzędu, bo dowód został unieważniony.');return}
+  if(OFF.pesel&&!(OFF.peselDo>Date.now())){await say('Twój PESEL jest już zastrzeżony. Gdy będziesz chcieć wziąć kredyt, cofnę zastrzeżenie na kilka dni.');chips([{label:'Cofnij zastrzeżenie na chwilę',go:S.peselOdblokuj},{label:'Dobrze'}]);return}
   const id=idSpr('pesel'),T='Zastrzeżenie numeru PESEL';
   const przed={pesel:OFF.pesel,peselDo:OFF.peselDo};
   await confirmCard({icon:'shield',title:T,source:'Rejestr Zastrzeżeń PESEL',rows:[['PESEL',maskPesel(OS.moje.pesel)],['Od','teraz'],['Do','do odwołania']],
@@ -125,7 +127,10 @@ const S={
    }});
  },
  async peselOdblokuj(){
-  if(!(OFF.uniew||OFF.pesel)||OFF.peselDo>Date.now()){await say('Twój PESEL jest teraz niezastrzeżony.');return}
+  if(!(OFF.uniew||OFF.pesel)||OFF.peselDo>Date.now()){
+  await say('Twój PESEL jest teraz niezastrzeżony, więc bank może go sprawdzić bez żadnych kroków z Twojej strony. Zastrzeżenie chroni przed kredytem wziętym na Twoje dane. Zastrzec go teraz?');
+  chips([{label:'Zastrzeż PESEL',go:()=>S.pesel()},{label:'Po co to?',go:()=>say('Zastrzeżony PESEL blokuje kredyty i chwilówki na Twoje dane: bank musi najpierw zobaczyć, że Ty sam'+rodz('a','')+' cofn'+rodz('ęłaś','ąłeś')+' zastrzeżenie. Lekarza, apteki i urzędu to nie dotyczy. Gdy sam'+rodz('a','')+' chcesz wziąć kredyt, cofniesz zastrzeżenie na 1 dzień, 3 dni albo tydzień, a potem zastrzeże się samo.')},{label:'Na razie nie'}]);
+  return}
   await say('Na ile dni mam cofnąć zastrzeżenie PESEL? Potem zastrzeże się znowu samo.');
   const dalej=async n=>{
    const id=idSpr('peselodb'),T='Czasowe cofnięcie zastrzeżenia PESEL';
@@ -229,8 +234,7 @@ const S={
   await info({icon:'car',title:'Volkswagen Golf 1.5 TSI, 2019',source:'Historia pojazdu (CEPiK), UFG, stan na '+today(),rows:[['Właściciele','3, ostatnia zmiana '+dPlus(-95).slice(3)],['OC','ważne do '+dPlus(100).slice(3)],['Badanie techniczne','ważne do '+dPlus(190).slice(3)],['Szkoda istotna','1 (2022), zgłosił ubezpieczyciel'],['Kradzież, wyrejestrowanie','brak']],
    flag:'Przebieg się nie zgadza: w '+(ROK_BIEZ-2)+' r. 112 300 km, w '+(ROK_BIEZ-1)+' r. 87 400 km. Możliwe cofnięcie licznika.'});
   await say('Zapytaj sprzedającego o różnicę w przebiegu. Coś jeszcze?');
-  chips([{label:'Ile zapłacę PCC?',go:()=>say('Podatek PCC to 2% wartości rynkowej auta. Przy wartości 62 000 zł wyjdzie <b>1 240 zł</b>, płatne w 14 dni od umowy. Nie płacisz go, gdy kupujesz od firmy na fakturę. PCC-3 złożę tutaj, w e-Urzędzie Skarbowym.')},
-   {label:'Przygotuj umowę kupna-sprzedaży',go:async()=>{await say('Przygotuję umowę. Podpiszecie ją oboje w mObywatelu, podpisem zaufanym albo osobistym. Potem złożysz tutaj PCC-3, a auto zarejestrujesz w wydziale komunikacji w ciągu 30 dni.');
+  const umowa=async()=>{await say('Przygotuję umowę. Podpiszecie ją oboje w mObywatelu, podpisem zaufanym albo osobistym. Potem złożysz tutaj PCC-3, a auto zarejestrujesz w wydziale komunikacji w ciągu 30 dni.');
     const id=idSpr('umowa'),T='Zakup auta: VW Golf, WE 4K221';
     await confirmCard({icon:'doc',title:'Umowa kupna-sprzedaży pojazdu',source:'CEPiK, rejestr PESEL',rows:[['Pojazd','VW Golf, WE 4K221'],['Sprzedający','Marek Zieliński'],[rodz('Kupująca','Kupujący'),imieNazw()],['Cena','62 000 zł'],['Podpis','podpis zaufany lub osobisty, Twój i sprzedającego']],
      label:'Wyślij do podpisu',
@@ -242,7 +246,9 @@ const S={
       zapiszSprawe({id,tytul:T,status:'w-toku',termin:dIso(14),nastepnyKrok:'Czeka na podpis sprzedającego. Potem PCC-3 w 14 dni i rejestracja w 30 dni',kategoria:'pojazdy'});
       if(typeof S.rejestracjaAuta==='function')chips([{label:'Zarejestruj auto',go:()=>S.rejestracjaAuta()},{label:'Później'}]);
      }});
-   }}]);
+   };
+  chips([{label:'Ile zapłacę PCC?',go:async()=>{await say('Podatek PCC to 2% wartości rynkowej auta. Przy wartości 62 000 zł wyjdzie <b>1 240 zł</b>, płatne w 14 dni od umowy. Nie płacisz go, gdy kupujesz od firmy na fakturę. PCC-3 złożę tutaj, w e-Urzędzie Skarbowym.');chips([{label:'Przygotuj umowę kupna-sprzedaży',go:umowa}])}},
+   {label:'Przygotuj umowę kupna-sprzedaży',go:umowa}]);
  },
  /* ---------- narodziny dziecka ---------- */
  async dziecko(){
@@ -373,6 +379,10 @@ const S={
   if(!p.ile){await info({icon:'clock',tone:'ok',title:'Nie masz punktów karnych',source:'CEPiK, stan na '+today(),rows:[['Limit',p.limit+' pkt']]});return}
   await info({icon:'clock',title:'Punkty karne: '+p.ile+' z '+p.limit,source:'CEPiK, stan na '+today(),rows:[['Ostatnie wykroczenie',p.wykroczenie],['Wygasają',p.wygasaja],['Limit',p.limit+' pkt'+(p.limitDo?' do '+p.limitDo:'')]],
    note:(p.proba?p.proba+' ':'')+'Punkty wygasają po roku od opłacenia mandatu.'});
+  if(daneKafla('pay','mandat')){
+   await say('Punkty są już wpisane. Mandat jest jeszcze nieopłacony. Zapłacić go teraz?');
+   chips([{label:'Zapłać mandat',go:()=>S.pay(null,'mandat')},{label:'Nie teraz'}]);
+  }
  },
  async docShow(id){
   const d=DOCS.find(x=>x.id===id)||DOCS[0];
@@ -462,17 +472,66 @@ const S={
   chips([{label:'Ostrzeżenia MSZ',go:()=>S.msz()}]);
  },
  async msz(){await say('Aktualne ostrzeżenia dla podróżujących publikuje MSZ na gov.pl w serwisie „Polak za granicą”. Zarejestruj też wyjazd w systemie Odyseusz. Wtedy konsul łatwiej Ci pomoże, gdyby coś się stało.')},
- async fallback(){
-  await say('Tego w tej wersji jeszcze nie załatwię. Możesz zadzwonić na infolinię mObywatela: <b>42 253 54 74</b>. Najbliżej pasuje:');
-  chips([{label:'Co mam do załatwienia?',go:S.todo}].concat(OS.sugg.slice(0,2).map(([a])=>({label:a,go:()=>route(a)}))));
+ /* nierozpoznany tekst: najpierw pasujące sprawy z katalogu (sprawy.js), potem cały katalog, infolinia na końcu */
+ async fallback(t){
+  const trafienia=t&&typeof window.SzukajSpraw==='function'?window.SzukajSpraw(t,3):[];
+  const dalej=[{label:'Pokaż wszystkie sprawy',go:pokazWszystkieSprawy},{label:'Infolinia mObywatela',go:()=>S.infolinia()}];
+  if(trafienia.length){
+   await say('Nie mam pewności, o co chodzi. Czy chodzi o:');bezOceny();
+   chips(trafienia.map(x=>({label:x.tytul,go:x.uruchom})).concat(dalej));
+   return;
+  }
+  await say('Tego w tej wersji jeszcze nie załatwię. Wybierz podpowiedź albo zobacz wszystkie sprawy.');bezOceny();
+  chips([{label:'Co mam do załatwienia?',go:S.todo}].concat(OS.sugg.slice(0,2).map(([a])=>({label:a,go:()=>route(a)})),dalej));
+ },
+ async infolinia(){
+  await say('Na infolinii mObywatela odbierze człowiek: 42 253 54 74. Przed telefonem przygotuję podsumowanie sprawy i kod rozmowy, żeby nie trzeba było opowiadać wszystkiego od nowa.');
+  bezOceny();
+  if(window.Konsultant)chips([{label:'Porozmawiaj z konsultantem',go:()=>window.Konsultant.pokaz()}]);
+ },
+ async konsultant(){
+  await say('Podsumowanie sprawy i kod rozmowy są gotowe. Podaj kod konsultantowi na infolinii mObywatela.');
+  bezOceny();
+  window.Konsultant.pokaz();
+ },
+ /* krótkie odpowiedzi: powitanie, podziękowanie, „co potrafisz” */
+ async powitanie(){
+  await say('Dzień dobry! Napisz albo powiedz, co chcesz załatwić. Na przykład:');bezOceny();
+  chips(OS.sugg.slice(0,3).map(([a])=>({label:a,go:()=>route(a)})));
+ },
+ async podziekowanie(){
+  await say('Proszę bardzo. Gdyby trzeba było załatwić coś jeszcze, jestem tutaj.');
+  bezOceny();
+ },
+ async coPotrafie(){
+  await say('Pokażę Twoje dokumenty i terminy, wyjaśnię pismo z urzędu i przygotuję wniosek albo płatność, które potwierdzasz na karcie. Nie wydaję decyzji i nie udzielam porad prawnych. Szczegóły są w opisie, który właśnie otwieram.');
+  bezOceny();
+  if(window.AsystentInfo)window.AsystentInfo.pokazInfo();
  }
 };
+/* odpowiedź bez pytania „Czy to pomogło?” (ocena.js): grzeczności i komunikaty pomocnicze */
+function bezOceny(){const m=msgs.querySelectorAll('.msg.bot');if(m.length)m[m.length-1].dataset.bezOceny='1'}
+function pokazWszystkieSprawy(){
+ if(window.Sprawy&&typeof window.Sprawy.pokazKatalog==='function'){window.Sprawy.pokazKatalog();return}
+ return say('Wszystkie sprawy znajdziesz w zakładce Sprawy, w części Katalog.');
+}
+/* krótka rozmowa rozpoznawana przed scenariuszami; dłuższe zdania („dziękuję, a jeszcze…”) idą dalej */
+function rozmowka(n){
+ const krotko=n.trim().split(/\s+/).length<=6;
+ if(/\b(konsultant\w*|z (zywym )?czlowiekiem|z kims z infolinii)\b/.test(n)&&window.Konsultant)return S.konsultant();
+ if(/\b(co (ty )?(potrafisz|umiesz|mozesz( zrobic)?)|w czym (mi )?(mozesz|pomozesz|pomagasz)|jak dzialasz|kim jestes|czym jestes)\b/.test(n))return S.coPotrafie();
+ if(!krotko)return null;
+ if(/^(dzien dobry|dobry wieczor|czesc|hej|witam|witaj|siema|halo|elo)\b/.test(n))return S.powitanie();
+ if(/\b(dziekuje|dziekujemy|dziekuwa|dzieki|dzienki|podziekowania)\b|^(to wszystko|nic wiecej|do widzenia|do uslyszenia)\b/.test(n))return S.podziekowanie();
+ return null;
+}
 
 const norm=t=>t.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'');
 function route(t){
  if(pending){const p=pending;pending=null;return p(t)}
  window.ZRODLO_ODP=null;
  const n=norm(t);
+ const krotka=rozmowka(n);if(krotka)return krotka;
  const ekran=id=>typeof window.otworzEkran==='function'&&window.Ekrany&&window.Ekrany[id]?(window.otworzEkran(id),say('Otworzyłem ekran „'+window.Ekrany[id].tytul+'”.')):null;
  if(/pokaz.*(dowod|mdowod)/.test(n))return S.docShow('dowod');
  if(/pokaz.*(prawo|prawk)/.test(n))return S.docShow('pj');
@@ -505,7 +564,7 @@ function route(t){
  if(/podatek|zaplac|oplac|oplat|skladk|\bzus\b/.test(n))return S.pay(null,n);
  if(/duzej rodziny|\bkdr\b/.test(n))return S.kdr();
  if(/do zalatwienia|co mam|zaleg|przypomn|sprawy|powiadom/.test(n))return S.todo();
- return S.fallback();
+ return S.fallback(t);
 }
 
 /* źródło odpowiedzi: asystent-info.js pokazuje je pod wiadomością asystenta (rejestr albo urząd i data danych) */
@@ -516,7 +575,8 @@ const ZRODLA={portfel:'System Dokumenty Zastrzeżone, Rejestr Dowodów Osobistyc
  oc:'UFG, CEPiK',badanie:'CEPiK',pay:'ePłatności',sms:'Lista Ostrzeżeń CERT Polska',sms2:'Lista Ostrzeżeń CERT Polska',cert:'CERT Polska',punkty:'CEPiK',kdr:'Emp@tia',
  emerytura:'ZUS',recepty:'Internetowe Konto Pacjenta',receptyMamy:'Internetowe Konto Pacjenta',legitymacja:'mObywatel',glosowanie:'Centralny Rejestr Wyborców',
  wyjazd:'Rejestr Dokumentów Paszportowych, gov.pl (Polak za granicą)',msz:'gov.pl (Polak za granicą)'};
-Object.keys(S).forEach(k=>{const f=S[k];if(typeof f!=='function')return;S[k]=function(...a){if(ZRODLA[k])window.ZRODLO_ODP=ZRODLA[k];return f.apply(this,a)}});
+/* źródło tylko tam, gdzie scenariusz je zna: pytania, „nie umiem” i podsumowania zerują window.ZRODLO_ODP; letter i bliscy ustawiają własne w środku */
+Object.keys(S).forEach(k=>{const f=S[k];if(typeof f!=='function')return;S[k]=function(...a){window.ZRODLO_ODP=ZRODLA[k]||null;return f.apply(this,a)}});
 
 /* kafelki niosą dane danej osoby: S.pay_2 wywołuje S.pay(dane kafelka 2); core.js woła S[x.k]() bez argumentów */
 TILES.forEach((x,i)=>{if(!x.dane||x.k0||typeof S[x.k]!=='function')return;const k=x.k,key=k+'_'+i;x.k0=k;S[key]=()=>S[k](x.dane);x.k=key});
@@ -539,7 +599,7 @@ $('#mailBtn').onclick=()=>{closeHist();startTopic('Co mam w skrzynce?')};
 $('#bellBtn').onclick=()=>{closeHist();startTopic('Co mam do załatwienia?')};
 input.addEventListener('focus',enterChat);
 $('#composer').onsubmit=e=>{e.preventDefault();const t=input.value.trim();input.value='';send(t)};
-$('#mic').onclick=async()=>{enterChat();const bar=$('.bar');bar.classList.add('listening');input.placeholder='Słucham…';await sleep(1600);bar.classList.remove('listening');input.placeholder='Co chcesz załatwić?';send(OS.sugg[0][0])};
+$('#mic').onclick=()=>{enterChat();if(window.GlosDemo)GlosDemo.sluchaj()};   // rozpoznawanie mowy w przeglądarce: glos-demo.js
 $('#cam').onclick=()=>{enterChat();act(()=>{addUser('📷 zdjęcie dowodu rejestracyjnego');S.auto2()})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(app.classList.contains('hist')){closeHist();return}$('#detail').classList.remove('on');exitChat()}});
 layout();

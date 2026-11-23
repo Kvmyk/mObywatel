@@ -226,6 +226,7 @@
  /* ---------- nowe wiadomości w czacie nie zdejmują przycisków z kart potwierdzenia (karta z data-trzyma) ---------- */
  if(typeof lockOld==='function'){
   lockOld=function(box){
+   box.querySelectorAll('.ui:not([data-trzyma]) .actions, .chips').forEach(chatFocusAfterRemoval);
    box.querySelectorAll('.ui:not([data-trzyma]) .actions').forEach(x=>x.remove());
    box.querySelectorAll('.chips').forEach(x=>x.remove());
   };

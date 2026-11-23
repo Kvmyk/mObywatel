@@ -1,0 +1,67 @@
+/* dodatki asystenta: głos w trybie demo (glos-demo.js).
+   Jednostki rem, kolory ze zmiennych style.css (jasny i ciemny motyw), cele dotyku co najmniej 2.75rem (44 px), szerokość od 320 px. */
+
+/* ---------- głos w trybie demo: słuchanie, tekst pośredni, podgląd rozpoznanego tekstu ---------- */
+.bar.listening.glos-demo .mic{animation:glosPuls 1.4s ease-in-out infinite}
+@keyframes glosPuls{0%,100%{box-shadow:0 0 0 .1875rem rgb(192 16 51 / 18%)}50%{box-shadow:0 0 0 .625rem rgb(192 16 51 / 10%)}}
+#prompt.glos-tymczasowy{color:var(--ink2);font-style:italic}
+.glos-uwaga{flex:none;align-self:stretch;margin:0;padding:.625rem .875rem;border-radius:.875rem;background:var(--warn-wash);color:var(--warn);font-size:max(var(--text-floor,0rem),.875rem);line-height:1.35;font-weight:600}
+.glos-podglad{padding:.75rem 1rem 1rem}
+.glos-podglad .gp-h{margin:0;font-size:max(var(--text-floor,0rem),.8125rem);line-height:1.3;font-weight:600;color:var(--ink2)}
+.glos-podglad .gp-t{margin:.25rem 0 .75rem;font-size:max(var(--text-floor,0rem),1.0625rem);line-height:1.4;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.glos-podglad .gp-a{display:flex;flex-wrap:wrap;gap:.5rem}
+.glos-podglad .gp-a .btn{min-height:2.75rem}
+.glos-podglad .gp-a .btn.ghost{flex:1 1 auto;padding:0 .875rem}
+.glos-podglad .gp-a .btn.primary{flex:1 1 6rem}
+.glos-podglad .btn:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+@media (prefers-reduced-motion:reduce){.bar.listening.glos-demo .mic{animation:none;box-shadow:0 0 0 .375rem rgb(192 16 51 / 16%)}}
+
+/* ---------- ocena odpowiedzi (ocena.js) ---------- */
+.ocena{flex:none;align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem;margin-top:-.25rem;max-width:100%;animation:rise .3s var(--ease) both}
+.ocena .oc-p{font-size:max(var(--text-floor,0rem),.8125rem);line-height:1.3;color:var(--ink2);font-weight:600}
+.ocena .oc-a{display:flex;flex-wrap:wrap;gap:.375rem}
+.ocena .oc-b{display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;padding:0 .875rem;border-radius:1.375rem;background:var(--surface);color:var(--ink);font-size:max(var(--text-floor,0rem),.875rem);font-weight:600;line-height:1.2;text-align:left;box-shadow:0 0 0 1px var(--hair)}
+.ocena .oc-b svg{width:1.125rem;height:1.125rem;flex:none;color:var(--ink2)}
+.ocena .oc-b:active{background:var(--muted-surface)}
+.ocena .oc-b:focus-visible,.ocena .oc-dz:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+.ocena.oc-nie .oc-p{flex-basis:100%}
+.ocena .oc-dz{margin:0;font-size:max(var(--text-floor,0rem),.8125rem);line-height:1.35;color:var(--ink2)}
+.ocena .oc-dz:focus{outline:none}
+
+/* ---------- „Porozmawiaj z konsultantem” (konsultant.js) ---------- */
+.ks-kod{display:flex;flex-direction:column;align-items:center;gap:.125rem;margin:.25rem 0 .75rem;padding:.75rem 1rem;border-radius:1rem;background:var(--surface);box-shadow:inset 0 0 0 1px var(--hair)}
+.ks-kod .ks-kl{font-size:.8125rem;font-weight:600;color:var(--ink2)}
+.ks-kod b{font-size:1.75rem;line-height:1.2;font-weight:700;letter-spacing:.12em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ks-karta{margin:0 0 .75rem;animation:none}
+.ks-karta .hd{padding-bottom:.5rem}
+.ks-karta .note{margin-top:.25rem}
+.ks-karta .row span{flex:none;white-space:nowrap}
+.ks-karta .row b{flex:1}
+.ks-akcje{display:flex;flex-wrap:wrap;gap:.5rem}
+.ks-akcje .ai-btn{flex:1 1 8rem;display:inline-flex;align-items:center;justify-content:center;gap:.25rem;text-decoration:none;white-space:nowrap}
+.ks-akcje a.ai-btn.primary{color:var(--on-red)}
+.ks-akcje .ai-btn:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
+.ks-stan{min-height:1.25rem;margin:.5rem 0 0;font-size:.875rem;font-weight:600;color:var(--ok)}
+.ks-stan:empty{margin:0}
+
+/* ---------- „Przeczytaj na głos” (czytaj.js) ---------- */
+.czytaj{display:flex;align-items:center;gap:.375rem;min-height:2.75rem;margin:0 0 -.5rem;padding:0 .5rem 0 0;background:none;color:var(--ink2);font-size:max(var(--text-floor,0rem),.8125rem);font-weight:600;line-height:1.2;text-align:left}
+.czytaj svg{width:1.125rem;height:1.125rem;flex:none}
+.czytaj.czyta{color:var(--red-dark)}
+.czytaj:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem;border-radius:.5rem}
+.ui > .czytaj{margin:-.125rem 1rem .25rem}
+.czytaj-brak{display:block;font-size:.8125rem;color:var(--ink2)}
+.voicing .czytaj{display:none}
+.tryb-prosty .czytaj{display:inline-flex;min-height:3rem;margin:.375rem 0 0;padding:0 1rem;border-radius:1.5rem;background:var(--surface);box-shadow:0 0 0 1px var(--edge);color:var(--ink);font-size:1rem}
+.tryb-prosty .ui > .czytaj{margin:.25rem 1rem .875rem}
+.tryb-prosty .czytaj svg{width:1.375rem;height:1.375rem}
+.tryb-prosty .czytaj.czyta{color:var(--red-dark);box-shadow:0 0 0 2px var(--red)}
+
+/* ---------- aparat w trybie AI: miniatura zdjęcia i odczyt przykładowy (zdjecie.js) ---------- */
+.foto-odczyt .hd{flex-wrap:wrap}
+.foto-odczyt .fo-znak{margin-left:auto;padding:.1875rem .5rem;border-radius:.5rem;background:var(--warn-wash);color:var(--warn);font-size:max(var(--text-floor,0rem),.75rem);font-weight:700;line-height:1.2}
+.foto-odczyt .fo-tresc{display:flex;gap:.75rem;align-items:flex-start;padding:0 1rem .25rem}
+.foto-odczyt .fo-min{flex:none;width:4.5rem;height:4.5rem;object-fit:cover;border-radius:.75rem;background:var(--muted-surface);box-shadow:0 0 0 1px var(--hair)}
+.foto-odczyt .rows{flex:1;min-width:0;padding:0}
+.foto-odczyt .row:first-child{border-top:0;padding-top:0}
+@media (max-width:22rem){.foto-odczyt .fo-tresc{flex-direction:column}.foto-odczyt .fo-min{width:100%;height:7rem}.foto-odczyt .rows{align-self:stretch}}

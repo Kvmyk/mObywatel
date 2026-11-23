@@ -25,6 +25,11 @@
  function zapisz(){try{if(window.Stan&&typeof window.Stan.set==='function')window.Stan.set(KLUCZ,ST);else localStorage.setItem('mob.'+OS.id+'.'+KLUCZ,JSON.stringify(ST))}catch(e){}odswiez()}
  const podopieczny=id=>(OS.podopieczni||[]).find(p=>p.id===id);
  const upowaznienie=id=>ST.otrzymane.find(u=>u.id===id);
+ /* ukryty kontekst dla asystenta AI (agent.js, startTopic): kogo i w jakim zakresie dotyczy upoważnienie */
+ function kontekstBliskiej(id){
+  const p=podopieczny(id),u=upowaznienie(id);if(!p||!u)return '';
+  return 'Ekran „Pomoc bliskiej osobie”. Użytkownik działa w imieniu: '+p.relacja+' ('+p.imie+' '+p.nazwisko+'). Upoważnienie '+(u.aktywne?'aktywne':'nieaktywne')+', zakres: '+u.zakres.map(z=>ZAKRESY[z]).join(', ')+', do '+u.do+'. Pracuj tylko w tym zakresie i zaznacz, że działa w imieniu bliskiej osoby.';
+ }
  function wpis(u,co){u.log.unshift({czas:teraz(),co});u.log=u.log.slice(0,30)}
 
  /* ---------- kontekst „Działasz jako” ---------- */
@@ -92,9 +97,9 @@
  }
  function podepnij(el){
   el.querySelectorAll('[data-a="jako"]').forEach(b=>b.onclick=()=>{const p=podopieczny(b.dataset.id);
-   if(window.AsystentInfo)window.AsystentInfo.zamknij();if(typeof startTopic==='function')startTopic('Chcę pomóc: '+p.imie+' ('+p.relacja+')',()=>wCzacie('menu',p.id))});
+   if(window.AsystentInfo)window.AsystentInfo.zamknij();if(typeof startTopic==='function')startTopic('Chcę pomóc: '+p.imie+' ('+p.relacja+')',()=>wCzacie('menu',p.id),kontekstBliskiej(p.id))});
   el.querySelectorAll('[data-a="recepty"]').forEach(b=>b.onclick=()=>{const p=podopieczny(b.dataset.id);
-   if(window.AsystentInfo)window.AsystentInfo.zamknij();if(typeof startTopic==='function')startTopic('Jakie recepty ma moja '+p.relacja+'?',()=>wCzacie('recepty',p.id))});
+   if(window.AsystentInfo)window.AsystentInfo.zamknij();if(typeof startTopic==='function')startTopic('Jakie recepty ma moja '+p.relacja+'?',()=>wCzacie('recepty',p.id),kontekstBliskiej(p.id))});
   el.querySelectorAll('[data-a="cofnij"]').forEach(b=>b.onclick=()=>{
    if(b.dataset.pewne!=='1'){b.dataset.pewne='1';b.textContent='Na pewno cofnąć? Dotknij jeszcze raz';b.classList.add('primary');b.classList.remove('ghost');return}
    const u=upowaznienie(b.dataset.id);u.aktywne=false;wpis(u,'Upoważnienie cofnięte');if(JAKO===u.id)ustawJako(null);zapisz()});
