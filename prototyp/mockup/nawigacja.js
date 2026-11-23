@@ -3,11 +3,12 @@
    Publiczne API: Nawigacja.idz(zakladka), Nawigacja.asystent(), window.Ekrany[id]={tytul,opis,render(el)}, window.otworzEkran(id). */
 (function(){
  const TABY=['dokumenty','sprawy','skrzynka','dane'];
+ const KOL=['dokumenty','sprawy','asystent','skrzynka','dane'];   // kolejność na pasku: gest w bok i kierunek wjazdu obejmują też asystenta
  const EKRAN_ID={sprawy:'scr-sprawy',skrzynka:'scr-skrzynka',dane:'scr-dane'};
  const bnav=document.getElementById('bnav'),ekranEl=document.getElementById('ekran'),ekranBody=document.getElementById('ekran-body');
  const h=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const prosty=()=>document.documentElement.classList.contains('tryb-prosty');
- let tab='dokumenty',ekranId=null,zastosowuje=false,wraca=false,ord=[];
+ let tab='dokumenty',ekranId=null,zastosowuje=false,wraca=false,ord=[],wyjscieGestem=false;
 
  /* ---------- miejsce na pasek: layout() liczy wysokość z app.clientHeight, więc odejmujemy wysokość paska ---------- */
  const realCH=Object.getOwnPropertyDescriptor(Element.prototype,'clientHeight').get;
@@ -22,33 +23,33 @@
   hd.classList.add('sheethd');
   const help=hd.querySelector('.ai-pomoc');
   hd.insertAdjacentHTML('afterbegin','<span class="grab" aria-hidden="true"></span>');
-  const grab=hd.querySelector('.grab');
+  /* cały pasek nagłówka (poza przyciskami) jest uchwytem: przeciągnięcie w dół zamyka arkusz */
   let drag=null;
-  grab.onpointerdown=e=>{
-   if(drag||!e.isPrimary||e.button!==0)return;
-   grab.setPointerCapture(e.pointerId);
+  hd.addEventListener('pointerdown',e=>{
+   if(drag||!e.isPrimary||e.button!==0||e.target.closest?.('button,a,input,select,textarea,[role="button"]'))return;
+   hd.setPointerCapture(e.pointerId);
    drag={id:e.pointerId,start:e.clientY,y:e.clientY,time:e.timeStamp,speed:0};
    chat.classList.add('sheet-dragging');
-  };
-  grab.onpointermove=e=>{
+  });
+  hd.addEventListener('pointermove',e=>{
    if(drag?.id!==e.pointerId)return;
    const dt=e.timeStamp-drag.time;
    if(dt>0)drag.speed=(e.clientY-drag.y)/dt;
    drag.time=e.timeStamp;drag.y=e.clientY;
    chat.style.translate='0 '+Math.max(0,e.clientY-drag.start)+'px';
-  };
+  });
   function endDrag(e){
    if(drag?.id!==e.pointerId)return;
    const dy=e.clientY-drag.start;
    const close=e.type==='pointerup'&&(dy>chat.offsetHeight/4||
     (dy>20&&e.timeStamp-drag.time<100&&drag.speed>.6));
    drag=null;
-   if(grab.hasPointerCapture(e.pointerId))grab.releasePointerCapture(e.pointerId);
+   if(hd.hasPointerCapture(e.pointerId))hd.releasePointerCapture(e.pointerId);
    chat.classList.remove('sheet-dragging');
    chat.style.removeProperty('translate');
    if(close)exitChat();
   }
-  grab.onpointerup=grab.onpointercancel=grab.onlostpointercapture=endDrag;
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>hd.addEventListener(t,endDrag));
   const tools=document.createElement('div');tools.className='sheet-tools';
   tools.append(document.getElementById('histBtn'),document.getElementById('newBtn'));
   hd.prepend(tools);
@@ -68,7 +69,7 @@
   const exit=exitChat;
   exitChat=function(){
    exit();
-   window.AppFocus.afterTransition(chatOpener(),bnav.querySelector('[data-tab="asystent"]'));
+   if(!wyjscieGestem)window.AppFocus.afterTransition(chatOpener(),bnav.querySelector('[data-tab="asystent"]'));   // po geście w bok fokus dostaje nowa sekcja (focusTab)
   };
   const enter=enterChat;
   enterChat=function(){
@@ -106,20 +107,26 @@
  const ruch=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
  let wskazany=null;
  function pozIc(t){
-  const b=bnav.querySelector('[data-tab="'+t+'"]'),ic=b&&b.querySelector('.ic');
-  return ic?{x:b.offsetLeft+ic.offsetLeft,y:b.offsetTop+ic.offsetTop,w:ic.offsetWidth,h:ic.offsetHeight}:null;
+  const b=bnav.querySelector('[data-tab="'+t+'"]'),ic=b&&b.querySelector('.ic');if(!ic)return null;
+  // na asystencie podświetlenie jest kołem pod czerwoną ikoną (svg wystaje z .ic, więc mierzymy samo svg)
+  const mid=b.classList.contains('mid'),cel=mid&&ic.querySelector('svg')||ic;
+  const r=cel.getBoundingClientRect(),n=bnav.getBoundingClientRect(),k=(n.width/bnav.offsetWidth)||1;   // k: skala podglądu w ramce
+  const p={x:(r.left-n.left)/k,y:(r.top-n.top)/k,w:r.width/k,h:r.height/k};
+  p.r=mid?Math.min(p.w,p.h)/2:parseFloat(getComputedStyle(ic).borderTopLeftRadius)||0;
+  return p;
  }
  function ustawWskaznik(p){
   const st=bnav.style;
-  st.setProperty('--ind-x',p.x+'px');st.setProperty('--ind-y',p.y+'px');st.setProperty('--ind-w',p.w+'px');st.setProperty('--ind-h',p.h+'px');
+  st.setProperty('--ind-x',p.x+'px');st.setProperty('--ind-y',p.y+'px');st.setProperty('--ind-w',p.w+'px');st.setProperty('--ind-h',p.h+'px');st.setProperty('--ind-r',p.r+'px');
  }
  function ruszWskaznik(wymus){
   if(!ind)return;
-  const b=bnav.querySelector('button.on:not(.mid)'),t=b&&b.dataset.tab;
+  const b=bnav.querySelector('button.on'),t=b&&b.dataset.tab;
   if(!wymus&&t===wskazany)return;
   const bylo=bnav.classList.contains('ind-on');wskazany=t;
-  if(!t){if(bylo)bnav.classList.remove('ind-on');return}
+  if(!t){if(bylo)bnav.classList.remove('ind-on');delete bnav.dataset.ind;return}
   const p=pozIc(t);if(!p)return;
+  bnav.dataset.ind=t;
   if(!bylo||wymus===true)bnav.classList.add('bez-anim');
   ustawWskaznik(p);
   if(!bylo)bnav.classList.add('ind-on');
@@ -129,7 +136,8 @@
  function wskaznikMiedzy(a,b,f){
   const p=pozIc(a),q=b&&pozIc(b);if(!p)return;
   if(!bnav.classList.contains('ciagnie'))bnav.classList.add('ciagnie');
-  ustawWskaznik(q?{x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f,w:p.w+(q.w-p.w)*f,h:p.h+(q.h-p.h)*f}:p);
+  bnav.dataset.ind=q&&f>.5?b:a;
+  ustawWskaznik(q?{x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f,w:p.w+(q.w-p.w)*f,h:p.h+(q.h-p.h)*f,r:p.r+(q.r-p.r)*f}:p);
  }
  if(ind)new ResizeObserver(()=>ruszWskaznik(true)).observe(bnav);
  /* ---------- „odpowiedź gotowa” na przycisku asystenta: API dla czatu (Nawigacja.asystentGotowy) ---------- */
@@ -146,7 +154,7 @@
   if(stara===nowa||!ruch())return;
   const el=ekranZakladki(nowa);if(!el)return;
   el.classList.remove('wjazd-l','wjazd-p');void el.offsetWidth;
-  el.classList.add(TABY.indexOf(nowa)>TABY.indexOf(stara)?'wjazd-p':'wjazd-l');
+  el.classList.add(KOL.indexOf(nowa)>KOL.indexOf(stara)?'wjazd-p':'wjazd-l');
   const stop=e=>{if(e&&e.target!==el)return;el.removeEventListener('animationend',stop);el.classList.remove('wjazd-l','wjazd-p')};
   el.addEventListener('animationend',stop);setTimeout(stop,600);
  }
@@ -172,8 +180,9 @@
  function idz(t){
   if(t==='asystent')return asystent();
   if(TABY.indexOf(t)<0)t='dokumenty';
+  const stara=app.classList.contains('chatting')?'asystent':tab;   // z czatu sekcja wjeżdża z boku, po którym leży względem asystenta
   bezZapisu(zamknijWarstwy);
-  const zmiana=t!==tab,stara=tab;tab=t;pokazEkrany();zaznacz();renderujZakladke();wjazd(stara,t);
+  const zmiana=t!==tab;tab=t;pokazEkrany();zaznacz();renderujZakladke();wjazd(stara,t);
   focusTab();
   const body=document.getElementById(EKRAN_ID[t]+'')&&document.querySelector('#'+EKRAN_ID[t]+' .scrb');if(body&&zmiana)body.scrollTop=0;
   if(t==='dokumenty')layout();
@@ -222,7 +231,7 @@
   const infolinia='<li><a class="dn-b" href="tel:+48422535474"><span class="kt"><b>Zadzwoń do infolinii</b><small>42 253 54 74</small></span></a></li>';
   box.innerHTML=`<div class="dn-profil"><span class="oav" style="background-image:url(assets/foto-${OS.id}.jpg)" role="img" aria-label="Zdjęcie: ${h(OS.imie)} ${h(OS.nazwisko)}"></span><div><b>${h(OS.imie)} ${h(OS.nazwisko)}</b><small>${m?'PESEL '+h(m.slice(0,6))+'•••'+h(m.slice(-2)):h(OS.opis)}</small></div></div>`+
    `<h2 class="kat-h">Prywatność, dostęp i pomoc</h2><ul class="dn-l">${infolinia}${glowne.map(id=>rzadEkranu(id,E[id])).join('')}</ul>`+
-   `<p class="dn-stopka">Na ekranie dotykowym przesuń palcem w bok, aby przejść do sąsiedniej sekcji.</p>`+
+   `<p class="dn-stopka">Na ekranie dotykowym przesuń palcem w bok, aby przejść do sąsiedniej sekcji, także do Asystenta i z powrotem.</p>`+
    `<p class="dn-stopka">To prototyp z fikcyjnymi danymi. Nie jest usługą administracji publicznej.</p>`;
   box.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>otworzEkran(b.dataset.e));
  }
@@ -311,26 +320,52 @@
   };
  }
 
- /* ---------- przesuwanie palcem w bok zmienia sekcję (tylko dotyk; przyciski paska pozostają główną drogą) ---------- */
+ /* ---------- przesuwanie palcem w bok zmienia sekcję, także na asystenta i z niego (tylko dotyk; przyciski paska pozostają główną drogą) ---------- */
  {
-  const PROG=56;let s=null;
+  const PROG=56,chat=document.getElementById('chat');let s=null,zegar=0;
+  const czat=()=>app.classList.contains('chatting');
+  const biez=()=>czat()?'asystent':tab;
   function mozna(e){
-   if(prosty()||app.classList.contains('chatting')||app.classList.contains('todo')||app.classList.contains('voicing')||ekranId!==null||czy('detail'))return false;
+   if(prosty()||app.classList.contains('todo')||app.classList.contains('voicing')||app.classList.contains('hist')||ekranId!==null||czy('detail'))return false;
    const t=e.target;
-   if(!t.closest||t.closest('#stackwrap,[data-noswipe],input,textarea,select,[contenteditable="true"],[role="slider"],.zad-menu'))return false;
+   // .sheethd należy do pionowego zamykania arkusza, .ai-sheet to okno „Co potrafię”
+   if(!t.closest||t.closest('#stackwrap,[data-noswipe],input,textarea,select,[contenteditable="true"],[role="slider"],.zad-menu,.sheethd,.ai-sheet,[role="dialog"]'))return false;
    for(let el=t;el&&el!==app;el=el.parentElement){
     if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return false;   // poziomo przewijane listy zachowują swój gest
    }
    return true;
   }
+  function czyscCzat(){clearTimeout(zegar);chat.style.translate='';chat.style.transition='';chat.classList.remove('sheet-dragging')}
   function koniec(el){
-   el.style.transform='';el.style.opacity='';el.style.transition='';
+   if(el===chat)czyscCzat();
+   else{el.style.transform='';el.style.opacity='';el.style.transition=''}
    app.classList.remove('przesuwa');bnav.classList.remove('ciagnie');
+  }
+  /* arkusz czatu wjeżdża z boku, z którego przyszedł palec (z=1: z prawej) */
+  function wejdzDoCzatu(z){
+   if(!ruch()){asystent();return}
+   czyscCzat();
+   chat.style.transition='none';chat.style.translate=(z*40)+'% 0';void chat.offsetWidth;
+   chat.style.transition='translate .38s var(--ease),opacity .3s,transform .45s var(--ease)';
+   asystent();chat.style.translate='';
+   zegar=setTimeout(czyscCzat,500);
+  }
+  /* z czatu do sąsiedniej sekcji: arkusz odjeżdża w stronę ruchu palca i znika, sekcja wjeżdża (wjazd) */
+  function wyjdzZCzatu(cel,dx){
+   if(ruch()){
+    chat.classList.remove('sheet-dragging');
+    chat.style.transition='translate .3s var(--ease),opacity .25s,transform .45s var(--ease)';
+    chat.style.translate=(Math.sign(dx)*60)+'% 0';
+   }
+   wyjscieGestem=true;
+   try{idz(cel)}finally{wyjscieGestem=false}
+   clearTimeout(zegar);zegar=setTimeout(czyscCzat,ruch()?450:0);
   }
   app.addEventListener('touchstart',e=>{
    s=null;if(e.touches.length!==1||!mozna(e))return;
-   const el=ekranZakladki(tab);if(!el||!el.contains(e.target))return;
-   const p=e.touches[0];s={x:p.clientX,y:p.clientY,el,w:el.offsetWidth||1,dx:0,tryb:null,cel:null};
+   const el=czat()?chat:ekranZakladki(tab);if(!el||!el.contains(e.target))return;
+   if(el===chat)czyscCzat();
+   const p=e.touches[0];s={x:p.clientX,y:p.clientY,el,w:el.offsetWidth||1,dx:0,tryb:null,cel:null,od:biez()};
   },{passive:true});
   app.addEventListener('touchmove',e=>{
    if(!s||e.touches.length!==1)return;
@@ -338,19 +373,31 @@
    if(!s.tryb){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;s.tryb=Math.abs(dx)>1.5*Math.abs(dy)?'x':'y'}
    if(s.tryb!=='x')return;
    if(e.cancelable)e.preventDefault();
-   s.dx=dx;s.cel=TABY[TABY.indexOf(tab)+(dx<0?1:-1)]||null;
+   s.dx=dx;s.cel=KOL[KOL.indexOf(s.od)+(dx<0?1:-1)]||null;
    if(ruch()){
     if(!app.classList.contains('przesuwa'))app.classList.add('przesuwa');
-    s.el.style.transform='translateX('+(s.cel?dx:dx*.2)+'px)';
-    s.el.style.opacity=String(1-Math.min(.35,Math.abs(dx)/s.w*.6));
+    const x=(s.cel?dx:dx*.2)+'px';
+    if(s.el===chat){chat.classList.add('sheet-dragging');chat.style.translate=x+' 0'}
+    else{
+     s.el.style.transform='translateX('+x+')';
+     s.el.style.opacity=String(1-Math.min(.35,Math.abs(dx)/s.w*.6));
+    }
    }
-   wskaznikMiedzy(tab,s.cel,Math.min(1,Math.abs(dx)/s.w));
+   wskaznikMiedzy(s.od,s.cel,Math.min(1,Math.abs(dx)/s.w));
   },{passive:false});
   const pusc=e=>{
    if(!s)return;const {el,dx,cel,tryb}=s;s=null;
    if(tryb!=='x')return;
-   if(cel&&e.type==='touchend'&&Math.abs(dx)>=PROG){koniec(el);idz(cel);return}
+   if(cel&&e.type==='touchend'&&Math.abs(dx)>=PROG){
+    app.classList.remove('przesuwa');bnav.classList.remove('ciagnie');
+    if(el===chat)wyjdzZCzatu(cel,dx);
+    else{koniec(el);if(cel==='asystent')wejdzDoCzatu(dx<0?1:-1);else idz(cel)}
+    return;
+   }
    bnav.classList.remove('ciagnie');ruszWskaznik(1);
+   if(el===chat){   // wraca na miejsce przejściem translate .18s z nawigacja.css
+    chat.classList.remove('sheet-dragging');chat.style.translate='';app.classList.remove('przesuwa');return;
+   }
    if(!ruch()||!dx){koniec(el);return}
    el.style.transition='transform .25s var(--ease),opacity .25s';
    requestAnimationFrame(()=>{el.style.transform='';el.style.opacity=''});
