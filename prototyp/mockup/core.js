@@ -173,7 +173,8 @@ function openDoc(id,vehicle){
   ?`<div class="actions"><button type="button" class="btn ghost" id="showDocSign">Przyjmij dane</button></div>`:'';
  const hero=`${visual}<div class="valid">${svg('check')}Dokument ważny</div>
   <section class="ui" id="docData" tabindex="-1" aria-label="Dane dokumentu"><div class="rows">${rowsH(fields)}</div>${sign}</section>`;
- const q=id==='dowod'?[['scan','Przekaż swoje dane','qr'],['id','Dane dowodu','data'],['shield','Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask']]
+ const peselZ=typeof peselZastrzezony==='function'&&peselZastrzezony();   // etykieta mówi, co stuknięcie zrobi przy obecnym stanie
+ const q=id==='dowod'?[['scan','Przekaż swoje dane','qr'],['id','Dane dowodu','data'],['shield',peselZ?'Cofnij zastrzeżenie':'Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask']]
                      :[['scan','Przekaż swoje dane','qr'],['doc','Szczegóły','data'],['shield','Zgubiony portfel','lost'],['dots','Zapytaj asystenta','ask']];
  const options=hasVehicles?{back:()=>openDoc(id),backLabel:'Wróć do listy pojazdów'}:{};
  openDetail(hasVehicles?selected.model:d.name,`${hero}<div class="quick">${q.map(x=>`<button data-a="${x[2]}"><i>${svg(x[0])}</i>${x[1]}</button>`).join('')}</div><div class="qrbox" id="qrbox"></div>`,{...options,doc:true});

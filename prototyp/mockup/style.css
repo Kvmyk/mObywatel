@@ -163,6 +163,8 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 .bigcard{width:100%;aspect-ratio:3/2;border-radius:18px;background:center/cover no-repeat;box-shadow:0 8px 24px -8px rgba(15,25,60,.3)}
 .valid{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:18px;padding:14px 16px;margin-top:12px;color:var(--ok);font-weight:600;font-size:max(var(--text-floor,0rem),1rem)}
 .valid svg{width:28px;height:28px}
+/* komunikat wyniku na ekranie Zastrzeż PESEL (scenarios.js, openPesel) */
+.pesel-status{display:flex;align-items:center;gap:.5rem;margin:.25rem 0 .75rem}.pesel-status.ok{color:var(--ok);background:var(--ok-wash);border-radius:.75rem;padding:.75rem}.pesel-status svg{flex:none;width:1.5rem;height:1.5rem}
 .quick{display:flex;justify-content:space-between;margin:16px 4px 0}
 .quick button{width:76px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:max(var(--text-floor,0rem),0.8125rem);line-height:1.0rem;text-align:center;color:var(--ink)}
 .quick i{width:56px;height:56px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--red);box-shadow:0 1px 2px rgba(15,25,60,.06)}

@@ -40,29 +40,43 @@ function zapiszSprawePesel(id,dni=0){
  if(dni)zapiszSprawe({id,tytul:peselCofniecieTytul,status:'w-toku',termin:dIso(dni),nastepnyKrok:'PESEL zastrzeże się znowu sam '+dPlus(dni),kategoria:'bezpieczenstwo'});
  else zapiszSprawe({id,tytul:peselTytul,status:'zakonczona',nastepnyKrok:'Przed kredytem cofnij zastrzeżenie na kilka dni',kategoria:'bezpieczenstwo'});
 }
-function openPesel(back,backLabel,feedback=''){
+/* ekran Zastrzeż PESEL. Stany: niezastrzeżony (Zastrzeż), zastrzeżony (status i „Muszę wziąć kredyt”), cofanie (wybór czasu).
+   o.sukces: właśnie się udało, więc główną akcją jest „Gotowe”; o.cofnij: od razu wybór czasu cofnięcia. */
+function openPesel(back,backLabel,feedback='',o={}){
  const reserved=peselZastrzezony();
  const temporary=OFF.peselDo>Date.now();
+ const cofanie=reserved&&!!o.cofnij;
  const status=reserved?(OFF.uniew?'Zastrzeżony z urzędu':'Zastrzeżony'):'Niezastrzeżony';
  const until=temporary?new Date(OFF.peselDo).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'}):'';
- const choice=reserved?`<p>W tym czasie bank może udzielić kredytu na Twój PESEL. Po upływie wybranego czasu numer zastrzeże się automatycznie.</p>
-  <label for="pesel-days">Na jak długo cofnąć zastrzeżenie?</label>
-  <select id="pesel-days"><option value="">Wybierz czas</option><option value="1">1 dzień</option><option value="3">3 dni</option><option value="7">Tydzień</option></select>`
+ const tytul=cofanie?'Cofnij zastrzeżenie PESEL':reserved?'PESEL zastrzeżony':'Zastrzeż PESEL';
+ const opis=cofanie?`<label for="pesel-days">Na jak długo cofnąć zastrzeżenie?</label>
+  <select id="pesel-days"><option value="">Wybierz czas</option><option value="1">1 dzień</option><option value="3">3 dni</option><option value="7">Tydzień</option></select>
+  <p>W wybranym czasie bank może udzielić kredytu na Twój PESEL. Potem numer zastrzeże się sam.</p>`
+  :reserved?'<p>Nikt nie weźmie kredytu ani pożyczki na Twój numer PESEL. Przed własnym kredytem cofniesz zastrzeżenie na kilka dni.</p>'
   :'<p>Zastrzeżenie chroni przed wykorzystaniem Twojego numeru PESEL do wzięcia kredytu lub pożyczki. Możesz je później cofnąć.</p>';
- const det=openDetail('Zastrzeż PESEL',`<section class="ui direct-detail">
+ const akcje=cofanie?'<button type="button" class="btn primary" data-pesel-confirm disabled>Cofnij zastrzeżenie czasowo</button><button type="button" class="btn ghost" data-pesel-back>Anuluj</button>'
+  :reserved?'<button type="button" class="btn primary" data-pesel-done>Gotowe</button><button type="button" class="btn ghost" data-pesel-credit>Muszę wziąć kredyt</button>'
+  :o.sukces?'<button type="button" class="btn primary" data-pesel-done>Gotowe</button><button type="button" class="btn ghost" data-pesel-confirm>Zastrzeż PESEL</button>'
+  :'<button type="button" class="btn primary" data-pesel-confirm>Zastrzeż PESEL</button><button type="button" class="btn ghost" data-pesel-done>Anuluj</button>';
+ const det=openDetail(tytul,`<section class="ui direct-detail">
   <p>Tryb demonstracyjny. Pokaz korzysta z przykładowych danych w tej przeglądarce.</p>
+  ${feedback?`<p role="status" class="pesel-status${o.sukces?' ok':''}">${o.sukces?svg('check'):''}<b>${feedback}</b></p>`:''}
   <div class="rows">${rowsH([['Status PESEL',status],['PESEL',maskPesel(OS.moje.pesel)],...(until?[['Ponowne zastrzeżenie',until]]:[])])}</div>
-  ${feedback?`<p role="status">${feedback}</p>`:''}${choice}
-  <div class="actions"><button type="button" class="btn primary" data-pesel-confirm ${reserved?'disabled':''}>${reserved?'Cofnij zastrzeżenie czasowo':'Zastrzeż PESEL'}</button><button type="button" class="btn ghost" data-pesel-cancel>Anuluj</button></div>
+  ${opis}
+  <div class="actions">${akcje}</div>
   <button type="button" class="btn ghost" data-pesel-help>Zapytaj asystenta o zastrzeżenie PESEL</button>
  </section>`,{back,backLabel});
- const days=det.querySelector('#pesel-days'),confirm=det.querySelector('[data-pesel-confirm]');
+ const days=det.querySelector('#pesel-days'),confirm=det.querySelector('[data-pesel-confirm]'),zamknij=det.querySelector('#dclose').onclick;
  if(days)days.onchange=()=>{confirm.disabled=!days.value};
- det.querySelector('[data-pesel-cancel]').onclick=det.querySelector('#dclose').onclick;
+ det.querySelector('[data-pesel-done]')?.addEventListener('click',zamknij);
+ det.querySelector('[data-pesel-credit]')?.addEventListener('click',()=>{openPesel(back,backLabel,'',{cofnij:true});det.querySelector('#pesel-days')?.focus()});
+ det.querySelector('[data-pesel-back]')?.addEventListener('click',()=>openPesel(back,backLabel));
+ if(o.sukces)det.querySelector('[data-pesel-done]')?.focus({preventScroll:true});
  det.querySelector('[data-pesel-help]').onclick=()=>{
   det.classList.remove('on');
   startTopic('Co daje zastrzeżenie PESEL?',()=>say('Zastrzeżenie chroni przed wykorzystaniem Twojego numeru do wzięcia kredytu lub pożyczki. Nadal możesz korzystać z opieki zdrowotnej i załatwiać sprawy urzędowe. Aby zmienić status, wróć do usługi Zastrzeż PESEL.'));
  };
+ if(!confirm)return;
  confirm.onclick=async()=>{
   confirm.disabled=true;
   const duration=Number(days?.value||0);
@@ -74,7 +88,7 @@ function openPesel(back,backLabel,feedback=''){
   if(reserved===peselZastrzezony()){
    ustawZastrzezeniePesel(duration);
    zapiszSprawePesel(idSpr(duration?'peselodb':'pesel'),duration);
-   openPesel(back,backLabel,duration?'Zastrzeżenie cofnięte czasowo.':'PESEL zastrzeżony.');
+   openPesel(back,backLabel,duration?'Zastrzeżenie cofnięte czasowo.':'PESEL zastrzeżony.',{sukces:true});
   }else openPesel(back,backLabel,'Status PESEL się zmienił. Sprawdź go przed podjęciem decyzji.');
  };
 }
