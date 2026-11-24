@@ -229,7 +229,7 @@
   const E=window.Ekrany,ids=Object.keys(E).filter(id=>E[id]&&typeof E[id].render==='function');
   const glowne=KOLEJNOSC.filter(id=>ids.indexOf(id)>=0).concat(ids.filter(id=>KOLEJNOSC.indexOf(id)<0));
   const m=(OS.moje&&OS.moje.pesel)||'';
-  const infolinia='<li><a class="dn-b" href="tel:+48422535474"><span class="kt"><b>Zadzwoń do infolinii</b><small>42 253 54 74</small></span></a></li>';
+  const infolinia=`<li><a class="dn-b" href="tel:+48422535474"><span class="ti" aria-hidden="true">${svg('telefon')}</span><span class="kt"><b>Zadzwoń do infolinii</b><small>42 253 54 74</small></span>${svg('chev')}</a></li>`;
   box.innerHTML=`<div class="dn-profil"><span class="oav" style="background-image:url(assets/foto-${OS.id}.jpg)" role="img" aria-label="Zdjęcie: ${h(OS.imie)} ${h(OS.nazwisko)}"></span><div><b>${h(OS.imie)} ${h(OS.nazwisko)}</b><small>${m?'PESEL '+h(m.slice(0,6))+'•••'+h(m.slice(-2)):h(OS.opis)}</small></div></div>`+
    `<h2 class="kat-h">Prywatność, dostęp i pomoc</h2><ul class="dn-l">${infolinia}${glowne.map(id=>rzadEkranu(id,E[id])).join('')}</ul>`+
    `<p class="dn-stopka">Na ekranie dotykowym przesuń palcem w bok, aby przejść do sąsiedniej sekcji, także do Asystenta i z powrotem. Na dolnym pasku możesz też przesuwać palcem podświetlenie i puścić je na wybranej sekcji. Przesuń palcem w górę od dolnego paska, aby wysunąć Asystenta.</p>`+

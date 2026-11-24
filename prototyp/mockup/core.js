@@ -23,6 +23,7 @@ const I={
  id:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.6-1.3 1.7-2 3-2s2.4.7 3 2M14.5 10h3M14.5 13h3"/>',
  bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20.5a2 2 0 0 0 4 0"/>',
  db:'<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>',
+ telefon:'<path d="M5 3h4l2 5-3 2a14 14 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2Z"/>',
  chev:'<path d="m9.5 6 6 6-6 6"/>',
  back:'<path d="m14.5 5-7 7 7 7"/>',
  dots:'<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
@@ -61,7 +62,7 @@ function renderStack(){
   c.dataset.id=d.id;
   c.style.backgroundImage=`url(${d.img})`;
   c.style.zIndex=i+1;
-  c.innerHTML=faceHTML(d,true)+`<button type="button" class="card-open" aria-label="${d.name}: otwórz szczegóły"></button>`;
+  c.innerHTML=faceHTML(d,true)+`<button type="button" class="card-open" aria-label="${d.id==='dowod'?'Otwórz mDowód':d.name+': otwórz szczegóły'}">${d.id==='dowod'?'<span>Otwórz mDowód</span>':''}</button>`;
   c.querySelector('.card-open').onclick=()=>openDoc(d.id);
   st.append(c);
  });
@@ -135,39 +136,55 @@ function qrSVG(seed=7){
  return `<svg viewBox="-1 -1 27 27" fill="currentColor" shape-rendering="crispEdges">${p}${fin(0.5,0.5)}${fin(18.5,0.5)}${fin(0.5,18.5)}</svg>`;
 }
 function rowsH(rows){return rows.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join('')}
-function openDoc(id){
+function openDetail(title,content,{back,backLabel='Wróć do ekranu głównego',doc=false}={}){
+ const det=$('#detail'),wasOpen=det.classList.contains('on');
+ const top=getComputedStyle($('.status')).display!=='none'?50:6;
+ det.setAttribute('aria-label',doc?'Szczegóły dokumentu: '+title:title);
+ det.innerHTML=`<div style="height:${top}px;flex:none"></div><div class="nav"><button class="back" id="dclose" aria-label="${backLabel}">${svg('back')}Wróć</button><b>${title}</b><span></span></div>
+  ${doc?'<div class="clock" id="dclock"></div>':''}<div class="body">${content}</div>`;
+ det.querySelector('#dclose').onclick=back||(()=>det.classList.remove('on'));
+ if(doc)tick();
+ det.classList.add('on');
+ if(wasOpen)det.querySelector('#dclose').focus();
+ return det;
+}
+function openDoc(id,vehicle){
  const d=DOCS.find(x=>x.id===id),det=$('#detail');
  if(!d||!det)return;
- const top=getComputedStyle($('.status')).display!=='none'?50:6;
+ const hasVehicles=id==='auto'&&d.more?.length;
+ if(hasVehicles&&vehicle===undefined){
+  openDetail(d.name,`<ul class="kat-l doc-vehicles">${[d,...d.more].map((v,i)=>`<li><button type="button" class="kat-b" data-vehicle="${i}"><span class="kt"><b>${v.model}</b><small>${v.plate}</small></span>${svg('chev')}</button></li>`).join('')}</ul>`,{doc:true});
+  det.querySelectorAll('[data-vehicle]').forEach(b=>b.onclick=()=>openDoc(id,Number(b.dataset.vehicle)));
+  return;
+ }
+ const selected=vehicle>0?d.more[vehicle-1]:d;
+ const face=hasVehicles?{...d,...selected,more:[]}:d;
  const isDowod=id==='dowod';
  const visual=isDowod&&d.screen
   ?`<div class="idcard" aria-hidden="true"><div class="crop"><img src="${d.screen}" alt="">${window.LANG&&window.LANG!=='pl'?`<div class="valid idv">${svg('check')}Dokument ważny</div>`:''}</div></div>`
-  :`<div class="bigcard" style="background-image:url(${d.img})">${faceHTML(d)}</div>`;
+  :`<div class="bigcard" style="background-image:url(${d.img})">${faceHTML(face)}</div>`;
  const fields=isDowod?[
   ['Imię i nazwisko',OS.moje?.imie_nazwisko||d.holder],
   ['PESEL',d.f.find(([label])=>label==='PESEL')?.[1]||OS.moje?.pesel],
   ['Numer dowodu osobistego',d.f.find(([label])=>label==='Dowód osobisty')?.[1]||OS.moje?.nr_dowodu],
   ['Dowód ważny do',d.f.find(([label])=>label==='Dowód ważny do')?.[1]||d.sub]
- ]:d.rows;
+ ]:selected.rows;
  const sign=isDowod&&typeof przyjmijFlow==='function'
   ?`<div class="actions"><button type="button" class="btn ghost" id="showDocSign">Przyjmij dane</button></div>`:'';
  const hero=`${visual}<div class="valid">${svg('check')}Dokument ważny</div>
   <section class="ui" id="docData" tabindex="-1" aria-label="Dane dokumentu"><div class="rows">${rowsH(fields)}</div>${sign}</section>`;
  const q=id==='dowod'?[['scan','Przekaż swoje dane','qr'],['id','Dane dowodu','data'],['shield','Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask']]
                      :[['scan','Przekaż swoje dane','qr'],['doc','Szczegóły','data'],['shield','Zgubiony portfel','lost'],['dots','Zapytaj asystenta','ask']];
- det.setAttribute('aria-label','Szczegóły dokumentu: '+d.name);
- det.innerHTML=`<div style="height:${top}px;flex:none"></div><div class="nav"><button class="back" id="dclose" aria-label="Wróć do ekranu głównego">${svg('back')}Wróć</button><b>${d.name}</b><span></span></div>
-  <div class="clock" id="dclock"></div>
-  <div class="body">${hero}<div class="quick">${q.map(x=>`<button data-a="${x[2]}"><i>${svg(x[0])}</i>${x[1]}</button>`).join('')}</div><div class="qrbox" id="qrbox"></div></div>`;
- tick();det.classList.add('on');
- $('#dclose').onclick=()=>det.classList.remove('on');
+ const options=hasVehicles?{back:()=>openDoc(id),backLabel:'Wróć do listy pojazdów'}:{};
+ openDetail(hasVehicles?selected.model:d.name,`${hero}<div class="quick">${q.map(x=>`<button data-a="${x[2]}"><i>${svg(x[0])}</i>${x[1]}</button>`).join('')}</div><div class="qrbox" id="qrbox"></div>`,{...options,doc:true});
  const showSign=$('#showDocSign');
  if(showSign)showSign.onclick=()=>przyjmijFlow({});
  det.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{
   const a=b.dataset.a;
   if(a==='qr'){qrFlow({doc:id});return}
   if(a==='data')$('#docData').focus();
-  if(a==='pesel'||a==='lost'){det.classList.remove('on');startTopic(a==='pesel'?'Zastrzeż mój PESEL':rodz('Zgubiłam portfel','Zgubiłem portfel'))}
+  if(a==='pesel')openPesel(()=>openDoc('dowod'));
+  if(a==='lost'){det.classList.remove('on');startTopic(rodz('Zgubiłam portfel','Zgubiłem portfel'))}
   if(a==='ask'){det.classList.remove('on');startTopic(OS.ask[id]||'Opowiedz mi o tym dokumencie',undefined,'Użytkownik otworzył dokument „'+d.name+'” w portfelu i stuknął „Zapytaj asystenta”.')}
  });
 }
@@ -321,7 +338,7 @@ function emptyState(box=VIS.el){
  const e=el(`<div class="empty"><h2>W czym mogę pomóc, ${OS.wolacz}?</h2><p>Jestem asystentem AI i mogę się pomylić. Sprawdzę dokumenty i terminy, wyjaśnię pismo, przygotuję wniosek. Niczego nie wyślę bez Twojego potwierdzenia.</p><button type="button" class="ai-more">Co potrafię, a czego nie</button><div class="sugg"></div></div>`);
  const mo=e.querySelector('.ai-more');if(window.AsystentInfo)mo.onclick=()=>window.AsystentInfo.pokazInfo();else mo.hidden=true;
  OS.sugg
-  .forEach(([a,b])=>{const x=el(`<button><span>${a}<small>${b}</small></span>${svg('chev')}</button>`);x.onclick=()=>send(a);e.querySelector('.sugg').append(x)});
+  .forEach(([a,b])=>{const x=el(`<button><span>${a}<small>${b}</small></span>${svg('chev')}</button>`);x.onclick=()=>{if(x.matches(':focus-visible'))input.focus();send(a)};e.querySelector('.sugg').append(x)});
  box.append(e);
 }
 function enterChat(){if(!app.classList.contains('chatting')){app.classList.add('chatting');VIS.unread=false;window.Nawigacja?.asystentGotowy?.(false);renderHist();emptyState();layout()}}
@@ -330,7 +347,7 @@ function send(t){if(!t)return;enterChat();queueMessage(()=>{msgs.querySelectorAl
 
 /* ---------- rozmowy: osobne wątki z historią (w pamięci, do odświeżenia) ---------- */
 const CONVS=[];let VIS=null,WR=null,idleQ=[],convSeq=0;
-function mkConv(box){const c={id:++convSeq,el:box||document.createElement('div'),title:'',icon:'doc',last:'',t:Date.now(),pending:null,unread:false};c.el.className='msgs';c.el.removeAttribute('id');CONVS.push(c);return c}
+function mkConv(box){const c={id:++convSeq,el:box||document.createElement('div'),title:'',icon:'doc',last:'',t:Date.now(),pending:null,unread:false};c.el.className='msgs';c.el.removeAttribute('id');c.el.setAttribute('role','log');c.el.setAttribute('aria-label','Wiadomości w rozmowie');c.el.setAttribute('aria-live','off');c.el.setAttribute('aria-relevant','additions');c.el.setAttribute('aria-atomic','false');CONVS.push(c);return c}
 function answerFinished(c){
  if(c===VIS&&app.classList.contains('chatting'))return;
  c.unread=true;renderHist();

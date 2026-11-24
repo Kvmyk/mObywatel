@@ -635,6 +635,14 @@ button, .strip, .face .live, .face .reveal {min-width:44px;min-height:44px}
 .composer .bar{border:1px solid var(--edge)}
 .composer .bar input{min-height:44px}
 .card-open{position:absolute;inset:0 0 auto;height:var(--card-hit,100%);border-radius:18px 18px 0 0}
+.card-open>span,.doc-open-label{position:absolute;top:15%;left:6cqw;padding:.25em .65em;border-radius:99px;background:#192b47;color:#fff;font-size:max(.75rem,3.4cqw);font-weight:600}
+.direct-detail{padding:16px}
+.direct-detail>.rows,.direct-detail>.actions{padding-inline:0}
+.direct-detail>select{display:block;min-height:44px;margin-block:6px 12px;padding:4px 8px;background:var(--surface);color:var(--ink);border:1px solid currentColor;border-radius:8px;font:inherit}
+.direct-detail button:disabled{opacity:.55}
+.direct-detail ol{padding-inline-start:1.5em}
+.direct-detail li+li{margin-top:.5em}
+.doc-vehicles .kat-b{background:var(--surface)}
 .card-open:focus-visible{outline:3px solid #fff;outline-offset:-5px;box-shadow:inset 0 0 0 8px #182b47}
 .face .live:focus-visible, .face .reveal:focus-visible{outline-color:#fff;box-shadow:0 0 0 8px #182b47}
 .card .face{z-index:1}

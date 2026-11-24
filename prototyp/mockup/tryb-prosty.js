@@ -66,8 +66,14 @@
         <button type="button" data-close>Wróć</button></header>
       <a href="tel:+48422535474">${iconLabel(helpIcon, 'Infolinia mObywatela<br>42 253 54 74')}</a>
       <p>W dni robocze od 7:00 do 18:00.</p>
+      <a href="mailto:mobywatel-pomoc@coi.gov.pl">${iconLabel(helpIcon, 'Napisz zamiast dzwonić<br>mobywatel-pomoc@coi.gov.pl')}</a>
+      <p>Adres Ministerstwa Cyfryzacji z deklaracji dostępności aplikacji mObywatel.</p>
+      <a href="https://tlumacz.migam.org/cyfryzacja" target="_blank" rel="noopener noreferrer">${iconLabel(helpIcon, 'Tłumacz języka migowego online<br>(otwiera się w nowej karcie)')}</a>
+      <p>Wniosek o tłumacza można złożyć w dni robocze od 8:00 do 16:00.</p>
       <a href="tel:112">${iconLabel(helpIcon, 'Numer alarmowy 112')}</a>
-      <p>Dzwoń w razie zagrożenia życia, zdrowia lub bezpieczeństwa.</p>`;
+      <p>Dzwoń w razie zagrożenia życia, zdrowia lub bezpieczeństwa.</p>
+      <a href="https://www.gov.pl/web/numer-alarmowy-112/aplikacja-mobilna-alarm1122" target="_blank" rel="noopener noreferrer">${iconLabel(helpIcon, 'Nie możesz dzwonić? Alarm112<br>(otwiera się w nowej karcie)')}</a>
+      <p>Oficjalna strona numeru 112: aplikacja Alarm112 dla osób, które nie mogą wykonać połączenia głosowego.</p>`;
     sheet.querySelector('[data-close]').onclick = () => sheet.remove();
     app.append(sheet);
   }

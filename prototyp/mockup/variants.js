@@ -13,8 +13,8 @@ let carIdx=0;
 
 function openDocQR(id){qrFlow({doc:id})}
 function docActions(d){
- const base=[['scan','Potwierdź dane',()=>openDocQR(d.id)],['doc','Szczegóły',()=>openDoc(d.id)]];
- const ctx={dowod:['shield','Zastrzeż PESEL',()=>startTopic('Zastrzeż mój PESEL')],
+ const base=[['scan','Potwierdź dane',()=>openDocQR(d.id)],['doc',d.id==='dowod'?'Otwórz mDowód':'Szczegóły',()=>openDoc(d.id)]];
+ const ctx={dowod:['shield','Zastrzeż PESEL',()=>openPesel()],
   kdr:['coin','Partnerzy KDR',()=>startTopic('Gdzie mogę użyć Karty Dużej Rodziny?')],
   leg:['coin','Ulgi studenta',()=>startTopic(OS.ask.leg)],
   pj:['clock','Punkty karne',()=>startTopic('Ile mam punktów karnych?')],
@@ -24,12 +24,16 @@ function docActions(d){
  return ctx?[...base,ctx,ask]:[...base,ask];
 }
 const statusH=d=>d.alert?`<span class="bad">${svg('alert')}${d.alert}</span>`:`<span class="good">${svg('check')}${d.sub}</span>`;
+const nazwaOtwarcia=d=>d.id==='dowod'?'Otwórz mDowód':d.name;
+function kartaKaruzeli(d,klasa){
+ return `<button class="${klasa} dface" style="background-image:url(${d.img})" aria-label="${nazwaOtwarcia(d)}" data-id="${d.id}">${faceHTML(d)}${d.id==='dowod'?'<span class="doc-open-label">Otwórz mDowód</span>':''}</button>`;
+}
 
 function buildAlt(){
  ALT.innerHTML='';ALT.className='alt';
  if(VARIANT==='stos')return;
  if(VARIANT==='karuzela'){
-  ALT.innerHTML=`<div class="car" id="car">${DOCS.map(d=>`<button class="ccard dface" style="background-image:url(${d.img})" aria-label="${d.name}" data-id="${d.id}">${faceHTML(d)}</button>`).join('')}</div>
+  ALT.innerHTML=`<div class="car" id="car">${DOCS.map(d=>kartaKaruzeli(d,'ccard')).join('')}</div>
    <div class="dots">${DOCS.map((d,i)=>`<i class="${i===carIdx?'on':''}"></i>`).join('')}</div><div class="cstat" id="cstat"></div><div class="acts" id="acts"></div>`;
   const car=$('#car');
   car.querySelectorAll('.ccard').forEach((c,i)=>c.onclick=()=>{if(i!==carIdx){car.scrollTo({left:i*(c.offsetWidth+12),behavior:'smooth'});return}openDoc(c.dataset.id)});
@@ -37,7 +41,7 @@ function buildAlt(){
   renderActs();
  }
  if(VARIANT==='pion'){
-  ALT.innerHTML=`<div class="vwrap"><div class="vcar" id="vcar">${DOCS.map(d=>`<button class="vcard dface" style="background-image:url(${d.img})" aria-label="${d.name}" data-id="${d.id}">${faceHTML(d)}</button>`).join('')}</div>
+  ALT.innerHTML=`<div class="vwrap"><div class="vcar" id="vcar">${DOCS.map(d=>kartaKaruzeli(d,'vcard')).join('')}</div>
    <div class="dots vdots">${DOCS.map((d,i)=>`<i class="${i===carIdx?'on':''}"></i>`).join('')}</div></div><div class="cstat" id="cstat"></div><div class="acts" id="acts"></div>`;
   const vc=$('#vcar');
   vc.querySelectorAll('.vcard').forEach((c,i)=>c.onclick=()=>{if(i!==carIdx){vc.scrollTo({top:i*(c.offsetHeight+12),behavior:'smooth'});return}openDoc(c.dataset.id)});
@@ -47,12 +51,12 @@ function buildAlt(){
  if(VARIANT==='lista'){
   ALT.innerHTML=DOCS.map(d=>`<button class="strip" style="background-image:url(${d.strip})" data-id="${d.id}">
    <span class="lead">${d.photo?`<span class="avatar">${PHOTO}</span>`:d.plate&&typeof SY==='function'?`<span class="avatar veh" aria-hidden="true">${SY(d.model,d.kolor,{shadow:false})}</span>`:d.plate?plateH(d.plate):''}</span>
-   <span class="st"><b>${d.name}</b>${d.plate?`<small class="nr">${plateH(d.plate)}<span>${d.model||''}</span></small>`:`<small>${d.id==='dowod'?PRIV(OS.imie+' '+OS.nazwisko,OS.imie):(d.who||OS.imie+' '+OS.nazwisko)}</small>`}${d.plate&&d.alert?`<span class="pill">${d.alert}</span>`:`<em>${d.id==='dowod'?PRIV(d.line,'Dane ukryte'):d.line}</em>`}</span>
+   <span class="st"><b>${nazwaOtwarcia(d)}</b>${d.plate?`<small class="nr">${plateH(d.plate)}<span>${d.model||''}</span></small>`:`<small>${d.id==='dowod'?PRIV(OS.imie+' '+OS.nazwisko,OS.imie):(d.who||OS.imie+' '+OS.nazwisko)}</small>`}${d.plate&&d.alert?`<span class="pill">${d.alert}</span>`:`<em>${d.id==='dowod'?PRIV(d.line,'Dane ukryte'):d.line}</em>`}</span>
    ${d.alert&&!d.plate?`<span class="pill">${d.alert}</span>`:`<span class="chev">${svg('chev')}</span>`}</button>`).join('');
   ALT.querySelectorAll('.strip').forEach(b=>b.onclick=()=>openDoc(b.dataset.id));
  }
  if(VARIANT==='siatka'){
-  ALT.innerHTML=`<div class="grid">${DOCS.map(d=>`<button class="gitem" data-id="${d.id}"><span class="gmini dface" style="background-image:url(${d.img})">${faceHTML(d)}</span><span class="gcap"><b>${d.name}</b>${statusH(d)}</span></button>`).join('')}</div>`;
+  ALT.innerHTML=`<div class="grid">${DOCS.map(d=>`<button class="gitem" data-id="${d.id}"><span class="gmini dface" style="background-image:url(${d.img})">${faceHTML(d)}</span><span class="gcap"><b>${nazwaOtwarcia(d)}</b>${statusH(d)}</span></button>`).join('')}</div>`;
   ALT.querySelectorAll('.gitem').forEach(b=>b.onclick=()=>openDoc(b.dataset.id));
  }
 }
