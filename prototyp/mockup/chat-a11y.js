@@ -19,10 +19,27 @@
   clearTimeout(timer);live.textContent='';
   timer=setTimeout(()=>{live.textContent=text},80);
  }
+ /* po odpowiedzi z podpowiedziami czytnik słyszy, ile ich jest i że leżą pod odpowiedzią */
+ let lastText='',lastAt=0,chipsTimer;
+ function liczba(n){
+  const m10=n%10,m100=n%100;
+  const slowo=n===1?'propozycja':(m10>=2&&m10<=4&&!(m100>=12&&m100<=14))?'propozycje':'propozycji';
+  return n+' '+chatT(slowo)+' '+chatT('poniżej');
+ }
+ function announceChips(row){
+  clearTimeout(chipsTimer);
+  chipsTimer=setTimeout(()=>{
+   if(!row.isConnected||!app.classList.contains('chatting')||WR!==VIS)return;
+   const n=[...row.querySelectorAll('button:not(.next)')].filter(b=>!b.disabled).length;
+   if(!n)return;
+   const base=Date.now()-lastAt<6000?lastText+' ':'';
+   status(base+liczba(n));
+  },250);
+ }
  window.ChatA11y={ready(){status(chatT('Odpowiedź gotowa'))},begin(){batch=[]},finish(){const text=(batch||[]).join(' ');batch=null;if(text)this.announce(text)},announce(text,newAnswer=true){
   if(!app.classList.contains('chatting')||WR!==VIS)return;
   if(batch){batch.push(text);return}
-  status(text);
+  lastText=text;lastAt=Date.now();status(text);
   latest=[...chat.querySelectorAll('.msgs > .msg.bot, .msgs > .ui')].at(-1);
   jump.hidden=!newAnswer||!latest;
   setTimeout(widac,400);
@@ -38,5 +55,5 @@
  jump.onclick=()=>{
   if(latest?.isConnected){latest.tabIndex=-1;latest.focus();latest.scrollIntoView({block:'nearest'});jump.hidden=true}
  };
- new MutationObserver(decorate).observe(chat,{childList:true,subtree:true});decorate();
+ new MutationObserver(list=>{decorate();list.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains('chips')&&n.closest('.msgs'))announceChips(n)}))}).observe(chat,{childList:true,subtree:true});decorate();
 })();
