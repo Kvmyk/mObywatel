@@ -2,7 +2,7 @@
    Wzór: Bürokratt (Estonia) przekazuje rozmowę konsultantowi, GOV.UK Chat planuje przekazanie do urzędów.
    Podsumowanie bierze sprawę ze Stanu (stan.js): co, numer, etap, termin i następny krok, bez PESEL-u.
    Kod rozmowy jest krótki i bez liter, które łatwo pomylić przez telefon (0/O, 1/I). W pokazie nic nie jest wysyłane.
-   API: window.Konsultant.pokaz(), .podsumowanie(); ekran window.Ekrany.konsultant (arkusz w rozmowie i lista w Moje dane). */
+   API: window.Konsultant.pokaz(), .podsumowanie(); ekran window.Ekrany.konsultant (arkusz w rozmowie i lista w Ustawieniach). */
 (function(){
  const INFOLINIA='42 253 54 74',INFOLINIA_TEL='+48422535474';
  const EMAIL='mobywatel-pomoc@coi.gov.pl';   // https://info.mobywatel.gov.pl/kontakt

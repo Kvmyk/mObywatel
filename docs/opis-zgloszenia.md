@@ -10,7 +10,7 @@ Co działa lepiej:
 5. Asystent ma jeden nagłówek i krótkie wprowadzenie na jednym ekranie. Odpowiedzi pokazują źródło. Pomoc jest dostępna w rozmowie, a w Widoku prostym można wybrać „Zadzwoń po pomoc”. Awaria modelu jest jasno opisana, a tryb skryptowy działa bez kluczy API.
 6. Widok prosty ma 4 duże kafelki i nie ma dolnego paska. Stanisław, 72-letni emeryt z województwa świętokrzyskiego, ma e-recepty, legitymację emeryta i decyzję z ZUS.
 7. Ewa może pomagać mamie w sprawach recept i ZUS. Przełączenie z powrotem na własny profil resetuje pomoc bliskiej osobie.
-8. „Moje dane” zaczyna się od wiersza infolinii. Panel „Pokaż prototyp” poza ekranem telefonu pozwala przełączać osoby i układ dokumentów.
+8. Zakładka „Ustawienia” (dawniej „Moje dane”) zaczyna się od karty osoby i skrótu „Kto sprawdzał moje dane”, a infolinia jest w grupie „Pomoc i kontakt”. Panel „Pokaż prototyp” poza ekranem telefonu pozwala przełączać osoby i układ dokumentów.
 9. Interfejs ma polskie, angielskie i ukraińskie tłumaczenia, obsługuje klawiaturę i czytniki ekranu z właściwym fokusem, duży tekst, ekrany od 320 px i tryb ciemny.
 
 Prototyp działa w przeglądarce bez logowania i bez kluczy API, dla pięciu osób. Docker uruchamia się poleceniem `docker compose up --build` w katalogu głównym; aplikacja jest dostępna pod `http://localhost:2115/`. Przy skonfigurowanych kluczach API port należy ograniczyć do `127.0.0.1:2115`.

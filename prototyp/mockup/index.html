@@ -98,10 +98,10 @@
     <svg class="ok" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="m16 24.5 5.5 5.5L32 19"/></svg>
     <span>Face ID</span>
   </div></div>
-  <!-- ekrany zakładek (Sprawy, Skrzynka, Moje dane) i dolny pasek nawigacji; logika w nawigacja.js, sprawy.js, dzis.js -->
+  <!-- ekrany zakładek (Sprawy, Skrzynka, Ustawienia) i dolny pasek nawigacji; logika w nawigacja.js, sprawy.js, dzis.js -->
   <section class="scr" id="scr-sprawy" data-tab="sprawy" hidden aria-labelledby="h-sprawy"><h1 class="scrh" id="h-sprawy">Sprawy</h1><div class="scrb" id="sprawy-body"></div></section>
   <section class="scr" id="scr-skrzynka" data-tab="skrzynka" hidden aria-labelledby="h-skrzynka"><h1 class="scrh" id="h-skrzynka">Skrzynka</h1><div class="scrb" id="skrzynka-body"></div></section>
-  <section class="scr" id="scr-dane" data-tab="dane" hidden aria-labelledby="h-dane"><h1 class="scrh" id="h-dane">Moje dane</h1><div class="scrb" id="dane-body"></div></section>
+  <section class="scr" id="scr-dane" data-tab="dane" hidden aria-labelledby="h-dane"><h1 class="scrh" id="h-dane">Ustawienia</h1><div class="scrb" id="dane-body"></div></section>
   <section class="scr ekran" id="ekran" hidden role="dialog" aria-modal="true" aria-labelledby="ekran-h">
     <div class="ekran-nav"><button type="button" class="ekran-back" id="ekranBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>Wróć</button><b id="ekran-h"></b><span></span></div>
     <div class="scrb" id="ekran-body"></div>
@@ -114,7 +114,7 @@
     <button type="button" data-tab="sprawy"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5h8a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 16 20.5H8A1.5 1.5 0 0 1 6.5 19V6A1.5 1.5 0 0 1 8 4.5z"/><path d="M9.5 9h5M9.5 12.5h5M9.5 16h3"/></svg><i class="bdg" hidden></i></span><span>Sprawy</span></button>
     <button type="button" data-tab="asystent" class="mid"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16A2 2 0 0 1 5 14z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg></span><span>Asystent</span></button>
     <button type="button" data-tab="skrzynka"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/></svg><i class="bdg" hidden></i></span><span>Skrzynka</span></button>
-    <button type="button" data-tab="dane"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5c.9-3.2 3.4-5 6.5-5s5.6 1.8 6.5 5"/></svg></span><span>Moje dane</span></button>
+    <button type="button" data-tab="dane"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.8h3.4l.5 2.1 1.6.9 2-.7 1.7 3-1.5 1.5v1.8l1.5 1.5-1.7 3-2-.7-1.6.9-.5 2.1h-3.4l-.5-2.1-1.6-.9-2 .7-1.7-3 1.5-1.5v-1.8L4.5 9.1l1.7-3 2 .7 1.6-.9z"/><circle cx="12" cy="12" r="2.8"/></svg></span><span>Ustawienia</span></button>
   </nav>
   <div class="homebar"></div>
 </main>
