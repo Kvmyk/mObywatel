@@ -139,13 +139,23 @@
   bnav.dataset.ind=q&&f>.5?b:a;
   ustawWskaznik(q?{x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f,w:p.w+(q.w-p.w)*f,h:p.h+(q.h-p.h)*f,r:p.r+(q.r-p.r)*f}:p);
  }
- if(ind)new ResizeObserver(()=>ruszWskaznik(true)).observe(bnav);
+ /* tekst powiększony od 150% (rozmiar czcionki strony ≥ 24 px): pasek zostaje jednym rzędem samych ikon, etykiety zostają w drzewie dostępności (WCAG 1.4.4, 1.4.10) */
+ function duzyTekst(){
+  const d=parseFloat(getComputedStyle(document.documentElement).fontSize)>=24;
+  if(bnav.classList.contains('duzy')===d)return;
+  bnav.classList.toggle('duzy',d);
+ }
+ new ResizeObserver(()=>{duzyTekst();ruszWskaznik(true)}).observe(bnav);
+ duzyTekst();
  /* ---------- „odpowiedź gotowa” na przycisku asystenta: API dla czatu (Nawigacja.asystentGotowy) ---------- */
  function asystentGotowy(on){
   const b=bnav.querySelector('.mid');if(!b)return;
   on=!!on&&!app.classList.contains('chatting');
   if(b.classList.contains('gotowe')===on)return;
   b.classList.toggle('gotowe',on);
+  const ic=b.querySelector('.ic'),stara=ic&&ic.querySelector('.bdg');
+  if(on&&ic&&!stara)ic.insertAdjacentHTML('beforeend','<i class="bdg ok" aria-hidden="true">1</i>');   // widoczny licznik, nie sam kolor (WCAG 1.4.1)
+  else if(!on&&stara)stara.remove();
   if(on)b.setAttribute('aria-label','Asystent, odpowiedź gotowa');else b.removeAttribute('aria-label');
  }
  /* ---------- przejście między sekcjami: nowa sekcja wjeżdża z kierunku zgodnego z kolejnością zakładek ---------- */
