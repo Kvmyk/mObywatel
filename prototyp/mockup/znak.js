@@ -35,12 +35,27 @@ function rysujZnaki() {
     else node.innerHTML = ZNAK.svg(tokenClock.token);
   });
   const code = $('#zCode');
-  if (code) code.textContent = ZNAK.toCode(tokenClock.token);
+  if (code && ZS && !ZS.received) {
+    const nowy = ZNAK.toCode(tokenClock.token);
+    if (code.textContent && code.textContent !== nowy) statusKodu('Kod się zmienił. Użyj nowego kodu.');
+    code.textContent = nowy;
+    ZS.ostrzezono = false;
+  }
   showRemaining();
+}
+function statusKodu(tekst) {
+  const status = $('#zWydluzWynik');
+  if (status) status.textContent = window.T ? T(tekst) : tekst;
 }
 function showRemaining() {
   const time = $('#zRem');
-  if (time) time.textContent = mmss(tokenClock.seconds());
+  if (!time || !ZS || ZS.received) return;
+  const sekundy = tokenClock.seconds(), odliczanie = mmss(sekundy);
+  if (time.textContent !== odliczanie) time.textContent = odliczanie;
+  if (sekundy <= 20 && sekundy > 0 && !ZS.ostrzezono) {
+    ZS.ostrzezono = true;
+    statusKodu('Kod wkrótce się zmieni. Możesz wydłużyć czas.');
+  }
 }
 tokenClock.rotate();
 new MutationObserver(() => {
@@ -311,7 +326,7 @@ function zShow() {
     <p class="qnote c">Poproś drugą osobę, by wybrała „Przekaż swoje dane”, a potem zeskanowała znak lub wpisała kod.</p>
     <p class="qnote c">Zmiana kodu za <b id="zRem"></b></p>
     <button class="qwydluz" id="zWydluz">Wydłuż czas o 60 s</button>
-    <p class="qnote c" id="zWydluzWynik" role="status"></p>
+    <p class="qnote c" id="zWydluzWynik" role="status" aria-atomic="true" data-t="0"></p>
     <div class="wait" role="status">Czekam na dane…</div></div>`, 'light', 'zx');
   const scope = o.querySelector('#zScope');
   if (scope) scope.onchange = () => {
@@ -321,7 +336,9 @@ function zShow() {
   };
   o.querySelector('#zWydluz').onclick = () => {
     tokenClock.extend();
-    o.querySelector('#zWydluzWynik').textContent = 'Wydłużono czas o 60 sekund.';
+    ZS.ostrzezono = false;
+    showRemaining();
+    statusKodu('Wydłużono czas o 60 sekund.');
   };
   ZS.tick = setInterval(showRemaining, 250);
 }

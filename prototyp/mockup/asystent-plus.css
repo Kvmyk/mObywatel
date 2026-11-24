@@ -44,7 +44,8 @@
 .ks-karta .row span{flex:none;white-space:nowrap}
 .ks-karta .row b{flex:1}
 .ks-akcje{display:flex;flex-wrap:wrap;gap:.5rem}
-.ks-akcje .ai-btn{flex:1 1 8rem;min-width:fit-content;display:inline-flex;align-items:center;justify-content:center;gap:.25rem;text-decoration:none;white-space:nowrap}
+.ks-akcje .ai-btn{flex:1 1 8rem;min-width:min(8rem,100%);display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.25rem;text-decoration:none;overflow-wrap:anywhere}
+.ks-email{overflow-wrap:anywhere}
 .ks-akcje a.ai-btn.primary{color:var(--on-red)}
 .ks-akcje .ai-btn:focus-visible{outline:.1875rem solid var(--focus);outline-offset:.125rem}
 .ks-stan{min-height:1.25rem;margin:.5rem 0 0;font-size:.875rem;font-weight:600;color:var(--ok)}

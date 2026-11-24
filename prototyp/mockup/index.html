@@ -52,7 +52,13 @@
 
   </div>
 
-  <div class="hmenu" id="hmenu"><div class="scrim"></div><div class="panel" role="dialog" aria-label="Historia rozmów"><div class="hh"><span>Rozmowy</span><button id="hnew" type="button">+ Nowa rozmowa</button></div><div class="hl" id="hlist" data-t="0"></div><button id="hdel" class="hdel" type="button" hidden>Usuń rozmowy</button></div></div>
+  <div class="hmenu" id="hmenu"><div class="scrim"></div><div class="panel" role="dialog" aria-labelledby="histH">
+    <div class="hh"><span id="histH">Historia rozmów</span><button id="hclose" type="button" data-close>Zamknij historię</button></div>
+    <div class="hl">
+      <div id="histActions"><button id="hnew" class="hdel" type="button">+ Nowa rozmowa</button><div id="hlist" data-t="0"></div><button id="hdel" class="hdel" type="button" hidden>Usuń rozmowy</button></div>
+      <div id="histConfirm" hidden><p id="histConfirmH" tabindex="-1">Usunąć wszystkie rozmowy?</p><button id="histCancel" class="hdel" type="button">Anuluj</button><button id="histDelete" class="hdel pewne" type="button">Usuń wszystkie rozmowy</button></div>
+    </div>
+  </div></div>
 
   <section class="chat" id="chat" aria-label="Rozmowa z asystentem">
     <div class="msgs" id="msgs" role="log" aria-label="Wiadomości w rozmowie" aria-live="off" aria-relevant="additions" aria-atomic="false"></div>

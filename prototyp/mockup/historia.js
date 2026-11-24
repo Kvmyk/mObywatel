@@ -77,10 +77,11 @@
   renderHist();
  }
 
- /* „Usuń rozmowy” w menu historii: dwa dotknięcia, jak przy cofaniu upoważnienia */
+ /* Potwierdzenie zostaje otwarte do decyzji użytkownika. */
  const przycisk=document.getElementById('hdel');
- let pewne=null;
- function wyzeruj(){clearTimeout(pewne);pewne=null;if(przycisk){przycisk.classList.remove('pewne');przycisk.textContent='Usuń rozmowy'}}
+ const akcje=document.getElementById('histActions'),potwierdzenie=document.getElementById('histConfirm');
+ const zamknij=document.getElementById('hclose'),usunWszystkie=document.getElementById('histDelete');
+ function wyzeruj(){potwierdzenie.hidden=true;akcje.hidden=false}
  function usun(){
   if(inflight)return;
   const aktualna=VIS;
@@ -90,17 +91,15 @@
   try{sessionStorage.removeItem(KLUCZ)}catch(e){}
   emptyState(aktualna.el);wyzeruj();renderHist();closeHist();
  }
- if(przycisk){
-  przycisk.onclick=()=>{
-   if(!przycisk.classList.contains('pewne')){
-    przycisk.classList.add('pewne');przycisk.textContent='Na pewno? Dotknij jeszcze raz';
-    pewne=setTimeout(wyzeruj,4000);return;
-   }
-   usun();
-  };
- }
+ przycisk.onclick=()=>{
+  akcje.hidden=true;potwierdzenie.hidden=false;
+  document.getElementById('histConfirmH').focus();
+ };
+ document.getElementById('histCancel').onclick=()=>{wyzeruj();(przycisk.hidden?zamknij:przycisk).focus()};
+ usunWszystkie.onclick=usun;
+ zamknij.onclick=()=>closeHist();
  const _hist=renderHist;
- renderHist=function(){_hist();if(przycisk){przycisk.hidden=!CONVS.some(c=>c.title)||!!inflight;if(przycisk.hidden)wyzeruj()}odloz()};
+ renderHist=function(){_hist();przycisk.hidden=!CONVS.some(c=>c.title)||!!inflight;usunWszystkie.disabled=!!inflight;odloz()};
  const _zamknij=closeHist;closeHist=function(){wyzeruj();_zamknij()};
 
  odtworz();
