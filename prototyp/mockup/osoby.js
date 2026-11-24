@@ -50,8 +50,8 @@ const OSOBY={
     rows:[['Pojazd','Skoda Octavia Combi 2.0 TDI, 2020'],['Nr rejestracyjny','KR 7G210'],['OC','PZU, do '+dPlus(120)],['Badanie techniczne','do '+dPlus(60)]]}
   ],
   tiles:[
-   {i:'mail',h:'Wyjaśnienia VAT dla urzędu',d:'Odpowiedź do '+dKr(7),k:'letter',u:1,termin:dIso(7),s:'Czynności sprawdzające JPK_V7M, US Kraków-Podgórze',q:'Co chce ode mnie Urząd Skarbowy?',
-    dane:{nadawca:'Urząd Skarbowy Kraków-Podgórze',tytul:'Czynności sprawdzające JPK_V7M',odebrane:dPlus(-7),dni:7,
+   {i:'mail',h:'Wyjaśnienia VAT dla urzędu',d:'Odpowiedź do '+dKr(6),k:'letter',u:1,termin:dIso(6),s:'Czynności sprawdzające JPK_V7M, US Kraków-Podgórze',q:'Co chce ode mnie Urząd Skarbowy?',
+    dane:{nadawca:'Urząd Skarbowy Kraków-Podgórze',tytul:'Czynności sprawdzające JPK_V7M',odebrane:dPlus(-1),dni:6,
      tresc:'Urząd prosi o wyjaśnienie różnicy w podatku naliczonym w pliku JPK_V7M za '+MIES_POPRZ+' i o kopie 2 faktur zakupowych od firmy Bud-Mat z Wieliczki.',
      pliki:'2 faktury zakupowe od Bud-Mat',zalaczniki:'2 faktury (PDF)',
      szkic:'W odpowiedzi na pismo w sprawie JPK_V7M za '+MIES_POPRZ+' wyjaśniam, że różnica wynika z faktury korygującej od Bud-Mat. Przekazuję kopie obu faktur.<br><br>Załączniki: FV 412/'+ROK_BIEZ+', FK 18/'+ROK_BIEZ+'.'}},

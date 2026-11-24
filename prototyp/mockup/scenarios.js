@@ -20,6 +20,8 @@ const mandatDoZaplaty=()=>{const d=daneKafla('pay','mandat',true);return d&&spra
 /* dd.mm.rrrr -> RRRR-MM-DD */
 const isoZ=s=>{const m=/(\d{2})\.(\d{2})\.(\d{4})/.exec(s||'');return m?m[3]+'-'+m[2]+'-'+m[1]:''};
 const dniDo=s=>{const i=isoZ(s);if(!i)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(i+'T00:00:00')-t)/864e5)};
+/* termin odpowiedzi na wezwanie: 7 dni od odebrania pisma (bez daty odebrania: d.dni od dzisiaj) */
+const terminPisma=d=>{const n=dniDo(d.odebrane);return n==null?dPlus(d.dni):dPlus(n+7)};
 let SEQ=0;
 const idSpr=p=>p+'-'+OS.id+'-'+Date.now().toString(36)+(++SEQ);
 const nrSpr=p=>p+'/'+ROK_BIEZ+'/'+(100+Math.floor(Math.random()*900))+' '+(100+Math.floor(Math.random()*900));
@@ -370,7 +372,7 @@ const S={
   const d=dane||daneKafla('letter');
   if(!d){await say('W skrzynce nie masz nowych pism z urzędów.');return}
   window.ZRODLO_ODP=d.nadawca+', skrzynka e-Doręczeń';
-  await info({icon:'mail',title:d.tytul,source:d.nadawca+(d.odebrane?', odebrane '+d.odebrane:''),body:d.tresc+(d.dni&&!d.informacyjne?' Termin: <b>7 dni od odebrania, czyli do '+dPlus(d.dni)+'</b>.':'')});
+  await info({icon:'mail',title:d.tytul,source:d.nadawca+(d.odebrane?', odebrane '+d.odebrane:''),body:d.tresc+(d.dni&&!d.informacyjne?' Termin: <b>7 dni od odebrania, czyli do '+terminPisma(d)+'</b>.':'')});
   if(d.informacyjne){
    await say(d.odwolanie||'To informacja. Nic nie musisz robić.');
    const n=dniDo((/do (\d{2}\.\d{2}\.\d{4})/.exec(d.odwolanie||'')||[])[1]);
@@ -441,7 +443,7 @@ const S={
   const pj=DOC('pj'),p=pj&&pj.punkty;
   if(!p){await say('Nie masz prawa jazdy w mObywatelu, więc nie widzę punktów karnych.');return}
   if(!p.ile){await info({icon:'clock',tone:'ok',title:'Nie masz punktów karnych',source:'CEPiK, stan na '+today(),rows:[['Limit',p.limit+' pkt']]});return}
-  await info({icon:'clock',title:'Punkty karne: '+p.ile+' z '+p.limit,source:'CEPiK, stan na '+today(),rows:[['Ostatnie wykroczenie',p.wykroczenie],['Wygasają',p.wygasaja],['Limit',p.limit+' pkt'+(p.limitDo?' do '+p.limitDo:'')]],
+  await info({icon:'clock',title:'Punkty karne: '+p.ile+' z '+p.limit,source:'CEPiK, stan na '+today(),rows:[['Ostatnie wykroczenie',p.wykroczenie],['Wygasają',mandatDoZaplaty()?'rok po opłaceniu mandatu':p.wygasaja],['Limit',p.limit+' pkt'+(p.limitDo?' do '+p.limitDo:'')]],
    note:(p.proba?p.proba+' ':'')+'Punkty wygasają po roku od opłacenia mandatu.'});
   if(mandatDoZaplaty()){
    await say('Punkty są już wpisane. Mandat jest jeszcze nieopłacony. Zapłacić go teraz?');
