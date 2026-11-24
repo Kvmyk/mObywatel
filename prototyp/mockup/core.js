@@ -63,7 +63,7 @@ function renderStack(){
   c.dataset.id=d.id;
   c.style.backgroundImage=`url(${d.img})`;
   c.style.zIndex=i+1;
-  c.innerHTML=faceHTML(d,true)+`<button type="button" class="card-open" aria-label="${d.id==='dowod'?'Otwórz mDowód':d.name+': otwórz szczegóły'}">${d.id==='dowod'?'<span>Otwórz mDowód</span>':''}</button>`;
+  c.innerHTML=faceHTML(d,true)+`<button type="button" class="card-open" aria-label="${d.id==='dowod'?'Otwórz mDowód':d.name+': otwórz szczegóły'}"></button>`;
   c.querySelector('.card-open').onclick=()=>openDoc(d.id);
   st.append(c);
  });

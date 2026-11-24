@@ -7,9 +7,10 @@
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
-  toggle.className = 'tp-toggle';
-  toggle.innerHTML = '<span aria-hidden="true">Aa</span><span class="tp-label">Widok prosty</span>';
-  toggle.setAttribute('aria-label', 'Aa – Widok prosty');
+  toggle.className = 'tp-switch tp-toggle';
+  toggle.setAttribute('role', 'switch');
+  toggle.innerHTML = '<span class="tp-toggle-icon" aria-hidden="true">Aa</span><span class="tp-label">Widok prosty</span><span class="tp-switch-track" aria-hidden="true"></span>';
+  toggle.setAttribute('aria-label', 'Widok prosty');
   toggle.title = 'Widok prosty';
 
   const home = document.createElement('section');
@@ -28,7 +29,6 @@
 
   function setEnabled(value) {
     root.classList.toggle('tryb-prosty', value);
-    toggle.setAttribute('aria-pressed', String(value));
     app.querySelectorAll('.tp-switch').forEach(button => button.setAttribute('aria-checked', String(value)));
     try { localStorage.setItem(key, value ? '1' : '0'); } catch {}
     if (typeof layout === 'function') layout();
@@ -131,7 +131,7 @@
   header.insertBefore(toggle, spacer);
   let initial = false;
   try { initial = localStorage.getItem(key) === '1'; } catch {}
-  toggle.setAttribute('aria-pressed', String(initial));
+  toggle.setAttribute('aria-checked', String(initial));
   root.classList.toggle('tryb-prosty', initial);
   toggle.onclick = () => setEnabled(!enabled());
 
@@ -139,6 +139,7 @@
   window.Ekrany['tryb-prosty'] = {
     tytul: 'Widok prosty',
     opis: 'Większe napisy i pięć dużych przycisków na ekranie głównym.',
+    ustaw: setEnabled,
     render(element) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -146,15 +147,12 @@
       button.setAttribute('role', 'switch');
       button.setAttribute('aria-checked', String(enabled()));
       button.innerHTML = '<span>Widok prosty</span><span class="tp-switch-track" aria-hidden="true"></span>';
-      button.onclick = () => {
-        setEnabled(!enabled());
-        if (enabled()) window.Nawigacja.idz('dokumenty');
-      };
+      button.onclick = () => setEnabled(!enabled());
       const about = document.createElement('div');
       about.className = 'tp-about';
       about.innerHTML = '<p>Widok prosty powiększa napisy i przyciski, chowa dolny pasek i zostawia na ekranie głównym pięć dużych przycisków:</p>' +
         '<ul><li>Pokaż dowód</li><li>Moje terminy</li><li>Zadzwoń po pomoc</li><li>Zapytaj</li><li>Ustawienia</li></ul>' +
-        '<p>Pisma i płatności otwierają się jako zwykłe ekrany, bez rozmowy z asystentem. Widok prosty wyłączysz tutaj albo przyciskiem „Aa Widok prosty” u góry ekranu.</p>';
+        '<p>Pisma i płatności otwierają się jako zwykłe ekrany, bez rozmowy z asystentem. Widok prosty wyłączysz tutaj albo przełącznikiem u góry ekranu głównego.</p>';
       element.replaceChildren(button, about);
     }
   };

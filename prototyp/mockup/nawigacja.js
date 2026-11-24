@@ -279,7 +279,7 @@
    ((jest('dostep')||jest('bliscy'))?`<div class="dn-skroty">${jest('dostep')?`<button type="button" class="dn-sk" data-e="dostep"><span class="ti">${svg('shield')}</span><b>Kto sprawdzał moje dane</b></button>`:''}${jest('bliscy')?`<button type="button" class="dn-sk" data-e="bliscy"><span class="ti">${svg('ludzie')}</span><b>Pomoc bliskiej osobie</b></button>`:''}</div>`:'')+
    grupa('wyglad','Wygląd i dostępność',[
     wiersz('wyglad','wyglad','Wygląd','',motywNazwa()),
-    jest('tryb-prosty')?przelacznikH('prosty','aa','Widok prosty','Większe napisy i cztery duże przyciski',prosty()):'',
+    jest('tryb-prosty')?przelacznikH('prosty','aa','Widok prosty',E['tryb-prosty'].opis,prosty()):'',
     wiersz('jezyk','globus','Język','',jezykNazwa())])+
    grupa('powiadomienia','Powiadomienia',POWIADOMIENIA.map(([id,t,p],i)=>przelacznikH(id,i?'mail':'bell',t,p,pow[id]!==false)).concat(wiersz('powiadomienia','info','Więcej o powiadomieniach','Co i kiedy wysyłamy')))+
    grupa('pryw','Prywatność i bezpieczeństwo',[wiersz('dostep','shield','Blokady i zgody','Historia dostępu, PESEL, zgody'),wiersz('bliscy','ludzie','Pomoc bliskiej osobie','Upoważnienia i dziennik czynności')])+
@@ -289,9 +289,8 @@
   box.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>otworzEkran(b.dataset.e));
   box.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{
    const id=b.dataset.sw;
-   if(id==='prosty'){   // używa przełącznika z ekranu „Widok prosty” (tryb-prosty.js), więc zachowanie jest takie samo jak tam
-    const t=document.createElement('div');E['tryb-prosty'].render(t);const k=t.querySelector('button');
-    if(k)k.click();ustawPrzelacznik(b,prosty());return;
+   if(id==='prosty'){
+    E['tryb-prosty'].ustaw(!prosty());ustawPrzelacznik(b,prosty());return;
    }
    const v=wczytajPow(),wl=b.getAttribute('aria-checked')!=='true';v[id]=wl;zapiszPow(v);ustawPrzelacznik(b,wl);
   });

@@ -1,4 +1,4 @@
-.tp-toggle, .tp-switch {
+.tp-switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -10,12 +10,10 @@
   border-radius: 12px;
   font-weight: 600;
 }
-.tp-toggle[aria-pressed="true"] {
-  color: var(--red-dark);
-  background: var(--red-wash);
-  border-color: var(--red);
-}
 .tp-label, #trybProstyHome {display: none}
+.tp-toggle .tp-switch-track,
+.tryb-prosty .tp-toggle-icon {display: none}
+.tryb-prosty .tp-toggle .tp-switch-track {display: flex}
 
 html.tryb-prosty {
   font-size: 112.5%;
