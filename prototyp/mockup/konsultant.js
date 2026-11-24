@@ -5,6 +5,7 @@
    API: window.Konsultant.pokaz(), .podsumowanie(); ekran window.Ekrany.konsultant (arkusz w rozmowie i lista w Moje dane). */
 (function(){
  const INFOLINIA='42 253 54 74',INFOLINIA_TEL='+48422535474';
+ const EMAIL='mobywatel-pomoc@coi.gov.pl';   // https://info.mobywatel.gov.pl/kontakt
  const ZNAKI='ABCDEFGHJKLMNPRSTUVWXYZ23456789';
  const ETAP={'do-zalatwienia':'Do załatwienia','w-toku':'W toku','zakonczona':'Zakończona'};
  const h=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -66,6 +67,9 @@
     ${p.sprawa?'':`<p class="note">${p.wiersze.length?'W tej rozmowie nie ma jeszcze złożonej sprawy. Konsultant zobaczy temat rozmowy.':'Rozmowa jeszcze się nie zaczęła. Konsultant zobaczy tylko kod.'}</p>`}</div>
    <div class="ks-akcje"><button type="button" class="ai-btn ghost" data-a="kopiuj" aria-label="Kopiuj kod i podsumowanie">Kopiuj kod</button><a class="ai-btn primary" href="tel:${INFOLINIA_TEL}"><span>Zadzwoń</span> <span data-t="0">${INFOLINIA}</span></a></div>
    <p class="ks-stan" role="status"></p>
+   <h3>Napisz do pomocy mObywatela</h3>
+   <p class="ks-email"><a href="mailto:${EMAIL}" data-t="0">${EMAIL}</a></p>
+   <p>Link otwiera program pocztowy. Jeśli chcesz dołączyć podsumowanie, skopiuj je, sprawdź i wklej do wiadomości. Usuń dane osobowe przed wysłaniem.</p>
    <p class="ai-small">W prawdziwej usłudze konsultant po podaniu kodu zobaczy to podsumowanie. W tym pokazie kod jest przykładowy i nic nie jest wysyłane. Podsumowanie nie zawiera numeru PESEL.</p>
   </div>`;
   const stan=el.querySelector('.ks-stan');
