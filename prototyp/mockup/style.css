@@ -163,6 +163,52 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 .bigcard{width:100%;aspect-ratio:3/2;border-radius:18px;background:center/cover no-repeat;box-shadow:0 8px 24px -8px rgba(15,25,60,.3)}
 .valid{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:18px;padding:14px 16px;margin-top:12px;color:var(--ok);font-weight:600;font-size:max(var(--text-floor,0rem),1rem)}
 .valid svg{width:28px;height:28px}
+/* komunikat wyniku na ekranie Zastrzeż PESEL (scenarios.js, openPesel) */
+.pesel-status{display:flex;align-items:center;gap:.5rem;margin:.25rem 0 .75rem}.pesel-status.ok{color:var(--ok);background:var(--ok-wash);border-radius:.75rem;padding:.75rem}.pesel-status svg{flex:none;width:1.5rem;height:1.5rem}
+/* wiersz „Punkty karne” na mPrawie jazdy jako przycisk (core.js, openDoc) */
+.ui .row b .row-link{display:inline-flex;align-items:center;gap:.25rem;min-height:2.75rem;margin:-.75rem 0;padding:0 .25rem;color:var(--red-dark);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+.row-link svg{flex:none;width:1rem;height:1rem}
+/* „Więcej” na mDowodzie: przyjmowanie danych od innej osoby */
+.doc-more{margin:12px 4px 0;padding:12px 16px;border-radius:18px;background:var(--surface)}
+.doc-more .btn{width:100%}
+.doc-more p{margin:.5rem 0 0;color:var(--ink2);font-size:max(var(--text-floor,0rem),.875rem)}
+/* ekran „Tylko wiek (18+)” (core.js, openWiek) */
+.wiek{display:flex;flex-direction:column;align-items:center;gap:.75rem;margin-top:12px;padding:20px 16px;border-radius:18px;background:var(--surface);text-align:center}
+.wiek-foto{width:7.5rem;height:9.5rem;border-radius:12px;background:var(--foto) center/cover no-repeat,var(--muted-surface)}
+.wiek-imie{font-size:max(var(--text-floor,0rem),1.375rem)}
+.wiek-status{display:flex;align-items:center;gap:.5rem;margin:0;padding:.75rem 1rem;border-radius:.75rem;background:var(--ok-wash);color:var(--ok);font-weight:700;font-size:max(var(--text-floor,0rem),1.25rem)}
+.wiek-status.nie{background:var(--warn-wash);color:var(--warn)}
+.wiek-status svg{flex:none;width:1.75rem;height:1.75rem}
+.wiek-opis{margin:0;color:var(--ink2);font-size:max(var(--text-floor,0rem),.875rem)}
+.wiek+.actions{margin-top:12px}.wiek+.actions .btn{width:100%;background:var(--surface)}
+/* płatność: odbiorca i tytuł w streszczeniu, wybór metody (scenarios.js: platnoscH, metodyH, openPlatnosc) */
+.cc-sum .cc-odb{display:block;margin-top:.25rem;font-weight:400;font-size:max(var(--text-floor,0rem),.9375rem);color:var(--ink)}
+.cc-odb>span:first-child{color:var(--ink2)}
+.cc-wybor{display:flex;flex-direction:column;gap:.375rem;margin:.25rem 1rem .75rem;font-size:max(var(--text-floor,0rem),.875rem);color:var(--ink2)}
+.cc-wybor select{min-height:3rem;padding:0 .75rem;border:1px solid var(--edge);border-radius:.75rem;background:var(--surface);color:var(--ink);font:inherit;font-size:max(var(--text-floor,0rem),1rem)}
+.cc-wybor select:disabled{opacity:.7}
+.platnosc .cc-sum,.platnosc .cc-eff,.platnosc .cc-wybor{margin-inline:0;padding-inline:0}.platnosc .cc-eff{padding-inline:.75rem}
+/* ekran pisma z e-Doręczeń, oryginał i załączniki odpowiedzi (scenarios.js: openPismo, pokazOryginal, wyborZalacznikow) */
+.pismo .body{padding:0}.pismo .body p{margin:.5rem 0;line-height:1.45}
+.pismo .row span{flex:none}.pismo .actions{flex-wrap:wrap}.pismo .actions .btn{flex:1 1 10rem}
+.pismo-nic{display:flex;align-items:flex-start;gap:.5rem;margin:.5rem 0;padding:.75rem;border-radius:.75rem;background:var(--ok-wash);color:var(--ink)}
+.pismo-nic svg{flex:none;width:1.25rem;height:1.25rem;color:var(--ok)}
+.btn.pismo-or{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;margin:.5rem 0}.pismo-or svg{flex:none;width:1.25rem;height:1.25rem}
+.oryginal{margin-top:12px;padding:20px 18px;border-radius:6px;background:#fff;color:#111216;box-shadow:0 1px 4px rgba(15,25,60,.18);line-height:1.45;overflow-wrap:break-word}
+.oryginal p{margin:0 0 .75rem}.oryginal h3{margin:1rem 0 .75rem;font-size:max(var(--text-floor,0rem),1.0625rem)}
+.oryginal .or-data{text-align:right}.oryginal .or-adr{margin-left:auto;max-width:60%;text-align:right}.oryginal .or-podp{margin-top:1.25rem;color:#525662;font-style:italic}
+.oryginal span{color:#525662}
+.or-uwaga{margin:.75rem 4px 0;color:var(--ink2);font-size:max(var(--text-floor,0rem),.875rem)}
+.zal .zal-z{margin:0 16px .5rem;color:var(--ink2);font-size:max(var(--text-floor,0rem),.875rem)}
+.zal-l{margin:0 16px;padding:0;list-style:none}
+.zal-l li{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.375rem 0;border-top:1px solid var(--hair)}
+.zal-l label{display:flex;align-items:center;gap:.625rem;min-height:2.75rem;min-width:0;flex:1 1 10rem;overflow-wrap:anywhere}
+.zal-l input{flex:none;width:1.375rem;height:1.375rem;accent-color:var(--red-dark)}
+.zal-pod{min-height:2.75rem;padding:0 .75rem;border-radius:.75rem;color:var(--red-dark);font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+.btn.zal-dodaj{position:relative;display:flex;align-items:center;justify-content:center;margin:.5rem 16px;cursor:pointer}
+.zal-dodaj input{position:absolute;inset:0;opacity:0;cursor:pointer}.btn.zal-dodaj[hidden]{display:none}
+.zal-dodaj:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.zal .actions{padding:0 16px 14px}
 .quick{display:flex;justify-content:space-between;margin:16px 4px 0}
 .quick button{width:76px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:max(var(--text-floor,0rem),0.8125rem);line-height:1.0rem;text-align:center;color:var(--ink)}
 .quick i{width:56px;height:56px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--red);box-shadow:0 1px 2px rgba(15,25,60,.06)}
@@ -524,8 +570,8 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 /* znak mObywatela na mDowodzie (prawdziwy, skanowalny) */
 .face .live{position:absolute;left:89.2cqw;top:9.9cqw;width:17cqw;height:17cqw;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,.25));border-radius:50%}
 .face .live svg{display:block;width:100%;height:100%}
-.card .face::after,.ccard .face::after,.vcard .face::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 48%,rgba(255,255,255,0) 60%);background-size:250% 100%;animation:sheen 6s ease-in-out infinite;pointer-events:none}
-@keyframes sheen{0%,55%{background-position:120% 0}100%{background-position:-60% 0}}
+.card .face::after,.ccard .face::after,.vcard .face::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 48%,rgba(255,255,255,0) 60%);background-size:250% 100%;opacity:0;animation:sheen 4s ease-in-out;pointer-events:none}
+@keyframes sheen{0%{background-position:120% 0;opacity:0}15%,85%{opacity:.4}100%{background-position:-60% 0;opacity:0}}
 @media (prefers-reduced-motion:reduce){:is(.card,.ccard,.vcard) .face::after{display:none;animation:none}}
 @container (max-width:240px){.face .live{width:22cqw;height:22cqw}}
 /* sprawdzanie ekranu drugiej osoby */
@@ -661,7 +707,6 @@ button, .strip, .face .live, .face .reveal {min-width:44px;min-height:44px}
                              rgb(14 18 29 / 23%) 47%,
                              rgb(14 18 29 / 58%) 65% 100%);
 }
-.card .face::after,.ccard .face::after,.vcard .face::after{opacity:.4}
 .face .nm,.face .ttl{text-shadow:0 1px 3px rgb(0 0 0 / 65%)}
 .strip,.gcard{position:relative;isolation:isolate}
 .strip::before,.gcard::before{

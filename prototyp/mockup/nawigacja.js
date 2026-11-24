@@ -1,4 +1,4 @@
-/* ---------- nawigacja: dolny pasek z 5 pozycjami, czat jako arkusz, historia przeglądarki, ekrany „Moje dane” ----------
+/* ---------- nawigacja: dolny pasek z 5 pozycjami, czat jako arkusz, historia przeglądarki, ekrany „Ustawienia” ----------
    Ładowany jako ostatni skrypt. Nie zmienia kart dokumentów: plakietki statusu dodaje atrybutami data-status / data-ton.
    Publiczne API: Nawigacja.idz(zakladka), Nawigacja.asystent(), window.Ekrany[id]={tytul,opis,render(el)}, window.otworzEkran(id). */
 (function(){
@@ -139,13 +139,23 @@
   bnav.dataset.ind=q&&f>.5?b:a;
   ustawWskaznik(q?{x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f,w:p.w+(q.w-p.w)*f,h:p.h+(q.h-p.h)*f,r:p.r+(q.r-p.r)*f}:p);
  }
- if(ind)new ResizeObserver(()=>ruszWskaznik(true)).observe(bnav);
+ /* tekst powiększony od 150% (rozmiar czcionki strony ≥ 24 px): pasek zostaje jednym rzędem samych ikon, etykiety zostają w drzewie dostępności (WCAG 1.4.4, 1.4.10) */
+ function duzyTekst(){
+  const d=parseFloat(getComputedStyle(document.documentElement).fontSize)>=24;
+  if(bnav.classList.contains('duzy')===d)return;
+  bnav.classList.toggle('duzy',d);
+ }
+ new ResizeObserver(()=>{duzyTekst();ruszWskaznik(true)}).observe(bnav);
+ duzyTekst();
  /* ---------- „odpowiedź gotowa” na przycisku asystenta: API dla czatu (Nawigacja.asystentGotowy) ---------- */
  function asystentGotowy(on){
   const b=bnav.querySelector('.mid');if(!b)return;
   on=!!on&&!app.classList.contains('chatting');
   if(b.classList.contains('gotowe')===on)return;
   b.classList.toggle('gotowe',on);
+  const ic=b.querySelector('.ic'),stara=ic&&ic.querySelector('.bdg');
+  if(on&&ic&&!stara)ic.insertAdjacentHTML('beforeend','<i class="bdg ok" aria-hidden="true">1</i>');   // widoczny licznik, nie sam kolor (WCAG 1.4.1)
+  else if(!on&&stara)stara.remove();
   if(on)b.setAttribute('aria-label','Asystent, odpowiedź gotowa');else b.removeAttribute('aria-label');
  }
  /* ---------- przejście między sekcjami: nowa sekcja wjeżdża z kierunku zgodnego z kolejnością zakładek ---------- */
@@ -200,7 +210,7 @@
  document.getElementById('tiles')?.remove();
  const home=document.getElementById('homeBtn');if(home)home.onclick=()=>{closeHist();idz('dokumenty');document.getElementById('document-home').scrollTop=0};
 
- /* ---------- ekrany szczegółowe (Moje dane): window.Ekrany ---------- */
+ /* ---------- ekrany szczegółowe (Ustawienia): window.Ekrany ---------- */
  window.Ekrany=window.Ekrany||{};
  function otworzEkran(id){
   const e=window.Ekrany[id];if(!e||typeof e.render!=='function')return false;
@@ -213,29 +223,103 @@
  }
  function zamknijEkran(){
   if(ekranId===null)return;ekranId=null;ekranEl.hidden=true;app.classList.remove('ekran-on');ekranBody.innerHTML='';
+  if(tab==='dane')odswiezWartosci();
   sync();
  }
  window.otworzEkran=otworzEkran;window.zamknijEkran=zamknijEkran;
  document.getElementById('ekranBack').onclick=()=>zamknijEkran();
 
- const KOLEJNOSC=['dostep','bliscy','asystent-info','tryb-prosty','wyglad'];
- const IKONY={dostep:'shield',bliscy:'baby',['asystent-info']:'dots',['tryb-prosty']:'doc',wyglad:'wyglad'};
- if(typeof I!=='undefined'&&!I.wyglad)I.wyglad='<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>';   // ikona motywu: koło pół na pół
- function rzadEkranu(id,e){
-  return `<li><button type="button" class="dn-b" data-e="${h(id)}"><span class="ti">${svg(IKONY[id]||'doc')}</span><span class="kt"><b>${h(e.tytul||id)}</b><small>${h(e.opis||'')}</small></span>${svg('chev')}</button></li>`;
+ /* ---------- ikony ustawień: dopisane do biblioteki ikon z core.js (to samo svg(), ta sama kreska) ---------- */
+ if(typeof I!=='undefined'){
+  if(!I.wyglad)I.wyglad='<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>';   // ikona motywu: koło pół na pół
+  Object.assign(I,{
+   ustawienia:'<path d="M10.3 3.8h3.4l.5 2.1 1.6.9 2-.7 1.7 3-1.5 1.5v1.8l1.5 1.5-1.7 3-2-.7-1.6.9-.5 2.1h-3.4l-.5-2.1-1.6-.9-2 .7-1.7-3 1.5-1.5v-1.8L4.5 9.1l1.7-3 2 .7 1.6-.9z"/><circle cx="12" cy="12" r="2.8"/>',
+   aa:'<path d="M3.5 18 8 6.5 12.5 18M5.2 14h5.6M15 18l2.8-7 2.7 7M16 16h3.6"/>',
+   globus:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z"/>',
+   ludzie:'<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.7-3 2.9-4.7 5.5-4.7s4.8 1.7 5.5 4.7M16 6.3a3 3 0 0 1 0 5.4M17.5 14.5c1.8.6 2.7 2 3 4.5"/>',
+   czat:'<path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16A2 2 0 0 1 5 14z"/>',
+   info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>'
+  });
+ }
+ function rzadEkranu(id,e,ikona,tytul,podpis,war){
+  return `<li><button type="button" class="dn-b" data-e="${h(id)}"><span class="ti">${svg(ikona)}</span><span class="kt"><b>${h(tytul||e.tytul||id)}</b>${podpis?`<small>${h(podpis)}</small>`:''}</span>${war?`<span class="dn-war" data-war="${h(id)}">${h(war)}</span>`:''}${svg('chev')}</button></li>`;
+ }
+ /* ustawienia zapamiętane na tym urządzeniu (nic nie jest wysyłane): powiadomienia */
+ const POWIADOMIENIA=[['terminy','Terminy i sprawy','Przypomnienia o terminach dokumentów i spraw'],['pisma','Nowe pisma w Skrzynce','Informacja, gdy urząd wyśle pismo']];
+ const wczytajPow=()=>{let v=null;try{v=JSON.parse(localStorage.getItem('mob-powiadomienia'))}catch(e){}return Object.assign({terminy:true,pisma:true,dokumenty:true},v&&typeof v==='object'?v:{})};
+ const zapiszPow=v=>{try{localStorage.setItem('mob-powiadomienia',JSON.stringify(v))}catch(e){}};
+ function przelacznikH(id,ikona,tytul,podpis,wl){
+  return `<li><button type="button" role="switch" class="dn-b dn-sw" data-sw="${h(id)}" aria-checked="${wl?'true':'false'}" aria-labelledby="sw-${h(id)}-t"${podpis?` aria-describedby="sw-${h(id)}-p"`:''}><span class="ti">${svg(ikona)}</span><span class="kt"><b id="sw-${h(id)}-t">${h(tytul)}</b>${podpis?`<small id="sw-${h(id)}-p">${h(podpis)}</small>`:''}</span><span class="dn-stan">${wl?'Wł.':'Wył.'}</span><span class="dn-tor" aria-hidden="true"></span></button></li>`;
+ }
+ function ustawPrzelacznik(b,wl){b.setAttribute('aria-checked',wl?'true':'false');const t=b.querySelector('.dn-stan');if(t)t.textContent=wl?'Wł.':'Wył.'}
+ const NAZWY_MOTYWU={system:'Jak w systemie',light:'Jasny',dark:'Ciemny'};
+ const NAZWY_JEZYKA={pl:'Polski',en:'English',uk:'Українська'};
+ const motywNazwa=()=>NAZWY_MOTYWU[window.Motyw&&window.Motyw.wybor()]||NAZWY_MOTYWU.system;
+ const jezykNazwa=()=>NAZWY_JEZYKA[window.LANG]||String(window.LANG||'pl').toUpperCase();
+ /* po powrocie z ekranu odświeżamy tylko podpisy z bieżącą wartością (bez przebudowy listy i bez skoku fokusu) */
+ function odswiezWartosci(){
+  const w=document.querySelector('#dane-body [data-war="wyglad"]');if(w)w.textContent=motywNazwa();
+  const j=document.querySelector('#dane-body [data-war="jezyk"]');if(j)j.textContent=jezykNazwa();
+  const p=document.querySelector('#dane-body [data-sw="prosty"]');if(p)ustawPrzelacznik(p,prosty());
  }
  function renderDane(){
   const box=document.getElementById('dane-body');if(!box)return;
-  const E=window.Ekrany,ids=Object.keys(E).filter(id=>E[id]&&typeof E[id].render==='function');
-  const glowne=KOLEJNOSC.filter(id=>ids.indexOf(id)>=0).concat(ids.filter(id=>KOLEJNOSC.indexOf(id)<0));
+  const E=window.Ekrany,jest=id=>!!(E[id]&&typeof E[id].render==='function');
   const m=(OS.moje&&OS.moje.pesel)||'';
-  const infolinia=`<li><a class="dn-b" href="tel:+48422535474"><span class="ti" aria-hidden="true">${svg('telefon')}</span><span class="kt"><b>Zadzwoń do infolinii</b><small>42 253 54 74</small></span>${svg('chev')}</a></li>`;
-  box.innerHTML=`<div class="dn-profil"><span class="oav" style="background-image:url(assets/foto-${OS.id}.jpg)" role="img" aria-label="Zdjęcie: ${h(OS.imie)} ${h(OS.nazwisko)}"></span><div><b>${h(OS.imie)} ${h(OS.nazwisko)}</b><small>${m?'PESEL '+h(m.slice(0,6))+'•••'+h(m.slice(-2)):h(OS.opis)}</small></div></div>`+
-   `<h2 class="kat-h">Prywatność, dostęp i pomoc</h2><ul class="dn-l">${infolinia}${glowne.map(id=>rzadEkranu(id,E[id])).join('')}</ul>`+
-   `<p class="dn-stopka">Na ekranie dotykowym przesuń palcem w bok, aby przejść do sąsiedniej sekcji, także do Asystenta i z powrotem. Na dolnym pasku możesz też przesuwać palcem podświetlenie i puścić je na wybranej sekcji. Przesuń palcem w górę od dolnego paska, aby wysunąć Asystenta.</p>`+
-   `<p class="dn-stopka">To prototyp z fikcyjnymi danymi. Nie jest usługą administracji publicznej.</p>`;
+  const pesel=m?'PESEL '+h(m.slice(0,6))+'•••'+h(m.slice(-2)):h(OS.opis);
+  const foto=`<span class="oav" style="background-image:url(assets/foto-${OS.id}.jpg)" role="img" aria-label="Zdjęcie: ${h(OS.imie)} ${h(OS.nazwisko)}"></span>`;
+  const pow=wczytajPow();
+  const wiersz=(id,ikona,tytul,podpis,war)=>jest(id)?rzadEkranu(id,E[id],ikona,tytul,podpis,war):'';
+  const grupa=(klasa,tytul,wiersze)=>{const w=wiersze.filter(Boolean).join('');return w?`<section class="dn-g ${klasa}" aria-labelledby="dn-h-${klasa}"><h2 class="kat-h" id="dn-h-${klasa}">${h(tytul)}</h2><ul class="dn-l">${w}</ul></section>`:''};
+  const znane=['dostep','bliscy','asystent-info','tryb-prosty','wyglad','konsultant','jezyk','powiadomienia','o-aplikacji'];
+  const inne=Object.keys(E).filter(id=>jest(id)&&znane.indexOf(id)<0);   // ekran dopisany później przez inny skrypt też zostaje osiągalny
+  const infolinia=`<li><a class="dn-b" href="tel:+48422535474"><span class="ti" aria-hidden="true">${svg('telefon')}</span><span class="kt"><b>Zadzwoń do infolinii</b><small data-t="0">42 253 54 74</small></span>${svg('chev')}</a></li>`;
+  box.innerHTML=
+   (jest('dostep')?`<button type="button" class="dn-profil dn-prof-b" data-e="dostep">${foto}<span class="kt"><b>${h(OS.imie)} ${h(OS.nazwisko)}</b><small>${pesel}</small><span class="sr">${h(E.dostep.tytul)}</span></span>${svg('chev')}</button>`:`<div class="dn-profil">${foto}<div><b>${h(OS.imie)} ${h(OS.nazwisko)}</b><small>${pesel}</small></div></div>`)+
+   ((jest('dostep')||jest('bliscy'))?`<div class="dn-skroty">${jest('dostep')?`<button type="button" class="dn-sk" data-e="dostep"><span class="ti">${svg('shield')}</span><b>Kto sprawdzał moje dane</b></button>`:''}${jest('bliscy')?`<button type="button" class="dn-sk" data-e="bliscy"><span class="ti">${svg('ludzie')}</span><b>Pomoc bliskiej osobie</b></button>`:''}</div>`:'')+
+   grupa('wyglad','Wygląd i dostępność',[
+    wiersz('wyglad','wyglad','Wygląd','',motywNazwa()),
+    jest('tryb-prosty')?przelacznikH('prosty','aa','Widok prosty','Większe napisy i cztery duże przyciski',prosty()):'',
+    wiersz('jezyk','globus','Język','',jezykNazwa())])+
+   grupa('powiadomienia','Powiadomienia',POWIADOMIENIA.map(([id,t,p],i)=>przelacznikH(id,i?'mail':'bell',t,p,pow[id]!==false)).concat(wiersz('powiadomienia','info','Więcej o powiadomieniach','Co i kiedy wysyłamy')))+
+   grupa('pryw','Prywatność i bezpieczeństwo',[wiersz('dostep','shield','Blokady i zgody','Historia dostępu, PESEL, zgody'),wiersz('bliscy','ludzie','Pomoc bliskiej osobie','Upoważnienia i dziennik czynności')])+
+   grupa('pomoc','Pomoc i kontakt',[infolinia,wiersz('konsultant','czat','Porozmawiaj z konsultantem','Podsumowanie sprawy i kod rozmowy'),wiersz('asystent-info','info','Co potrafi asystent AI','Co załatwi, czego nie zrobi')])+
+   grupa('inne','Inne',inne.map(id=>wiersz(id,'doc',E[id].tytul,E[id].opis)))+
+   grupa('o','O aplikacji',[wiersz('o-aplikacji','info','Wersja i informacje','Prototyp z fikcyjnymi danymi')]);
   box.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>otworzEkran(b.dataset.e));
+  box.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{
+   const id=b.dataset.sw;
+   if(id==='prosty'){   // używa przełącznika z ekranu „Widok prosty” (tryb-prosty.js), więc zachowanie jest takie samo jak tam
+    const t=document.createElement('div');E['tryb-prosty'].render(t);const k=t.querySelector('button');
+    if(k)k.click();ustawPrzelacznik(b,prosty());return;
+   }
+   const v=wczytajPow(),wl=b.getAttribute('aria-checked')!=='true';v[id]=wl;zapiszPow(v);ustawPrzelacznik(b,wl);
+  });
  }
+
+ /* ---------- ekrany „Powiadomienia” i „O aplikacji” (makiety: nic nie jest wysyłane, ustawienia zostają na tym urządzeniu) ---------- */
+ window.Ekrany.powiadomienia={
+  tytul:'Powiadomienia',
+  opis:'Co i kiedy wysyłamy',
+  render(el){
+   const pow=wczytajPow();
+   el.innerHTML=`<ul class="dn-l">${POWIADOMIENIA.map(([id,t,p],i)=>przelacznikH('e-'+id,i?'mail':'bell',t,p,pow[id]!==false)).join('')}${przelacznikH('e-dokumenty','id','Ważność dokumentów','Dowód, prawo jazdy i OC: przypomnienie z wyprzedzeniem',pow.dokumenty!==false)}</ul>
+    <p class="dn-stopka">Powiadomienia nie zawierają numerów dokumentów ani PESEL. Treść widać dopiero po odblokowaniu aplikacji. W prototypie nic nie jest wysyłane, a wybór zapamiętujemy tylko na tym urządzeniu.</p>`;
+   el.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.sw.replace(/^e-/,''),v=wczytajPow(),wl=b.getAttribute('aria-checked')!=='true';
+    v[id]=wl;zapiszPow(v);ustawPrzelacznik(b,wl);
+   });
+  }
+ };
+ window.Ekrany['o-aplikacji']={
+  tytul:'Wersja i informacje',
+  opis:'Prototyp z fikcyjnymi danymi',
+  render(el){
+   el.innerHTML=`<ul class="dn-l"><li class="dn-info"><b>Prototyp mObywatela</b><small>Wersja pokazowa na konkurs mObywatel Challenge</small></li><li class="dn-info"><b>Dane</b><small>Wszystkie dane osobowe, dokumenty i sprawy są fikcyjne. To nie jest usługa administracji publicznej.</small></li></ul>
+    <h2 class="kat-h">Obsługa gestami</h2>
+    <p class="dn-stopka dn-pierwszy">Na ekranie dotykowym przesuń palcem w bok, aby przejść do sąsiedniej sekcji, także do Asystenta i z powrotem. Na dolnym pasku możesz też przesuwać palcem podświetlenie i puścić je na wybranej sekcji. Przesuń palcem w górę od dolnego paska, aby wysunąć Asystenta. Wszystko da się też zrobić samymi przyciskami.</p>`;
+  }
+ };
 
  /* ---------- plakietki statusu na kartach dokumentów (atrybuty, bez zmiany znaczników kart) ---------- */
  window.odswiezStatusy=function(){

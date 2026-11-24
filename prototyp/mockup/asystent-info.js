@@ -78,15 +78,30 @@
    <p class="ai-small">Informujemy o tym zgodnie z art. 50 rozporządzenia o sztucznej inteligencji (AI Act).</p>`}
  function pokazInfo(){pokazEkran('asystent-info')}
 
- function htmlPomoc(){const urz=(typeof OS!=='undefined'&&OS.urzad)||'urząd gminy';
-  /* jedna droga do człowieka: konsultant to infolinia z kodem rozmowy; bez ekranu konsultanta zostaje sam numer */
-  return `${window.Ekrany&&window.Ekrany.konsultant?`<button type="button" class="ai-row" data-a="konsultant"><b>Porozmawiaj z konsultantem</b><small>Infolinia ${INFOLINIA}, odbierze człowiek. Podasz kod rozmowy i nie musisz opowiadać sprawy od nowa.</small></button>`:`<a class="ai-row" href="tel:${INFOLINIA_TEL}"><b>Zadzwoń na infolinię mObywatela</b><small>${INFOLINIA}, odbierze człowiek</small></a>`}
-   <div class="ai-row ai-row-tekst"><b>Załatw w urzędzie</b><small>Każdą sprawę z aplikacji możesz załatwić też osobiście. Twój urząd: ${esc(urz)}.</small></div>
+ const URZEDY={
+  marta:{adres:'ul. Rakowiecka 25/27, 02-517 Warszawa',godziny:[['Poniedziałek','8:00–18:00'],['Wtorek–piątek','8:00–16:00']],url:'https://warszawa19115.pl/pl/-/wydzial-obslugi-mieszkancow'},
+  jan:{adres:'plac Wszystkich Świętych 3–4, 31-004 Kraków',godziny:[['Poniedziałek, wtorek, środa i piątek','7:40–15:30'],['Czwartek','8:00–15:30']],url:'https://www.bip.krakow.pl/?bip_id=181&dok_id=123227'},
+  ewa:{adres:'ul. Wieniawska 14, 20-071 Lublin',godziny:[['Poniedziałek i wtorek','7:45–16:45'],['Środa–piątek','7:45–15:15']],url:'https://mopr.lublin.eu/poradnik/dodatek-elektryczny-dla-gospodarstw-domowych'},
+  kacper:{adres:'ul. Nowe Ogrody 8/12, 80-803 Gdańsk',godziny:[['Poniedziałek, wtorek i czwartek','8:00–16:00'],['Środa','8:00–17:00'],['Piątek','8:00–15:00']],url:'https://bip.gdansk.pl/urzad-miejski'},
+  stanislaw:{adres:'ul. Suchedniowska 3, 26-010 Bodzentyn',godziny:[['Poniedziałek','8:00–16:00'],['Wtorek–piątek','7:15–15:15']],url:'https://www.bodzentyn.pl/index.php/kontakt'}
+ };
+ function htmlWizyta(){
+  const urz=typeof OS!=='undefined'?URZEDY[OS.id]:null;
+  if(!urz)return '<p>Sprawdź adres i godziny przyjęć w swoim urzędzie.</p>';
+  return `<p lang="pl" data-t="0">${esc(OS.urzad)}<br>${esc(urz.adres)}</p>
+   <h3>Godziny przyjęć</h3><ul>${urz.godziny.map(([dzien,czas])=>`<li><span>${dzien}</span> <span data-t="0">${czas}</span></li>`).join('')}</ul>
+   <p>Przed wizytą sprawdź, czy ten urząd załatwia Twoją sprawę i czy trzeba się umówić.</p>
+   <a href="${esc(urz.url)}" target="_blank" rel="noopener noreferrer">Sprawdź informacje na stronie urzędu <span class="ai-sr">(otwiera się w nowej karcie)</span></a>`;
+ }
+ function htmlPomoc(){
+  return `${window.Ekrany&&window.Ekrany.konsultant?`<button type="button" class="ai-row" data-a="konsultant"><b>Porozmawiaj z konsultantem</b><small>Zadzwoń lub napisz do pomocy mObywatela.</small></button>`:`<a class="ai-row" href="tel:${INFOLINIA_TEL}"><b>Zadzwoń na infolinię mObywatela</b><small>${INFOLINIA}, odbierze człowiek</small></a>`}
+   <button type="button" class="ai-row" data-a="wizyta"><b>Załatw w urzędzie</b><small>Adres i godziny przyjęć</small></button>
    ${window.Ekrany&&window.Ekrany.bliscy?'<button type="button" class="ai-row" data-a="bliscy"><b>Pomoc bliskiej osoby</b><small>Upoważnij kogoś do konkretnej sprawy, bez podawania hasła</small></button>':''}
    <button type="button" class="ai-row" data-a="info"><b>Co potrafi asystent AI</b><small>Czego nie zrobi i dokąd idą dane rozmowy</small></button>`}
  function pokazPomoc(){arkusz('Pomoc',htmlPomoc(),el=>{
   const b=el.querySelector('[data-a="bliscy"]');if(b)b.onclick=()=>pokazEkran('bliscy');
   const k=el.querySelector('[data-a="konsultant"]');if(k)k.onclick=()=>pokazEkran('konsultant');
+  el.querySelector('[data-a="wizyta"]').onclick=()=>arkusz('Załatw w urzędzie',htmlWizyta());
   el.querySelector('[data-a="info"]').onclick=pokazInfo;
  })}
  /* ekran z rejestru Ekrany pokazany w arkuszu, bez wychodzenia z rozmowy */
@@ -183,7 +198,7 @@
  }
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(opisz))).observe(chat,{childList:true,subtree:true});
 
- /* ---------- rejestr ekranów (ux1 pokazuje je w zakładce Moje dane) ---------- */
+ /* ---------- rejestr ekranów (pokazuje je zakładka Ustawienia) ---------- */
  window.Ekrany=window.Ekrany||{};
  window.Ekrany['asystent-info']={tytul:'Co potrafi asystent AI',opis:'Co załatwi, czego nie zrobi i dokąd idą dane rozmowy',render(el){el.innerHTML='<div class="ai-info">'+htmlInfo()+'</div>'}};
 

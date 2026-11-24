@@ -11,11 +11,17 @@ const imieNazw=()=>OS.imie+' '+OS.nazwisko;
 const MIEJSCOWNIK={'Elbląg':'w Elblągu','Gdańsk':'w Gdańsku','Warszawa':'w Warszawie','Kraków':'w Krakowie','Lublin':'w Lublinie','Bodzentyn':'w Bodzentynie'};
 const wMiejscu=m=>MIEJSCOWNIK[m]||'w miejscowości '+m;
 const maskPesel=p=>p.slice(0,6)+'•••'+p.slice(9);
-/* dane kafelka danej osoby dla scenariusza k (pierwszy pasujący) */
-function daneKafla(k,n){const t=TILES.filter(x=>(x.k0||x.k)===k&&x.dane);if(n&&t.length>1){const m=t.find(x=>norm(x.dane.tytul||'').split(/\s+/).some(w=>w.length>=3&&n.includes(w.slice(0,5))));if(m)return m.dane}return t.length?t[0].dane:null}
+/* dane kafelka danej osoby dla scenariusza k (pierwszy pasujący); scisle: bez dopasowania do słowa n zwraca null zamiast pierwszego kafelka */
+function daneKafla(k,n,scisle){const t=TILES.filter(x=>(x.k0||x.k)===k&&x.dane);if(n&&(scisle||t.length>1)){const m=t.find(x=>norm(x.dane.tytul||'').split(/\s+/).some(w=>w.length>=3&&n.includes(w.slice(0,5))));if(m||scisle)return m?m.dane:null}return t.length?t[0].dane:null}
+/* sprawa w Stanie zasiana z kafelka (dzis.js: id „kafelek-<numer>”) */
+const sprawaKafla=d=>{const i=TILES.findIndex(t=>t.dane===d);return i<0?null:window.Stan?.sprawa('kafelek-'+i)||null};
+/* nieopłacony mandat tej osoby albo null */
+const mandatDoZaplaty=()=>{const d=daneKafla('pay','mandat',true);return d&&sprawaKafla(d)?.status!=='zakonczona'?d:null};
 /* dd.mm.rrrr -> RRRR-MM-DD */
 const isoZ=s=>{const m=/(\d{2})\.(\d{2})\.(\d{4})/.exec(s||'');return m?m[3]+'-'+m[2]+'-'+m[1]:''};
 const dniDo=s=>{const i=isoZ(s);if(!i)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(i+'T00:00:00')-t)/864e5)};
+/* termin odpowiedzi na wezwanie: 7 dni od odebrania pisma (bez daty odebrania: d.dni od dzisiaj) */
+const terminPisma=d=>{const n=dniDo(d.odebrane);return n==null?dPlus(d.dni):dPlus(n+7)};
 let SEQ=0;
 const idSpr=p=>p+'-'+OS.id+'-'+Date.now().toString(36)+(++SEQ);
 const nrSpr=p=>p+'/'+ROK_BIEZ+'/'+(100+Math.floor(Math.random()*900))+' '+(100+Math.floor(Math.random()*900));
@@ -34,29 +40,165 @@ function zapiszSprawePesel(id,dni=0){
  if(dni)zapiszSprawe({id,tytul:peselCofniecieTytul,status:'w-toku',termin:dIso(dni),nastepnyKrok:'PESEL zastrzeże się znowu sam '+dPlus(dni),kategoria:'bezpieczenstwo'});
  else zapiszSprawe({id,tytul:peselTytul,status:'zakonczona',nastepnyKrok:'Przed kredytem cofnij zastrzeżenie na kilka dni',kategoria:'bezpieczenstwo'});
 }
-function openPesel(back,backLabel,feedback=''){
+/* punkty karne: te same dane w czacie (S.punkty) i na ekranie z karty prawa jazdy (openPunkty) */
+function punktyKarta(p){
+ return {rows:[['Ostatnie wykroczenie',p.wykroczenie],['Wygasają',mandatDoZaplaty()?'rok po opłaceniu mandatu':p.wygasaja],['Limit',p.limit+' pkt'+(p.limitDo?' do '+p.limitDo:'')]],
+  note:(p.proba?p.proba+' ':'')+'Punkty wygasają po roku od opłacenia mandatu.'};
+}
+function openPunkty(back,backLabel){
+ const p=DOC('pj')?.punkty;if(!p)return;
+ const k=punktyKarta(p),m=p.ile?mandatDoZaplaty():null;
+ const det=openDetail('Punkty karne',`<section class="ui direct-detail">${hd('clock',p.ile?'Punkty karne: '+p.ile+' z '+p.limit:'Nie masz punktów karnych')}
+  <div class="rows">${rowsH(p.ile?k.rows:[['Limit',p.limit+' pkt']])}</div>${p.ile?`<div class="note">${k.note}</div>`:''}${srcH('CEPiK, stan na '+today())}
+  <div class="actions">${m?`<button type="button" class="btn primary" data-a="mandat">Zapłać mandat ${m.kwotaKr}</button>`:''}<button type="button" class="btn ghost" data-a="ask">Zapytaj asystenta</button></div>
+ </section>`,{back,backLabel});
+ const zamknij=()=>det.classList.remove('on');
+ det.querySelector('[data-a="mandat"]')?.addEventListener('click',()=>{if(!document.documentElement.classList.contains('tryb-prosty'))zamknij();zaplacNaleznosc(m,'Chcę zapłacić mandat')});
+ det.querySelector('[data-a="ask"]').onclick=()=>{zamknij();startTopic('Ile mam punktów karnych?',()=>S.punkty())};
+}
+/* ---------- pismo z e-Doręczeń: najpierw treść i termin, potem „Odpowiedz” albo „Wyjaśnij z asystentem” ---------- */
+const prosty=()=>document.documentElement.classList.contains('tryb-prosty');
+function oznaczPrzeczytane(d){
+ const s=sprawaKafla(d);if(!s||!window.Stan)return;
+ const p=Stan.get('przeczytane')||[];if(p.indexOf(s.id)<0)Stan.set('przeczytane',p.concat(s.id));
+}
+function openPismo(d){
+ oznaczPrzeczytane(d);
+ const kafel=TILES.find(t=>t.dane===d);
+ const wiersze=[['Nadawca',d.nadawca],...(d.odebrane?[['Odebrane',d.odebrane]]:[]),...(!d.informacyjne&&d.dni?[['Odpowiedź do',terminPisma(d)]]:[])];
+ const pouczenie=d.informacyjne?`<p class="pismo-nic">${svg('check')}<span>${d.odwolanie||'To informacja. Nic nie musisz robić.'}</span></p>`:'';
+ const akcje=(d.informacyjne?'<button type="button" class="btn primary" data-a="gotowe">Gotowe</button>':'<button type="button" class="btn primary" data-a="odpowiedz">Odpowiedz</button>')+
+  (prosty()?'':'<button type="button" class="btn ghost" data-a="wyjasnij">Wyjaśnij z asystentem</button>');
+ const det=openDetail('Pismo',`<section class="ui direct-detail pismo">${hd('mail',d.tytul)}
+  <div class="rows">${rowsH(wiersze)}</div>
+  <div class="body"><p>${d.tresc}</p></div>${pouczenie}
+  <button type="button" class="btn ghost pismo-or" data-a="oryginal">${svg('doc')}Pokaż oryginał pisma</button>
+  <div class="actions">${akcje}</div>
+  ${srcH('e-Doręczenia, skrzynka w mObywatelu')}
+ </section>`);
+ const zamknij=det.querySelector('#dclose').onclick;
+ const doRozmowy=(q,fn)=>{zamknij();window.KONTEKST_TEMATU='Ekran pisma z e-Doręczeń. Nadawca: '+d.nadawca+'. Tytuł: '+d.tytul+(d.odebrane?'. Odebrane: '+d.odebrane:'')+'.';startTopic(q,fn);window.KONTEKST_TEMATU=null};
+ det.querySelector('[data-a="gotowe"]')?.addEventListener('click',zamknij);
+ det.querySelector('[data-a="odpowiedz"]')?.addEventListener('click',()=>doRozmowy('Chcę odpowiedzieć na pismo',()=>S.letter(d,{odpowiedz:true})));
+ det.querySelector('[data-a="wyjasnij"]')?.addEventListener('click',()=>doRozmowy(kafel?.q||'Co jest w tym piśmie?',()=>S.letter(d)));
+ det.querySelector('[data-a="oryginal"]').onclick=()=>pokazOryginal(d);
+}
+/* oryginał: w pokazie odtworzenie treści pisma; w usłudze plik PDF z e-Doręczeń */
+function pokazOryginal(d){
+ openDetail('Oryginał pisma',`<article class="oryginal">
+  <p class="or-nad"><b>${d.nadawca}</b></p>${d.odebrane?`<p class="or-data">${d.odebrane}</p>`:''}
+  <p class="or-adr">${imieNazw()}<br>${OS.moje?.adres||''}</p>
+  <h3>${d.tytul}</h3><p>${d.tresc}</p>${d.odwolanie?`<p><b>Pouczenie</b></p><p>${d.odwolanie}</p>`:''}
+  <p class="or-podp">Dokument podpisany elektronicznie</p></article>
+  <p class="or-uwaga">To prototyp: odtworzenie treści pisma. W usłudze tu otworzy się plik PDF z e-Doręczeń.</p>`,{back:()=>openPismo(d),backLabel:'Wróć do pisma'});
+}
+/* załączniki odpowiedzi: lista plików ze szkicu, każdy z podglądem, możliwość odznaczenia i dodania własnego pliku */
+const zalacznikiZeSzkicu=d=>{const m=/Załączniki:\s*([^<]*?)\.?\s*$/.exec(d.szkic||'');return m?m[1].split(/,\s*/).filter(Boolean):[]};
+function podgladPliku(nazwa){
+ openDetail('Podgląd pliku',`<article class="oryginal"><p class="or-nad"><b>${esc(nazwa)}</b></p>
+  <p><span>Plik:</span> <b>${esc(nazwa)}.pdf</b></p><p><span>Skąd:</span> <b>pliki na telefonie</b></p></article>
+  <p class="or-uwaga">To prototyp: przykładowy podgląd. W usłudze zobaczysz tu cały plik.</p>`,{backLabel:'Wróć do rozmowy'});
+}
+async function wyborZalacznikow(d){
+ const pliki=zalacznikiZeSzkicu(d);
+ const li=(nazwa,i)=>`<li><label><input type="checkbox" checked data-plik="${i}"><span>${esc(nazwa)}</span></label><button type="button" class="zal-pod" data-pod="${i}">Podgląd</button></li>`;
+ const c=await card(`<div class="ui zal" data-bez-oceny>${hd('doc','Załączniki do odpowiedzi')}
+  <p class="zal-z">Pliki z telefonu. Zaznacz te, które chcesz wysłać.</p>
+  <ul class="zal-l">${pliki.map(li).join('')}</ul>
+  <label class="btn ghost zal-dodaj">Dodaj plik z telefonu<input type="file" multiple accept="application/pdf,image/*"></label>
+  <div class="actions"><button type="button" class="btn primary" data-a="dalej">Dalej</button></div></div>`);
+ const lista=c.querySelector('.zal-l'),nazwy=pliki.slice(),url={};
+ const podepnij=()=>lista.querySelectorAll('[data-pod]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pod;if(url[i])window.open(url[i],'_blank','noopener');else podgladPliku(nazwy[i])});
+ podepnij();
+ c.querySelector('input[type=file]').onchange=e=>{
+  [...e.target.files].forEach(f=>{const i=nazwy.length;nazwy.push(f.name);url[i]=URL.createObjectURL(f);lista.insertAdjacentHTML('beforeend',li(f.name,i))});
+  e.target.value='';podepnij();
+ };
+ c.querySelector('[data-a="dalej"]').onclick=()=>{
+  const wybrane=[...lista.querySelectorAll('[data-plik]')].filter(x=>x.checked).map(x=>nazwy[+x.dataset.plik]);
+  lista.querySelectorAll('input').forEach(x=>x.disabled=true);
+  c.querySelector('.zal-dodaj').hidden=true;c.querySelector('.actions').remove();
+  act(()=>S.letterWyslij(d,wybrane));
+ };
+}
+/* ---------- płatność (ePłatności): ta sama treść w czacie (S.pay) i na ekranie Widoku prostego (openPlatnosc) ----------
+   Najpierw kwota, odbiorca i tytuł (jak w aplikacji banku), potem wybór metody: BLIK, karta, Apple Pay, Google Pay (gov.pl, 03.11.2026). */
+const METODY_PLATNOSCI=['BLIK','Karta płatnicza','Apple Pay','Google Pay'];
+const platnoscH=d=>`<strong>Zapłacisz ${d.kwotaKr}</strong><span class="cc-odb"><span>Odbiorca:</span> <span>${d.organ}</span></span><span class="cc-odb"><span>Za co:</span> <span>${d.tytul}</span></span>`;
+const metodyH=dom=>{const id='metoda-'+ ++SEQ;return `<label class="cc-wybor" for="${id}"><span>Metoda płatności</span><select id="${id}" data-metoda>${METODY_PLATNOSCI.map(m=>`<option value="${m}"${m===dom?' selected':''}>${m}</option>`).join('')}</select></label>`};
+const wierszePlatnosci=d=>[['Za co',d.tytul],...(d.rata?[['Szczegóły',d.rata]]:[]),['Kwota',d.kwota],['Termin',dPlus(d.dni)],['Odbiorca',d.organ]];
+/* zapis wyniku: sprawa z kafelka (jeśli jest) przechodzi do „Zakończone” z numerem potwierdzenia */
+function zaplacono(d,metoda){
+ const s=sprawaKafla(d),nr=nrSpr('EP'),m=metoda||d.metoda||'BLIK';
+ return {nr,rows:[['Kwota',d.kwota],['Odbiorca',d.organ],['Metoda',m],['Potwierdzenie',nr],['Prowizja','brak']],
+  sprawa:{id:s?.id||idSpr('platnosc'),tytul:s?.tytul||d.tytul+': zapłacono',status:'zakonczona',numer:nr,nastepnyKrok:'Zapłacone, nic więcej nie trzeba.',kategoria:s?.kategoria||'platnosci'}};
+}
+/* Widok prosty: płatność jako zwykły ekran, bez czatu i bez wprowadzenia o asystencie AI */
+function openPlatnosc(d,back,backLabel){
+ const det=openDetail('Płatność',`<section class="ui direct-detail cc platnosc">${hd('coin',d.tytul)}
+  <p class="cc-sum">${platnoscH(d)}</p>
+  <div class="rows">${rowsH(wierszePlatnosci(d).filter(r=>!['Za co','Odbiorca','Kwota'].includes(r[0])))}</div>${d.uwaga?`<div class="note">${d.uwaga}</div>`:''}
+  <div class="cc-eff">${svg('alert')}<span>Po zapłacie nie da się jej cofnąć. Zwrot możliwy tylko przez urząd.</span></div>
+  ${metodyH(d.metoda)}
+  <div class="actions"><button type="button" class="btn primary" data-a="zaplac">Zapłać ${d.kwotaKr}</button><button type="button" class="btn ghost" data-a="nie">Nie płać</button></div>
+  ${srcH('ePłatności, stan na '+today())}
+ </section>`,{back,backLabel});
+ const zamknij=det.querySelector('#dclose').onclick;
+ det.querySelector('[data-a="nie"]').onclick=zamknij;
+ const ok=det.querySelector('[data-a="zaplac"]');
+ ok.onclick=async()=>{
+  ok.disabled=true;
+  if(!await faceid({anuluj:true})){ok.disabled=false;ok.focus();return}
+  const p=zaplacono(d,det.querySelector('[data-metoda]').value);
+  window.Stan?.dodajSprawe(p.sprawa);
+  const box=det.querySelector('.platnosc');
+  box.innerHTML=`${hd('check','Zapłacono')}<p class="pesel-status ok" role="status">${svg('check')}<b>Zapłacono ${d.kwotaKr}</b></p><div class="rows">${rowsH(p.rows)}</div>${srcH('ePłatności, godz. '+now())}
+   <div class="actions"><button type="button" class="btn primary" data-a="gotowe">Gotowe</button></div>`;
+  const g=box.querySelector('[data-a="gotowe"]');g.onclick=zamknij;g.focus({preventScroll:true});
+ };
+}
+/* jedno wejście do płatności z kart i ekranów: Widok prosty -> ekran, poza nim -> karta w rozmowie */
+function zaplacNaleznosc(d,q){
+ if(document.documentElement.classList.contains('tryb-prosty'))return openPlatnosc(d);
+ startTopic(q||'Chcę zapłacić: '+d.tytul,()=>S.pay(d));
+}
+/* ekran Zastrzeż PESEL. Stany: niezastrzeżony (Zastrzeż), zastrzeżony (status i „Muszę wziąć kredyt”), cofanie (wybór czasu).
+   o.sukces: właśnie się udało, więc główną akcją jest „Gotowe”; o.cofnij: od razu wybór czasu cofnięcia. */
+function openPesel(back,backLabel,feedback='',o={}){
  const reserved=peselZastrzezony();
  const temporary=OFF.peselDo>Date.now();
+ const cofanie=reserved&&!!o.cofnij;
  const status=reserved?(OFF.uniew?'Zastrzeżony z urzędu':'Zastrzeżony'):'Niezastrzeżony';
  const until=temporary?new Date(OFF.peselDo).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'}):'';
- const choice=reserved?`<p>W tym czasie bank może udzielić kredytu na Twój PESEL. Po upływie wybranego czasu numer zastrzeże się automatycznie.</p>
-  <label for="pesel-days">Na jak długo cofnąć zastrzeżenie?</label>
-  <select id="pesel-days"><option value="">Wybierz czas</option><option value="1">1 dzień</option><option value="3">3 dni</option><option value="7">Tydzień</option></select>`
+ const tytul=cofanie?'Cofnij zastrzeżenie PESEL':reserved?'PESEL zastrzeżony':'Zastrzeż PESEL';
+ const opis=cofanie?`<label for="pesel-days">Na jak długo cofnąć zastrzeżenie?</label>
+  <select id="pesel-days"><option value="">Wybierz czas</option><option value="1">1 dzień</option><option value="3">3 dni</option><option value="7">Tydzień</option></select>
+  <p>W wybranym czasie bank może udzielić kredytu na Twój PESEL. Potem numer zastrzeże się sam.</p>`
+  :reserved?'<p>Nikt nie weźmie kredytu ani pożyczki na Twój numer PESEL. Przed własnym kredytem cofniesz zastrzeżenie na kilka dni.</p>'
   :'<p>Zastrzeżenie chroni przed wykorzystaniem Twojego numeru PESEL do wzięcia kredytu lub pożyczki. Możesz je później cofnąć.</p>';
- const det=openDetail('Zastrzeż PESEL',`<section class="ui direct-detail">
+ const akcje=cofanie?'<button type="button" class="btn primary" data-pesel-confirm disabled>Cofnij zastrzeżenie czasowo</button><button type="button" class="btn ghost" data-pesel-back>Anuluj</button>'
+  :reserved?'<button type="button" class="btn primary" data-pesel-done>Gotowe</button><button type="button" class="btn ghost" data-pesel-credit>Muszę wziąć kredyt</button>'
+  :o.sukces?'<button type="button" class="btn primary" data-pesel-done>Gotowe</button><button type="button" class="btn ghost" data-pesel-confirm>Zastrzeż PESEL</button>'
+  :'<button type="button" class="btn primary" data-pesel-confirm>Zastrzeż PESEL</button><button type="button" class="btn ghost" data-pesel-done>Anuluj</button>';
+ const det=openDetail(tytul,`<section class="ui direct-detail">
   <p>Tryb demonstracyjny. Pokaz korzysta z przykładowych danych w tej przeglądarce.</p>
+  ${feedback?`<p role="status" class="pesel-status${o.sukces?' ok':''}">${o.sukces?svg('check'):''}<b>${feedback}</b></p>`:''}
   <div class="rows">${rowsH([['Status PESEL',status],['PESEL',maskPesel(OS.moje.pesel)],...(until?[['Ponowne zastrzeżenie',until]]:[])])}</div>
-  ${feedback?`<p role="status">${feedback}</p>`:''}${choice}
-  <div class="actions"><button type="button" class="btn primary" data-pesel-confirm ${reserved?'disabled':''}>${reserved?'Cofnij zastrzeżenie czasowo':'Zastrzeż PESEL'}</button><button type="button" class="btn ghost" data-pesel-cancel>Anuluj</button></div>
+  ${opis}
+  <div class="actions">${akcje}</div>
   <button type="button" class="btn ghost" data-pesel-help>Zapytaj asystenta o zastrzeżenie PESEL</button>
  </section>`,{back,backLabel});
- const days=det.querySelector('#pesel-days'),confirm=det.querySelector('[data-pesel-confirm]');
+ const days=det.querySelector('#pesel-days'),confirm=det.querySelector('[data-pesel-confirm]'),zamknij=det.querySelector('#dclose').onclick;
  if(days)days.onchange=()=>{confirm.disabled=!days.value};
- det.querySelector('[data-pesel-cancel]').onclick=det.querySelector('#dclose').onclick;
+ det.querySelector('[data-pesel-done]')?.addEventListener('click',zamknij);
+ det.querySelector('[data-pesel-credit]')?.addEventListener('click',()=>{openPesel(back,backLabel,'',{cofnij:true});det.querySelector('#pesel-days')?.focus()});
+ det.querySelector('[data-pesel-back]')?.addEventListener('click',()=>openPesel(back,backLabel));
+ if(o.sukces)det.querySelector('[data-pesel-done]')?.focus({preventScroll:true});
  det.querySelector('[data-pesel-help]').onclick=()=>{
   det.classList.remove('on');
   startTopic('Co daje zastrzeżenie PESEL?',()=>say('Zastrzeżenie chroni przed wykorzystaniem Twojego numeru do wzięcia kredytu lub pożyczki. Nadal możesz korzystać z opieki zdrowotnej i załatwiać sprawy urzędowe. Aby zmienić status, wróć do usługi Zastrzeż PESEL.'));
  };
+ if(!confirm)return;
  confirm.onclick=async()=>{
   confirm.disabled=true;
   const duration=Number(days?.value||0);
@@ -68,7 +210,7 @@ function openPesel(back,backLabel,feedback=''){
   if(reserved===peselZastrzezony()){
    ustawZastrzezeniePesel(duration);
    zapiszSprawePesel(idSpr(duration?'peselodb':'pesel'),duration);
-   openPesel(back,backLabel,duration?'Zastrzeżenie cofnięte czasowo.':'PESEL zastrzeżony.');
+   openPesel(back,backLabel,duration?'Zastrzeżenie cofnięte czasowo.':'PESEL zastrzeżony.',{sukces:true});
   }else openPesel(back,backLabel,'Status PESEL się zmienił. Sprawdź go przed podjęciem decyzji.');
  };
 }
@@ -362,24 +504,31 @@ const S={
   c.querySelectorAll('.it').forEach(b=>b.onclick=()=>act(()=>{const x=TILES[+b.dataset.i];addUser(x.h);S[x.k]()}));
  },
  /* ---------- pisma z urzędu ---------- */
- async letter(dane){
+ /* o.odpowiedz: użytkownik przeczytał już pismo na ekranie (openPismo), więc od razu szkic i załączniki */
+ async letter(dane,o={}){
   const d=dane||daneKafla('letter');
   if(!d){await say('W skrzynce nie masz nowych pism z urzędów.');return}
   window.ZRODLO_ODP=d.nadawca+', skrzynka e-Doręczeń';
-  await info({icon:'mail',title:d.tytul,source:d.nadawca+(d.odebrane?', odebrane '+d.odebrane:''),body:d.tresc+(d.dni&&!d.informacyjne?' Termin: <b>7 dni od odebrania, czyli do '+dPlus(d.dni)+'</b>.':'')});
+  if(!o.odpowiedz)await info({icon:'mail',title:d.tytul,source:d.nadawca+(d.odebrane?', odebrane '+d.odebrane:''),body:d.tresc+(d.dni&&!d.informacyjne?' Termin: <b>7 dni od odebrania, czyli do '+terminPisma(d)+'</b>.':'')});
   if(d.informacyjne){
    await say(d.odwolanie||'To informacja. Nic nie musisz robić.');
    const n=dniDo((/do (\d{2}\.\d{2}\.\d{4})/.exec(d.odwolanie||'')||[])[1]);
    chips((n&&n>3?[{label:'Przypomnij '+dKr(n-3),go:()=>przypomnienie(dPlus(n-3)+', 9:00')}]:[]).concat([{label:'Dziękuję'}]));
    return;
   }
-   const id=idSpr('pismo');
-   await confirmCard({icon:'mail',title:'Wysyłka przez e-Doręczenia',source:'Do: '+d.nadawca,rows:[['Załączniki',d.zalaczniki],['Podpis','podpis zaufany']],label:'Podpisz i wyślij',
-    streszczenie:'<strong>Szkic odpowiedzi</strong><br><span style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">'+d.szkic+'</span>',body:d.szkic,
-    skutek:'Urząd dostanie pismo od razu, a Ty dowód doręczenia. Termin będzie dotrzymany.',
-    decyduje:d.nadawca,oplata:'bezpłatnie',odwracalne:false,
-    then:()=>{result({title:'Pismo doręczone',source:'e-Doręczenia, dowód otrzymania',rows:[['Dowód otrzymania','godz. '+now()],['Sprawa','w Moich sprawach']]});
-     zapiszSprawe({id,tytul:'Odpowiedź: '+d.tytul,status:'w-toku',numer:nrSpr('ED'),nastepnyKrok:'Czekasz na odpowiedź urzędu',kategoria:'podatki'})}});
+  await say('Przygotowałem szkic odpowiedzi. Najpierw sprawdź, które pliki dołączyć.');
+  await wyborZalacznikow(d);
+ },
+ /* wysyłka po wyborze załączników: szkic z listą wybranych plików */
+ async letterWyslij(d,pliki){
+  const id=idSpr('pismo');
+  const szkic=d.szkic.replace(/<br><br>Załączniki:[^<]*$/,'')+(pliki.length?'<br><br>Załączniki: '+pliki.map(esc).join(', ')+'.':'');
+  await confirmCard({icon:'mail',title:'Wysyłka przez e-Doręczenia',source:'Do: '+d.nadawca,rows:[['Załączniki',pliki.length?pliki.map(esc).join(', '):'brak'],['Podpis','podpis zaufany']],label:'Podpisz i wyślij',
+   streszczenie:'<strong>Szkic odpowiedzi</strong><br><span style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">'+szkic+'</span>',body:szkic,
+   skutek:'Urząd dostanie pismo od razu, a Ty dowód doręczenia. Termin będzie dotrzymany.',
+   oplata:'bezpłatnie',odwracalne:false,
+   then:()=>{result({title:'Pismo doręczone',source:'e-Doręczenia, dowód otrzymania',rows:[['Dowód otrzymania','godz. '+now()],['Sprawa','w Moich sprawach']]});
+    zapiszSprawe({id,tytul:'Odpowiedź: '+d.tytul,status:'w-toku',numer:nrSpr('ED'),nastepnyKrok:'Czekasz na odpowiedź urzędu',kategoria:'podatki'})}});
  },
  /* ---------- pojazdy ---------- */
  async oc(dane){
@@ -403,17 +552,20 @@ const S={
  },
  /* ---------- płatności ---------- */
  async pay(dane,n){
-  const d=dane||daneKafla('pay',n);
-  if(!d){await say('Nie widzę teraz żadnych płatności do zrobienia.');return}
-  const id=idSpr('platnosc');
-  await confirmCard({icon:'coin',title:d.tytul,source:'ePłatności, '+d.organ,rows:[['Za',d.rata],['Kwota',d.kwota],['Termin',dPlus(d.dni)],['Płatność',d.metoda]],note:d.uwaga||'',label:'Zapłać '+d.kwotaKr,
-   streszczenie:imieNazw()+' · Zapłacisz '+d.kwotaKr+' dla: '+d.organ+'.',
-   skutek:'Pieniądze zejdą z konta od razu. Potwierdzenie zapłaty zostanie w Moich sprawach.',
-   oplata:'bez prowizji',odwracalne:false,
-   then:()=>{const nr=nrSpr('EP');result({title:'Zapłacono',source:'ePłatności',rows:[['Kwota',d.kwota],['Potwierdzenie',nr],['Prowizja','brak']]});
-    zapiszSprawe({id,tytul:d.tytul+': zapłacono',status:'zakonczona',numer:nr,kategoria:'platnosci'})}});
+  const scisle=n==='mandat',d=dane||daneKafla('pay',n,scisle);
+  if(!d){await say(scisle?'Nie widzę nieopłaconego mandatu w ePłatnościach.':'Nie widzę teraz żadnych płatności do zrobienia.');return}
+  await say('Sprawdziłem należność w ePłatnościach. Wybierz metodę i potwierdź płatność.');
+  await confirmCard({icon:'coin',title:d.tytul,source:'ePłatności, stan na '+today(),rows:wierszePlatnosci(d),note:d.uwaga||'',
+   label:'Zapłać '+d.kwotaKr,labelAnuluj:'Nie płać',streszczenie:platnoscH(d),dodatek:metodyH(d.metoda),
+   skutek:'Po zapłacie nie da się jej cofnąć. Zwrot możliwy tylko przez urząd.',
+   oplata:'prowizja: brak',odwracalne:false,
+   then:c=>{const p=zaplacono(d,c?.querySelector('[data-metoda]')?.value);result({title:'Zapłacono',source:'ePłatności, godz. '+now(),rows:p.rows,sprawa:p.sprawa})}});
  },
  /* ---------- podejrzany SMS ---------- */
+ async oszust(){
+  await say('Nie podawaj nikomu przez telefon danych, kodów ani haseł. Bank, policja i urząd nie proszą o nie. Zastrzeż PESEL, żeby nikt nie wziął kredytu na Twoje dane.');
+  chips([{label:'Zastrzeż PESEL',go:S.pesel},{label:'Sprawdź SMS',go:S.sms}]);
+ },
  async sms(){
   await say('Wklej treść albo zrzut ekranu wiadomości.');
   chips([{label:'Wklej z SMS-a',say:'„Poczta: paczka zatrzymana z powodu braku opłaty 1,20 zł. Opłać: poczta-dostawa24.top/pl”',go:S.sms2}]);
@@ -433,13 +585,17 @@ const S={
     await say('Zgłosiłem stronę do CERT Polska. Prześlij jeszcze tego SMS-a na bezpłatny numer <b>8080</b>, wtedy operatorzy szybciej zablokują nadawcę.')}});
  },
  /* ---------- kierowca ---------- */
+ async wiek(){
+  await say('Pokaż ekran „Tylko wiek (18+)”: zdjęcie, imię i informację, że masz ukończone 18 lat. Bez PESEL-u, daty urodzenia i numeru dowodu.');
+  chips([{label:'Pokaż tylko wiek (18+)',go:()=>{exitChat();openWiek()}}]);
+ },
  async punkty(){
   const pj=DOC('pj'),p=pj&&pj.punkty;
   if(!p){await say('Nie masz prawa jazdy w mObywatelu, więc nie widzę punktów karnych.');return}
   if(!p.ile){await info({icon:'clock',tone:'ok',title:'Nie masz punktów karnych',source:'CEPiK, stan na '+today(),rows:[['Limit',p.limit+' pkt']]});return}
-  await info({icon:'clock',title:'Punkty karne: '+p.ile+' z '+p.limit,source:'CEPiK, stan na '+today(),rows:[['Ostatnie wykroczenie',p.wykroczenie],['Wygasają',p.wygasaja],['Limit',p.limit+' pkt'+(p.limitDo?' do '+p.limitDo:'')]],
-   note:(p.proba?p.proba+' ':'')+'Punkty wygasają po roku od opłacenia mandatu.'});
-  if(daneKafla('pay','mandat')){
+  const k=punktyKarta(p);
+  await info({icon:'clock',title:'Punkty karne: '+p.ile+' z '+p.limit,source:'CEPiK, stan na '+today(),rows:k.rows,note:k.note});
+  if(mandatDoZaplaty()){
    await say('Punkty są już wpisane. Mandat jest jeszcze nieopłacony. Zapłacić go teraz?');
    chips([{label:'Zapłać mandat',go:()=>S.pay(null,'mandat')},{label:'Nie teraz'}]);
   }
@@ -606,6 +762,7 @@ function route(t){
  if(/pokaz.*(auto|pojazd|samoch)/.test(n)&&POJ())return S.docShow('auto');
  if(/pokaz.*(kdr|duzej rodziny)/.test(n)&&DOC('kdr'))return S.docShow('kdr');
  if(/legitymacj/.test(n))return S.legitymacja();
+ if(/18 lat|pelnolet|osiemnast|\bwiek\b/.test(n)&&!/klient|kogos|czyj|przyjm/.test(n))return S.wiek();
  if(/dowod.*(waz|traci)|waznosc dowodu/.test(n))return S.dowodWaz();
  if(/odblok\w*.*pesel|pesel.*(odblok|na chwil)|cofn\w* zastrz/.test(n))return S.peselOdblokuj();
  if(/zastrz.*pesel/.test(n))return S.pesel();
@@ -617,10 +774,16 @@ function route(t){
  if(/kupuj|uzywan|historia pojazdu|sprawdz (auto|samoch)|kupic auto/.test(n))return S.auto();
  if(/urodzil|urodzi|noworod|urodzenie/.test(n))return S.dziecko();
  if(/800/.test(n)&&typeof S.wznow800==='function')return S.wznow800();
+ /* „pesel” z literówką w czasowniku („zastszec pesel”) i telefon od oszusta: najpierw zastrzeżenie, nie analiza SMS-a */
+ if(/\bpesel/.test(n)&&!/kto.*(sprawdz|weryfik)|histori/.test(n))return S.pesel();
+ if(/oszust|dzwonil/.test(n)&&!/sms|wiadomosc|mail|link/.test(n))return S.oszust();
  if(/sms|phishing|oszust|dziwn|podejrzan/.test(n))return S.sms();
  if(/recept/.test(n))return /mam[aey]\b|mamy|matk|tat|ojc|bliski|podopieczn/.test(n)?S.receptyMamy():S.recepty();
  if(/pomoc blisk|upowazn|pelnomocn|bliskiej osob/.test(n))return ekran('bliscy')||S.receptyMamy();
  if(/kto.*(sprawdzal|weryfikowal)|moje dane|udostepni/.test(n))return ekran('dostep')||S.fallback();
+ if(/ustawieni|motyw|ciemn\w* (tryb|motyw)|tryb ciemny|tryb nocny/.test(n))return ekran('wyglad')||S.fallback();
+ if(/(zmien|zmiana|ustaw)\w* jezyk|jezyk aplikacji|zmien language/.test(n))return ekran('jezyk')||S.fallback();
+ if(/powiadomieni/.test(n))return ekran('powiadomienia')||S.fallback();
  if(/emerytur/.test(n))return S.emerytura();
  if(/glosow|wybor|obwod/.test(n))return S.glosowanie();
  if(/egipt|wyjazd|wakacj|paszport|za granic/.test(n))return S.wyjazd();

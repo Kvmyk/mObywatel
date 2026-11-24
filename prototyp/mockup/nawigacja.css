@@ -29,6 +29,7 @@ h1.title{cursor:default}
 .phone #bnav::before{content:"";position:absolute;z-index:-1;inset:6px 8px max(8px,calc(env(safe-area-inset-bottom,0px) - 2px));border-radius:1.625rem;background:var(--surface);box-shadow:inset 0 0 0 1px var(--hair),0 .875rem 2rem -1.125rem rgba(15,25,60,.45),0 1px 2px rgba(15,25,60,.06)}
 .phone #bnav button{position:relative;z-index:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:7px 0 6px;color:var(--ink2);font-size:.75rem;font-weight:600;line-height:1.15;letter-spacing:-.005em;border-radius:1.25rem}
 .phone #bnav button:focus-visible{outline-offset:-3px}
+html[lang="uk"] .bnav [data-tab="dane"]>span:not(.ic){hyphens:manual;font-size:.6875rem}   /* „Нала­штування” (miękki łącznik w słowniku) to najdłuższa etykieta paska: łamie się zamiast się ucinać */
 .bnav button>span:not(.ic){max-width:100%;overflow-wrap:normal;hyphens:none;text-wrap:balance;text-align:center}   /* słowo „Dokumenty” nie może pękać w środku */
 .bnav .ic{position:relative;flex:none;display:grid;place-items:center;width:calc(1.5rem + 32px);max-width:100%;height:calc(1.5rem + 10px);border-radius:calc(.75rem + 5px)}
 .bnav .ic svg{width:1.5rem;height:1.5rem;transition:transform .25s var(--ease)}
@@ -51,7 +52,7 @@ h1.title{cursor:default}
 /* na asystencie podświetlenie jest kołem pod czerwoną ikoną i samo rysuje obwódkę, więc ikona nie dubluje jej (wyżej :not(.ind-on)) */
 .bnav[data-ind="asystent"] .bnav-ind{background:var(--red);box-shadow:0 0 0 .1875rem var(--surface),0 0 0 .3125rem var(--red)}
 /* „odpowiedź gotowa”: klasę ustawia Nawigacja.asystentGotowy(true|false) (wywołuje czat) */
-.bnav .mid.gotowe .ic::after{content:"";position:absolute;z-index:2;top:-.125rem;right:.4375rem;width:.75rem;height:.75rem;border-radius:50%;background:var(--ok);box-shadow:0 0 0 .125rem var(--surface)}
+.bnav .mid .bdg.ok{top:-.25rem;right:.1875rem;background:var(--ok)}
 .bnav .mid.gotowe .ic svg{animation:gotowePuls 1.6s ease-out 3}
 @keyframes gotowePuls{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 55%,transparent)}100%{box-shadow:0 0 0 .75rem color-mix(in srgb,var(--red) 0%,transparent)}}
 .bnav .bdg{position:absolute;z-index:2;top:-.25rem;right:.125rem;min-width:1.125rem;height:1.125rem;padding:0 .3125rem;border-radius:.5625rem;background:var(--red);color:var(--on-red);font-style:normal;font-size:.6875rem;font-weight:700;line-height:1.125rem;text-align:center;box-shadow:0 0 0 .125rem var(--surface)}
@@ -148,10 +149,37 @@ h1.title{cursor:default}
 .skr-dot{flex:none;width:.5rem;height:.5rem;border-radius:50%;background:transparent}
 .skr-b.nowe .skr-dot{background:var(--red)}
 .skr-b.nowe b{font-weight:700}
+.skr-b{flex-wrap:wrap;row-gap:.25rem}
+.skr-b .kt{flex:1 1 6rem;min-width:0;overflow-wrap:anywhere}
+.skr-b .chip{flex:0 1 auto;min-width:0;max-width:calc(100% - 1.25rem);margin-left:1.25rem;white-space:normal}   /* 1,25rem = kropka + odstęp: plakietka stoi pod tytułem */
 .dn-profil{display:flex;align-items:center;gap:.875rem;margin:0 0 .5rem;padding:.875rem;border-radius:1rem;background:var(--surface);box-shadow:0 1px 2px rgba(15,25,60,.06)}
 .dn-profil b{display:block;font-size:1.0625rem}
 .dn-profil small{display:block;font-size:.875rem;color:var(--ink2)}
 .oav{flex:none;width:3.25rem;height:3.25rem;border-radius:50%;background:#e9eef5 50% 28%/cover no-repeat;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(15,25,60,.08)}
+.dn-prof-b{width:100%;text-align:left;min-height:4.5rem}
+.dn-prof-b>svg{flex:none;width:1.125rem;height:1.125rem;color:var(--ink3)}
+.dn-profil .kt{min-width:0}
+.dn-skroty{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem;margin:0 0 .5rem}
+.dn-sk{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;min-height:5rem;padding:.75rem .875rem;border-radius:1rem;background:var(--surface);box-shadow:0 1px 2px rgba(15,25,60,.06);text-align:left}
+.dn-sk b{font-size:.9375rem;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.dn-sk .ti{width:2.25rem;height:2.25rem;border-radius:.6875rem;display:grid;place-items:center;background:var(--red-wash);color:var(--red)}
+.dn-sk .ti svg{width:1.25rem;height:1.25rem}
+.dn-sk:active{background:rgba(0,0,0,.03)}
+.dn-g{margin:0 0 .5rem}
+.dn-g .kat-h{margin-top:1rem}
+.dn-g:not(.pryw) .dn-b .ti{background:var(--muted-surface);color:var(--ink)}
+.dn-war{flex:0 1 auto;max-width:45%;color:var(--ink2);font-size:.875rem;line-height:1.3;text-align:right;overflow-wrap:anywhere}
+.dn-stan{flex:none;color:var(--ink2);font-size:.8125rem;font-weight:600}
+.dn-tor{flex:none;position:relative;width:2.5rem;height:1.5rem;border-radius:.75rem;background:var(--muted-surface);box-shadow:inset 0 0 0 2px var(--edge);transition:background .2s}
+.dn-tor::after{content:"";position:absolute;top:.25rem;left:.25rem;width:1rem;height:1rem;border-radius:50%;background:var(--edge);transition:transform .2s var(--ease),background .2s}
+.dn-sw[aria-checked="true"] .dn-tor{background:var(--red);box-shadow:none}
+.dn-sw[aria-checked="true"] .dn-tor::after{transform:translateX(1rem);background:var(--on-red)}
+.dn-sw:focus-visible,.dn-sk:focus-visible,.dn-prof-b:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.dn-info{padding:.75rem .875rem}
+.dn-info b{display:block;font-size:1rem;font-weight:600}
+.dn-info small{display:block;margin-top:.125rem;font-size:.875rem;line-height:1.4;color:var(--ink2)}
+.dn-pierwszy{margin-top:0}
+@media (prefers-reduced-motion:reduce){.dn-tor,.dn-tor::after{transition:none}}
 .dn-stopka{margin:1.25rem 0 0;font-size:.8125rem;line-height:1.4;color:var(--ink2)}
 .demo-note{margin:0 0 .5rem;font-size:.875rem;line-height:1.45;color:var(--ink2)}
 .demo-h{margin:1.25rem 0 .5rem;font-size:1rem;font-weight:700}
@@ -283,7 +311,7 @@ h1.title{cursor:default}
 :where(:root[data-theme="dark"]) .undo{background:var(--surface);color:var(--ink);border:1px solid var(--edge)}
 :where(:root[data-theme="dark"]) .u-b{background:var(--muted-surface);box-shadow:inset 0 0 0 1px var(--edge)}
 
-/* ---------- Moje dane → Wygląd: wybór motywu (motyw.js) ---------- */
+/* ---------- Ustawienia → Wygląd: wybór motywu (motyw.js) ---------- */
 .wy{display:grid;gap:.5rem;margin:0;padding:0;border:0;min-width:0}
 .wy legend{padding:0;margin:0 0 .5rem}
 .wy-o{display:flex;align-items:center;gap:.875rem;min-height:3.75rem;padding:.625rem .75rem .625rem 1rem;border-radius:1rem;background:var(--surface);box-shadow:inset 0 0 0 1px var(--hair);cursor:pointer;transition:background-color .15s,box-shadow .15s}
@@ -323,3 +351,23 @@ h1.title{cursor:default}
  .bnav button>span:not(.ic):not(.bdg){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
  .bnav .ic{height:2rem}
 }
+
+/* tekst powiększony od 150% (klasa .duzy ustawia nawigacja.js): pasek to jeden rząd ikon, treść ma więcej miejsca */
+.phone #bnav.duzy{flex-wrap:nowrap;min-height:0;padding:3px 8px max(4px,env(safe-area-inset-bottom,0px))}
+.phone #bnav.duzy::before{inset:2px 4px max(3px,env(safe-area-inset-bottom,0px))}
+.phone #bnav.duzy button{flex:1 1 0;min-height:48px;padding:2px 0;gap:0;justify-content:center}
+.bnav.duzy button>span:not(.ic):not(.bdg){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bnav.duzy .ic{width:min(100%,3.25rem);height:44px;border-radius:22px}
+.bnav.duzy .ic svg{width:26px;height:26px}
+.bnav.duzy .mid .ic svg{width:40px;height:40px;padding:7px}
+.bnav.duzy .bdg{top:0;right:max(0px,calc(50% - 26px));min-width:20px;height:20px;padding:0 5px;border-radius:10px;font-size:12px;line-height:20px}
+
+/* Ustawienia przy powiększonym tekście: ozdobne ikony znikają, wartości i przełączniki schodzą pod tytuł, nagłówek jest mniejszy, żeby się mieścił (WCAG 1.4.4, 1.4.10) */
+.phone:has(.bnav.duzy) .scrh{font-size:1.375rem}
+.phone:has(.bnav.duzy) .dn-b{flex-wrap:wrap;gap:.25rem .5rem;padding-inline:.625rem}
+.phone:has(.bnav.duzy) .dn-b .ti,.phone:has(.bnav.duzy) .dn-sk .ti{display:none}
+.phone:has(.bnav.duzy) .dn-b .kt{flex:1 1 7rem}
+.phone:has(.bnav.duzy) .dn-war{flex-basis:100%;max-width:100%;text-align:left}
+.phone:has(.bnav.duzy) .dn-profil{flex-wrap:wrap;gap:.5rem}
+.phone:has(.bnav.duzy) .dn-profil .oav{width:2.5rem;height:2.5rem}
+.phone:has(.bnav.duzy) .dn-profil .kt{flex:1 1 7rem}

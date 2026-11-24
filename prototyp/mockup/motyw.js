@@ -26,7 +26,7 @@
  systemCiemny.addEventListener?.('change',()=>{if(wybor==='system')zastosuj();odswiezOpis()});
  window.Motyw={ustaw,wybor:()=>wybor,ciemny};
 
- /* ---------- ekran „Wygląd” w Moje dane ---------- */
+ /* ---------- ekran „Wygląd” w Ustawieniach ---------- */
  const NAZWY={system:'Jak w systemie',light:'Jasny',dark:'Ciemny'};
  let opisSystemu=null;
  function odswiezOpis(){if(opisSystemu?.isConnected)opisSystemu.textContent='Teraz: '+(systemCiemny.matches?'ciemny':'jasny')+'. Zmienia się razem z ustawieniem telefonu.'}

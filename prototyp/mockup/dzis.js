@@ -31,7 +31,7 @@
   if(k==='badanie')return {rodzaj:'badanie',etykieta:'Sprawdź badanie'};
   if(k==='punkty')return {rodzaj:'punkty',etykieta:'Sprawdź punkty'};
   if(k==='pay')return t.dane?{rodzaj:'zaplac',etykieta:'Zapłać '+(t.dane.kwotaKr||t.dane.kwota||kwota(t))}:{rodzaj:'jakZaplacic',etykieta:'Jak zapłacić'};
-  if(k==='letter'&&!t.dane?.informacyjne)return {rodzaj:'odpowiedz',etykieta:'Odpowiedz'};
+  if(k==='letter'&&!t.dane?.informacyjne)return {rodzaj:'odpowiedz',etykieta:'Przeczytaj pismo'};   // najpierw treść pisma, odpowiedź z jego ekranu
   if(k==='recepty')return {rodzaj:'recepty',etykieta:'Pokaż recepty'};
   if(k==='letter'&&/decyzj/i.test(t.dane?.tytul||t.h))return {rodzaj:'otworz',etykieta:'Przeczytaj decyzję'};
   if(t.i==='mail')return {rodzaj:'otworz',etykieta:'Otwórz'};
@@ -47,7 +47,7 @@
    const id='kafelek-'+i;ids.push(id);
    const ex=Stan.sprawa(id);
    const d={id,tytul:t.h,termin:t.termin||Stan.izDaty(t.d),opisTerminu:t.d,nastepnyKrok:t.s||'',kategoria:KAT[k]||'inne',dotyczy:dotyczy(t),zrodlo:ZRODLA[k]||'',
-    akcja:Object.assign(rodzajAkcji(t),{q:t.q||t.h,scenariusz:t.k,sprawa:t.sprawa}),pilna:!!t.u,kwota:kwota(t),typ:t.i==='mail'?'pismo':'',ikona:t.i};
+    akcja:Object.assign(rodzajAkcji(t),{q:t.q||t.h,scenariusz:t.k,sprawa:t.sprawa}),pilna:!!t.u,kwota:kwota(t),typ:t.i==='mail'?'pismo':'',ikona:t.i,rodzajTerminu:k,informacyjne:!!t.dane?.informacyjne};
    if(!ex)d.status='do-zalatwienia';
    Stan.dodajSprawe(d);
   });
@@ -56,6 +56,7 @@
 
  /* ---------- terminy ---------- */
  function chip(s){
+  if(s.status==='zakonczona')return null;   // po załatwieniu termin już nie obowiązuje
   const n=Stan.dniDo(s.termin);if(n==null)return null;
   const data=Stan.pl(s.termin).slice(0,5);
   let tekst,ton;
@@ -65,7 +66,20 @@
   else{tekst='za '+dni(n);ton=n<=3?'red':n<=14?'amber':'gray'}
   return {tekst,data,ton,n};
  }
- const chipH=s=>{const c=chip(s);return c?`<span class="chip ${c.ton}">${h(c.tekst)} · ${c.data}</span>`:''};
+ /* czasownik przy dacie mówi, co trzeba zrobić do tego dnia („za 24 dni · 18.12” wyglądało jak obowiązek także przy decyzji, w której nic nie trzeba robić) */
+ function coDoTerminu(s){
+  const k=s.rodzajTerminu||String(s.akcja?.scenariusz||'').replace(/_\d+$/,'');
+  if(k==='letter')return s.informacyjne?'Odwołanie do':'Odpowiedź do';
+  if(k==='pay')return 'Zapłać do';
+  if(k==='oc')return 'OC ważne do';
+  if(k==='badanie')return 'Badanie ważne do';
+  if(k==='renew')return 'Dowód ważny do';
+  if(k==='recepty')return 'Recepta ważna do';
+  if(k==='punkty'){const p=OS.docs.find(d=>d.id==='pj')?.punkty;return p?'Limit '+p.limit+' pkt do':'Termin'}
+  return 'Termin';
+ }
+ /* dwa osobne teksty (czynność z datą i odległość), żeby każdy miał własne tłumaczenie; wspólne opakowanie trzyma spacje wokół kropki w elastycznym .chip */
+ const chipH=s=>{const c=chip(s);return c?`<span class="chip ${c.ton}"><span><span>${h(coDoTerminu(s))} ${c.data}</span> · <span>${h(c.tekst)}</span></span></span>`:''};
  const aktywne=()=>Stan.sprawy().filter(s=>s.status==='do-zalatwienia'&&!s.ukryta).sort((a,b)=>{
   const x=a.termin?Stan.dniDo(a.termin):1e6,y=b.termin?Stan.dniDo(b.termin):1e6;
   return x-y||(b.pilna?1:0)-(a.pilna?1:0);
@@ -94,25 +108,16 @@
       sprawa:{id:s.id,status:'w-toku',numer,nastepnyKrok:'Poczekaj na ofertę ubezpieczyciela i potwierdź ją.',cofnijKlucz:'przywroc',nastepnyKrokPrzed:s.nastepnyKrok}})});
    });
   },
+  /* płatność: ta sama karta co w rozmowie (scenarios.js, S.pay), a w Widoku prostym ekran bez czatu (openPlatnosc) */
   zaplac(s){
    const dane=OS.tiles.find(t=>t.k===s.akcja.scenariusz)?.dane;
-   const numer=nr('EP'),kw=dane?.kwotaKr||s.kwota||'kwotę z ePłatności',odb=dane?.organ||'urząd z ePłatności';
-   startTopic(s.akcja.q||'Zapłać',async()=>{
-    await say('Sprawdziłem należność w ePłatnościach. Zanim zapłacę, potwierdź dane.');
-    await confirmCard({icon:'coin',title:s.tytul,source:'ePłatności, stan na '+stanNa(),
-     streszczenie:'Zapłacę '+kw+' z Twojego konta. Płatność wykonam od razu.',
-     skutek:'Po potwierdzeniu płatności nie da się wycofać. Zwrot możliwy tylko przez urząd.',
-     rows:[['Za co',s.tytul],['Kwota',kw],['Termin',s.termin?Stan.pl(s.termin):'brak'],['Odbiorca',odb]],
-     note:dane?.uwaga||'',decyduje:dane?.decyduje||odb,oplata:'prowizja: brak',odwracalne:false,
-     label:'Zapłać '+kw,labelAnuluj:'Nie płać',
-     then:()=>result({title:'Zapłacono',source:'ePłatności, godz. '+now(),rows:[['Kwota',kw],['Potwierdzenie',numer],['Prowizja','brak']],
-      sprawa:{id:s.id,status:'zakonczona',numer,nastepnyKrok:'Zapłacone, nic więcej nie trzeba.'}})});
-   });
+   if(!dane||typeof zaplacNaleznosc!=='function')return AKCJE.jakZaplacic(s);
+   zaplacNaleznosc(dane,s.akcja.q||'Zapłać');
   },
   jakZaplacic(s){
    startTopic(s.akcja.q||'Jak zapłacić',()=>say('Tego nie zapłacę w tej aplikacji. Użyj rachunku i tytułu płatności z dokumentu albo aplikacji instytucji, która wystawiła należność. Mogę Ci przypomnieć o terminie.'));
   },
-  odpowiedz(s){startTopic(s.akcja.q||'Odpowiedz na pismo',()=>S.letter())},
+  odpowiedz(s){if(pismo(s))return;startTopic(s.akcja.q||'Odpowiedz na pismo',()=>S.letter())},
   recepty(s){startTopic(s.tytul,()=>S.recepty())},
   'wniosek-dowod'(s){startTopic(s.akcja.q||'Złóż wniosek o dowód',()=>{if(typeof S!=='undefined'&&S.renew)return S.renew('waznosc');return say('Wniosek o dowód złożysz tutaj, a odciski palców oddasz w urzędzie.')})},
   punkty(s){startTopic(s.akcja.q||'Punkty karne',()=>{if(typeof S!=='undefined'&&S.punkty)return S.punkty();return route(s.akcja.q)})},
@@ -120,10 +125,18 @@
   'odblokuj-dowod'(){startTopic(rodz('Znalazłam portfel','Znalazłem portfel'),()=>{if(typeof S!=='undefined'&&S.znaleziony)return S.znaleziony();return say('Dowód odblokujesz tutaj po potwierdzeniu.')})},
   przywroc(s){przywroc(s);startTopic('Cofnij: '+s.tytul,()=>say('Cofnąłem zlecenie. Sprawa wróciła do „Do załatwienia”.'))},
   otworz(s){
+   if(pismo(s))return;
    const k=s.akcja?.scenariusz;
    startTopic(s.akcja?.q||s.tytul,typeof S[k]==='function'?()=>S[k]():undefined);
   }
  };
+ /* pismo z kafelka otwiera się jako ekran z treścią, terminem i oryginałem (scenarios.js, openPismo), także w Widoku prostym bez czatu */
+ function pismo(s){
+  if(s.typ!=='pismo'||typeof openPismo!=='function')return false;
+  const d=OS.tiles.find(t=>t.k===s.akcja?.scenariusz)?.dane;
+  if(!d||!d.tresc)return false;
+  openPismo(d);return true;
+ }
  /* ukryty kontekst dla asystenta AI (agent.js, startTopic): co dokładnie stuknął użytkownik, bez zgadywania z samego tytułu */
  function kontekstSprawy(s){
   const c=['Kafel „Do załatwienia” w aplikacji. Tytuł: '+s.tytul];
@@ -269,6 +282,7 @@
   const c=chipH(s);
   return `<article class="zad" data-id="${h(s.id)}"><div class="zad-h"><span class="ti">${svg(s.ikona||'bell')}</span><b>${h(s.tytul)}</b>${c}</div>
    ${s.dotyczy?`<p class="zad-d">${h(s.dotyczy)}</p>`:''}${s.nastepnyKrok&&opcje.krok&&s.nastepnyKrok!==s.dotyczy?`<p class="zad-k">${h(s.nastepnyKrok)}</p>`:''}
+   ${s.informacyjne&&s.status==='do-zalatwienia'?'<p class="zad-k">Nic nie musisz robić. Odwołanie składasz tylko wtedy, gdy się nie zgadzasz.</p>':''}
    ${typeof s.przypomnienie==='string'?`<p class="zad-k"><span>Przypomnienie:</span> ${h(Stan.pl(s.przypomnienie))}</p>`:''}
    <div class="zad-a"><button type="button" class="btn primary" data-a="go">${h(etykieta(s))}</button>${menuH(s)}</div></article>`;
  }
