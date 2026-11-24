@@ -44,16 +44,20 @@
     for(const [label,action] of [
       ['Napisz pytanie',()=>document.getElementById('prompt')?.focus()],
       ['Powiedz pytanie',()=>document.getElementById('mic')?.click()],
-      ['Wróć do czterech przycisków',()=>{if(typeof exitChat==='function')exitChat();home.querySelector('button')?.focus()}]
+      ['Wróć do dużych przycisków',()=>{if(typeof exitChat==='function')exitChat();home.querySelector('button')?.focus()}]
     ]){
       const button=document.createElement('button');button.type='button';button.className='tp-ask-choice';button.textContent=T(label);
-      if(label==='Wróć do czterech przycisków')button.dataset.close='';
+      if(label==='Wróć do dużych przycisków')button.dataset.close='';
       button.onclick=()=>{sheet.remove();requestAnimationFrame(action)};sheet.append(button);
     }
     app.append(sheet);sheet.querySelector('button').focus();
   }
-  const back=document.createElement('button');back.type='button';back.className='tp-chat-back';back.textContent='Wróć do czterech przycisków';
+  /* powrót z rozmowy: pełny przycisk ze strzałką (wcześniej wyglądał jak zwykły napis) */
+  const back=document.createElement('button');back.type='button';back.className='tp-chat-back';back.innerHTML=(typeof svg==='function'?svg('back'):'')+'<span>Wróć do dużych przycisków</span>';
   back.onclick=()=>{if(typeof exitChat==='function')exitChat();requestAnimationFrame(()=>home.querySelector('button')?.focus())};app.append(back);
+  /* sekcje bez dolnego paska (np. Ustawienia z piątego kafla): ten sam przycisk powrotu na ekran z dużymi przyciskami */
+  const backHome=document.createElement('button');backHome.type='button';backHome.className='tp-home-back';backHome.innerHTML=back.innerHTML;
+  backHome.onclick=()=>{window.Nawigacja?.idz('dokumenty');requestAnimationFrame(()=>home.querySelector('button')?.focus())};app.append(backHome);
 
   function openHelp() {
     const sheet = document.createElement('section');
@@ -78,19 +82,37 @@
     app.append(sheet);
   }
 
+  const settingsIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  /* piąty kafel: w Widoku prostym nie ma dolnego paska, więc ustawienia (w tym wyłączenie tego widoku) są tutaj */
   const tiles = [
     ['Pokaż dowód', icon('id'), () => { if (typeof openDoc === 'function') openDoc('dowod'); }],
     ['Moje terminy', icon('clock'), () => { if (typeof openTodo === 'function') openTodo(); }],
     ['Zadzwoń po pomoc', helpIcon, openHelp],
-    ['Zapytaj', chatIcon, ask]
+    ['Zapytaj', chatIcon, ask],
+    ['Ustawienia', settingsIcon, () => window.Nawigacja?.idz('dane')]
   ];
+  let termsButton = null;
   for (const [label, image, action] of tiles) {
     const button = document.createElement('button');
     button.type = 'button';
     button.innerHTML = iconLabel(image, label);
     button.onclick = action;
     home.append(button);
+    if (label === 'Moje terminy') termsButton = button;
   }
+  /* „Moje terminy (3)” i co jest najważniejsze: nowe pismo albo najbliższy termin, żeby nie trzeba było zgadywać, że coś przyszło */
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function refreshTerms() {
+    if (!termsButton || !window.Dzis || !window.Stan) return;
+    const active = Dzis.aktywne(), read = Stan.get('przeczytane') || [];
+    const letter = active.find(s => s.typ === 'pismo' && read.indexOf(s.id) < 0);
+    const first = letter || active[0];
+    const label = '<span>Moje terminy</span>' + (active.length ? ' <span class="tp-count">(' + active.length + ')</span>' : '') +
+      (first ? '<small class="tp-next"><span>' + (letter ? 'Nowe pismo:' : 'Najbliżej:') + '</span> <span>' + esc(first.tytul) + '</span></small>' : '');
+    termsButton.innerHTML = iconLabel(icon('clock'), label);
+  }
+  refreshTerms();
+  if (window.Stan) Stan.on('zmiana', refreshTerms);
 
   const labels = {
     homeBtn: 'Start', histBtn: 'Rozmowy', newBtn: 'Nowa rozmowa',
@@ -116,7 +138,7 @@
   window.Ekrany = window.Ekrany || {};
   window.Ekrany['tryb-prosty'] = {
     tytul: 'Widok prosty',
-    opis: 'Większe napisy i cztery duże przyciski na ekranie głównym.',
+    opis: 'Większe napisy i pięć dużych przycisków na ekranie głównym.',
     render(element) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -128,7 +150,12 @@
         setEnabled(!enabled());
         if (enabled()) window.Nawigacja.idz('dokumenty');
       };
-      element.replaceChildren(button);
+      const about = document.createElement('div');
+      about.className = 'tp-about';
+      about.innerHTML = '<p>Widok prosty powiększa napisy i przyciski, chowa dolny pasek i zostawia na ekranie głównym pięć dużych przycisków:</p>' +
+        '<ul><li>Pokaż dowód</li><li>Moje terminy</li><li>Zadzwoń po pomoc</li><li>Zapytaj</li><li>Ustawienia</li></ul>' +
+        '<p>Pisma i płatności otwierają się jako zwykłe ekrany, bez rozmowy z asystentem. Widok prosty wyłączysz tutaj albo przyciskiem „Aa Widok prosty” u góry ekranu.</p>';
+      element.replaceChildren(button, about);
     }
   };
 })();

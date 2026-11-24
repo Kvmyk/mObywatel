@@ -27,6 +27,7 @@ const I={
  chev:'<path d="m9.5 6 6 6-6 6"/>',
  back:'<path d="m14.5 5-7 7 7 7"/>',
  dots:'<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
+ wiecej:'<circle cx="12" cy="6" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18" r="1.3"/>',
  scan:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/>'
 };
 const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[n]||I.doc}</svg>`;
@@ -169,24 +170,53 @@ function openDoc(id,vehicle){
   ['Numer dowodu osobistego',d.f.find(([label])=>label==='Dowód osobisty')?.[1]||OS.moje?.nr_dowodu],
   ['Dowód ważny do',d.f.find(([label])=>label==='Dowód ważny do')?.[1]||d.sub]
  ]:selected.rows;
- const sign=isDowod&&typeof przyjmijFlow==='function'
-  ?`<div class="actions"><button type="button" class="btn ghost" id="showDocSign">Przyjmij dane</button></div>`:'';
+ /* mDowód: pierwszą akcją jest „Pokaż tylko wiek (18+)”; „Przyjmij dane” (kierunek odwrotny) jest w „Więcej”, a w Widoku prostym znika (tryb-prosty.css) */
+ const sign=isDowod?`<div class="actions"><button type="button" class="btn primary" id="showDocAge">Pokaż tylko wiek (18+)</button></div>`:'';
  const hero=`${visual}<div class="valid">${svg('check')}Dokument ważny</div>
   <section class="ui" id="docData" tabindex="-1" aria-label="Dane dokumentu"><div class="rows">${rowsH(fields)}</div>${sign}</section>`;
- const q=id==='dowod'?[['scan','Przekaż swoje dane','qr'],['id','Dane dowodu','data'],['shield','Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask']]
-                     :[['scan','Przekaż swoje dane','qr'],['doc','Szczegóły','data'],['shield','Zgubiony portfel','lost'],['dots','Zapytaj asystenta','ask']];
+ const peselZ=typeof peselZastrzezony==='function'&&peselZastrzezony();   // etykieta mówi, co stuknięcie zrobi przy obecnym stanie
+ const punkty=id==='pj'&&d.punkty&&typeof openPunkty==='function';
+ const przyjmij=isDowod&&typeof przyjmijFlow==='function';
+ const q=isDowod?[['scan','Przekaż swoje dane','qr'],['shield',peselZ?'Cofnij zastrzeżenie':'Zastrzeż PESEL','pesel'],['dots','Zapytaj asystenta','ask'],...(przyjmij?[['wiecej','Więcej','more']]:[])]
+                :[['scan','Przekaż swoje dane','qr'],...(punkty?[['clock','Punkty karne','punkty']]:[]),['shield','Zgubiony portfel','lost'],['dots','Zapytaj asystenta','ask']];
  const options=hasVehicles?{back:()=>openDoc(id),backLabel:'Wróć do listy pojazdów'}:{};
- openDetail(hasVehicles?selected.model:d.name,`${hero}<div class="quick">${q.map(x=>`<button data-a="${x[2]}"><i>${svg(x[0])}</i>${x[1]}</button>`).join('')}</div><div class="qrbox" id="qrbox"></div>`,{...options,doc:true});
+ const wiecej=przyjmij?`<div class="doc-more" id="docMore" hidden><button type="button" class="btn ghost" id="showDocSign">Przyjmij dane od innej osoby</button><p>Gdy ktoś ma Ci przekazać swoje dane, np. klient przy wynajmie.</p></div>`:'';
+ openDetail(hasVehicles?selected.model:d.name,`${hero}<div class="quick">${q.map(x=>`<button data-a="${x[2]}"${x[2]==='more'?' aria-expanded="false" aria-controls="docMore"':''}><i>${svg(x[0])}</i>${x[1]}</button>`).join('')}</div>${wiecej}<div class="qrbox" id="qrbox"></div>`,{...options,doc:true});
  const showSign=$('#showDocSign');
  if(showSign)showSign.onclick=()=>przyjmijFlow({});
+ const showAge=$('#showDocAge');
+ if(showAge)showAge.onclick=()=>openWiek();
+ /* wiersz „Punkty karne” prowadzi do ekranu punktów (wykroczenie, wygaśnięcie, mandat) */
+ if(punkty)det.querySelectorAll('#docData .row').forEach(r=>{
+  if(r.firstElementChild?.textContent!=='Punkty karne')return;
+  const b=document.createElement('button');b.type='button';b.className='row-link';
+  b.innerHTML=r.lastElementChild.innerHTML+svg('chev');b.setAttribute('aria-label','Punkty karne: '+r.lastElementChild.textContent+'. Pokaż szczegóły');
+  b.onclick=()=>openPunkty(()=>openDoc('pj'),'Wróć do prawa jazdy');
+  r.lastElementChild.replaceChildren(b);
+ });
  det.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{
   const a=b.dataset.a;
   if(a==='qr'){qrFlow({doc:id});return}
-  if(a==='data')$('#docData').focus();
+  if(a==='more'){const m=$('#docMore'),otworz=m.hidden;m.hidden=!otworz;b.setAttribute('aria-expanded',String(otworz));if(otworz)m.querySelector('button').focus();return}
+  if(a==='punkty')openPunkty(()=>openDoc('pj'),'Wróć do prawa jazdy');
   if(a==='pesel')openPesel(()=>openDoc('dowod'));
   if(a==='lost'){det.classList.remove('on');startTopic(rodz('Zgubiłam portfel','Zgubiłem portfel'))}
   if(a==='ask'){det.classList.remove('on');startTopic(OS.ask[id]||'Opowiedz mi o tym dokumencie',undefined,'Użytkownik otworzył dokument „'+d.name+'” w portfelu i stuknął „Zapytaj asystenta”.')}
  });
+}
+/* „Pokaż tylko wiek (18+)”: zdjęcie, imię, pełnoletność i żywy zegar, bez PESEL-u, daty urodzenia i numeru dowodu (np. przy wejściu do klubu) */
+function pelnoletni(){
+ const m=/(\d{2})\.(\d{2})\.(\d{4})/.exec(OS.moje?.data_urodzenia||'');if(!m)return /^tak/.test(OS.moje?.pelnoletnosc||'');
+ const d=new Date(+m[3]+18,+m[2]-1,+m[1]);return d<=new Date();
+}
+function openWiek(){
+ const ok=pelnoletni();
+ openDetail('Tylko wiek',`<div class="wiek"><span class="wiek-foto" role="img" aria-label="Zdjęcie z dowodu"></span>
+  <b class="wiek-imie">${OS.imie}</b>
+  <p class="wiek-status${ok?'':' nie'}">${svg(ok?'check':'alert')}<span>${ok?'Osoba pełnoletnia (18+)':'Osoba niepełnoletnia'}</span></p>
+  <p class="wiek-opis">Ten ekran nie pokazuje PESEL-u, daty urodzenia ani numeru dowodu. Zegar z sekundami potwierdza, że to nie zrzut ekranu.</p></div>
+  <div class="actions"><button type="button" class="btn ghost" id="wiekZnak">Przekaż przez znak mObywatela</button></div>`,{back:()=>openDoc('dowod'),backLabel:'Wróć do mDowodu',doc:true});
+ $('#wiekZnak').onclick=()=>qrFlow({doc:'dowod'});
 }
 
 /* ---------- rozmowa ---------- */
@@ -233,7 +263,8 @@ async function result(o){
 const ANULUJ_ZA={'Zastrzeż':'Nie zastrzegaj','Zablokuj':'Nie blokuj','Zapłać':'Nie płać','Wyślij':'Nie wysyłaj','Podpisz':'Nie podpisuj','Złóż':'Nie składaj','Potwierdź':'Nie potwierdzaj','Przedłuż':'Nie przedłużaj','Odblokuj':'Nie odblokowuj','Unieważnij':'Nie unieważniaj','Zgłoś':'Nie zgłaszaj','Zapisz':'Nie zapisuj','Zmień':'Nie zmieniaj','Przygotuj':'Nie przygotowuj','Zamów':'Nie zamawiaj','Zarezerwuj':'Nie rezerwuj'};
 const nazwaAnulowania=l=>ANULUJ_ZA[String(l||'').split(' ')[0]]||'Nie, wróć';
 let szczegolyPotwierdzenia=0;
-async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0,serwer}){
+/* dodatek: HTML nad przyciskami (np. wybór metody płatności); then(c) dostaje kartę, żeby odczytać ten wybór */
+async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0,serwer,dodatek=''}){
  const T_=window.T||(s=>s);
  rows=rows.slice();
  const ma=re=>rows.some(r=>re.test(String(r[0])));
@@ -249,7 +280,7 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
  const detId='cc-szczegoly-'+ ++szczegolyPotwierdzenia;
  const tresc=`${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${note&&note!==ostrzezenie?`<div class="note">${note}</div>`:''}${srcH(source)}`;
  const szczegoly=tresc?`<button type="button" class="cc-toggle" aria-expanded="false" aria-controls="${detId}">${T_('Pokaż szczegóły')}${svg('chev')}</button><div class="cc-details" id="${detId}" hidden>${tresc}</div>`:'';
- const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1"><p class="cc-sum">${sum}</p>${eff}${warunki?`<p class="cc-terms">${warunki}</p>`:''}<div class="actions cc-actions"><button type="button" class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button type="button" class="btn primary">${label}</button></div>${szczegoly}</div>`);
+ const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1"><p class="cc-sum">${sum}</p>${eff}${warunki?`<p class="cc-terms">${warunki}</p>`:''}${dodatek}<div class="actions cc-actions"><button type="button" class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button type="button" class="btn primary">${label}</button></div>${szczegoly}</div>`);
  const summary=c.querySelector('.cc-sum');summary.setAttribute('role','heading');summary.setAttribute('aria-level','2');focusChatResult(summary);
  const actions=c.querySelector('.cc-actions'),[no,ok]=actions.children;
  const toggle=c.querySelector('.cc-toggle');
@@ -270,7 +301,8 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
    if(decyzja.id&&window.Stan?.sprawa(decyzja.id))Stan.usunSprawe(decyzja.id);
   })};
   cofanieWyniku=decyzja;
-  try{decyzja.wykonanie=then?.();decyzja.id=window.__sprawaNowa}
+  c.querySelectorAll('.cc-wybor select').forEach(x=>x.disabled=true);
+  try{decyzja.wykonanie=then?.(c);decyzja.id=window.__sprawaNowa}
   finally{cofanieWyniku=null}
 
  });

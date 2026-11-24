@@ -1,6 +1,6 @@
 /* ---------- ocena odpowiedzi: „Czy to pomogło? Tak / Nie” pod ostatnią odpowiedzią tury ----------
    Wzór: Wirtualny asystent mObywatela (kciuk w górę/w dół, zgłoszenie błędu) i Diia.AI („skuteczne / nieskuteczne” z powodem).
-   Tura kończy się, gdy nic się już nie dzieje (core.js: inflight=0, onIdle). Pytamy tylko w punkcie spoczynku rozmowy:
+   Tura kończy się, gdy nic się już nie dzieje (core.js: inflight=0, onIdle). Pytamy najwyżej raz na rozmowę, tylko w punkcie spoczynku rozmowy:
    nie pod odpowiedzią z podpowiedziami następnego kroku (sprawa jeszcze trwa, mniej elementów pod dymkiem),
    nie pod kartą czekającą na potwierdzenie ani pod grzecznościami (data-bez-oceny).
    „Nie o to chodziło” od razu naprawia rozmowę (demo: S.naprawa, AI: fokus w polu pytania).
@@ -83,11 +83,16 @@
   if(ost.matches('.ui.warn,.ui.blad')||(ost.matches('.msg.bot')&&/^(Przerwałem|Anulowałem|Nie masz internetu)/.test(trescWiadomosci(ost))))return;   // błąd, przerwanie i anulowanie nie są odpowiedzią do oceny
   const tura=elementy.slice(0,i+1),pytanie=tura.map(e=>e.matches('.msg.user')).lastIndexOf(true);
   if(pytanie<0)return;   // tura zaczyna się od wiadomości użytkownika
+  /* bez oceny po czynności urzędowej (płatność, wysyłka, zastrzeżenie) i w Widoku prostym; najwyżej raz na rozmowę.
+     Natarczywe prośby o ocenę to najczęstsza skarga w recenzjach 1–2★ (docs/research/01 §3.1). */
+  if(document.documentElement.classList.contains('tryb-prosty')||box.dataset.ocenaByla)return;
+  if(ost.matches('.ui.ok')||tura.slice(pytanie).some(e=>e.matches('.ui.cc.done')))return;
   if(podpowiedzi)return;   // są podpowiedzi następnego kroku: rozmowa trwa, ocena przyjdzie na jej końcu
   if(typeof pending!=='undefined'&&pending)return;   // asystent czeka na odpowiedź (np. imię dziecka)
   if(ost.matches('.msg.bot')&&/\?\s*$/.test(trescWiadomosci(ost)))return;
   if(ost.dataset.ocenaZamknieta||ost.querySelector('.ocena')||(ost.nextElementSibling&&ost.nextElementSibling.matches('.ocena')))return;
   box.querySelectorAll('.ocena:not(.oceniona)').forEach(x=>x.remove());
+  box.dataset.ocenaByla='1';
   if(ost.matches('.msg.bot')&&window.AsystentInfo&&window.AsystentInfo.rzadAkcji)window.AsystentInfo.rzadAkcji(ost).append(widzet());   // ten sam cichy rząd co źródła i czytanie
   else ost.after(widzet());
   if(typeof end==='function')end();
