@@ -11,8 +11,12 @@ const imieNazw=()=>OS.imie+' '+OS.nazwisko;
 const MIEJSCOWNIK={'Elbląg':'w Elblągu','Gdańsk':'w Gdańsku','Warszawa':'w Warszawie','Kraków':'w Krakowie','Lublin':'w Lublinie','Bodzentyn':'w Bodzentynie'};
 const wMiejscu=m=>MIEJSCOWNIK[m]||'w miejscowości '+m;
 const maskPesel=p=>p.slice(0,6)+'•••'+p.slice(9);
-/* dane kafelka danej osoby dla scenariusza k (pierwszy pasujący) */
-function daneKafla(k,n){const t=TILES.filter(x=>(x.k0||x.k)===k&&x.dane);if(n&&t.length>1){const m=t.find(x=>norm(x.dane.tytul||'').split(/\s+/).some(w=>w.length>=3&&n.includes(w.slice(0,5))));if(m)return m.dane}return t.length?t[0].dane:null}
+/* dane kafelka danej osoby dla scenariusza k (pierwszy pasujący); scisle: bez dopasowania do słowa n zwraca null zamiast pierwszego kafelka */
+function daneKafla(k,n,scisle){const t=TILES.filter(x=>(x.k0||x.k)===k&&x.dane);if(n&&(scisle||t.length>1)){const m=t.find(x=>norm(x.dane.tytul||'').split(/\s+/).some(w=>w.length>=3&&n.includes(w.slice(0,5))));if(m||scisle)return m?m.dane:null}return t.length?t[0].dane:null}
+/* sprawa w Stanie zasiana z kafelka (dzis.js: id „kafelek-<numer>”) */
+const sprawaKafla=d=>{const i=TILES.findIndex(t=>t.dane===d);return i<0?null:window.Stan?.sprawa('kafelek-'+i)||null};
+/* nieopłacony mandat tej osoby albo null */
+const mandatDoZaplaty=()=>{const d=daneKafla('pay','mandat',true);return d&&sprawaKafla(d)?.status!=='zakonczona'?d:null};
 /* dd.mm.rrrr -> RRRR-MM-DD */
 const isoZ=s=>{const m=/(\d{2})\.(\d{2})\.(\d{4})/.exec(s||'');return m?m[3]+'-'+m[2]+'-'+m[1]:''};
 const dniDo=s=>{const i=isoZ(s);if(!i)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(i+'T00:00:00')-t)/864e5)};
@@ -403,8 +407,8 @@ const S={
  },
  /* ---------- płatności ---------- */
  async pay(dane,n){
-  const d=dane||daneKafla('pay',n);
-  if(!d){await say('Nie widzę teraz żadnych płatności do zrobienia.');return}
+  const scisle=n==='mandat',d=dane||daneKafla('pay',n,scisle);
+  if(!d){await say(scisle?'Nie widzę nieopłaconego mandatu w ePłatnościach.':'Nie widzę teraz żadnych płatności do zrobienia.');return}
   const id=idSpr('platnosc');
   await confirmCard({icon:'coin',title:d.tytul,source:'ePłatności, '+d.organ,rows:[['Za',d.rata],['Kwota',d.kwota],['Termin',dPlus(d.dni)],['Płatność',d.metoda]],note:d.uwaga||'',label:'Zapłać '+d.kwotaKr,
    streszczenie:imieNazw()+' · Zapłacisz '+d.kwotaKr+' dla: '+d.organ+'.',
@@ -439,7 +443,7 @@ const S={
   if(!p.ile){await info({icon:'clock',tone:'ok',title:'Nie masz punktów karnych',source:'CEPiK, stan na '+today(),rows:[['Limit',p.limit+' pkt']]});return}
   await info({icon:'clock',title:'Punkty karne: '+p.ile+' z '+p.limit,source:'CEPiK, stan na '+today(),rows:[['Ostatnie wykroczenie',p.wykroczenie],['Wygasają',p.wygasaja],['Limit',p.limit+' pkt'+(p.limitDo?' do '+p.limitDo:'')]],
    note:(p.proba?p.proba+' ':'')+'Punkty wygasają po roku od opłacenia mandatu.'});
-  if(daneKafla('pay','mandat')){
+  if(mandatDoZaplaty()){
    await say('Punkty są już wpisane. Mandat jest jeszcze nieopłacony. Zapłacić go teraz?');
    chips([{label:'Zapłać mandat',go:()=>S.pay(null,'mandat')},{label:'Nie teraz'}]);
   }
