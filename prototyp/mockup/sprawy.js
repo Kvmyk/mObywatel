@@ -110,7 +110,8 @@
  window.SzukajSpraw=szukajSpraw;
 
  /* ---------- Katalog ---------- */
- const POPULARNE=['renew','portfel','rejestracjaAuta','oc','wznow800','zameldowanie'];
+ /* najczęściej używane usługi mObywatela: punkty karne (31 mln wyświetleń) i Zastrzeż PESEL (ponad 8 mln osób), gov.pl 26.05.2026 */
+ const POPULARNE=['punkty','pesel','portfel','oc','renew','wznow800'];
  const listaKatalogu=pozycje=>`<ul class="kat-l">${pozycje.map(x=>`<li><button type="button" class="kat-b" data-s="${h(x.s)}"><span class="kt"><b>${h(x.tytul)}</b><small>${h(x.opis)}</small></span>${svg('chev')}</button></li>`).join('')}</ul>`;
  function grupyKatalogu(pozycje){
   const grupy=new Map();
