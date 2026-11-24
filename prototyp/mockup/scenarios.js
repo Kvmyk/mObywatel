@@ -420,6 +420,10 @@ const S={
     zapiszSprawe({id,tytul:d.tytul+': zapłacono',status:'zakonczona',numer:nr,kategoria:'platnosci'})}});
  },
  /* ---------- podejrzany SMS ---------- */
+ async oszust(){
+  await say('Nie podawaj nikomu przez telefon danych, kodów ani haseł. Bank, policja i urząd nie proszą o nie. Zastrzeż PESEL, żeby nikt nie wziął kredytu na Twoje dane.');
+  chips([{label:'Zastrzeż PESEL',go:S.pesel},{label:'Sprawdź SMS',go:S.sms}]);
+ },
  async sms(){
   await say('Wklej treść albo zrzut ekranu wiadomości.');
   chips([{label:'Wklej z SMS-a',say:'„Poczta: paczka zatrzymana z powodu braku opłaty 1,20 zł. Opłać: poczta-dostawa24.top/pl”',go:S.sms2}]);
@@ -623,6 +627,9 @@ function route(t){
  if(/kupuj|uzywan|historia pojazdu|sprawdz (auto|samoch)|kupic auto/.test(n))return S.auto();
  if(/urodzil|urodzi|noworod|urodzenie/.test(n))return S.dziecko();
  if(/800/.test(n)&&typeof S.wznow800==='function')return S.wznow800();
+ /* „pesel” z literówką w czasowniku („zastszec pesel”) i telefon od oszusta: najpierw zastrzeżenie, nie analiza SMS-a */
+ if(/\bpesel/.test(n)&&!/kto.*(sprawdz|weryfik)|histori/.test(n))return S.pesel();
+ if(/oszust|dzwonil/.test(n)&&!/sms|wiadomosc|mail|link/.test(n))return S.oszust();
  if(/sms|phishing|oszust|dziwn|podejrzan/.test(n))return S.sms();
  if(/recept/.test(n))return /mam[aey]\b|mamy|matk|tat|ojc|bliski|podopieczn/.test(n)?S.receptyMamy():S.recepty();
  if(/pomoc blisk|upowazn|pelnomocn|bliskiej osob/.test(n))return ekran('bliscy')||S.receptyMamy();
