@@ -34,9 +34,28 @@ function buildAlt(){
  if(VARIANT==='stos')return;
  if(VARIANT==='karuzela'){
   ALT.innerHTML=`<div class="car" id="car">${DOCS.map(d=>kartaKaruzeli(d,'ccard')).join('')}</div>
-   <div class="dots">${DOCS.map((d,i)=>`<i class="${i===carIdx?'on':''}"></i>`).join('')}</div><div class="cstat" id="cstat"></div><div class="acts" id="acts"></div>`;
-  const car=$('#car');
-  car.querySelectorAll('.ccard').forEach((c,i)=>c.onclick=()=>{if(i!==carIdx){car.scrollTo({left:i*(c.offsetWidth+12),behavior:'smooth'});return}openDoc(c.dataset.id)});
+   <div class="car-nav">
+    <button type="button" data-step="-1" aria-label="Poprzedni dokument" aria-controls="car">${svg('chev')}</button>
+    <div class="dots" aria-hidden="true">${DOCS.map((d,i)=>`<i class="${i===carIdx?'on':''}"></i>`).join('')}</div>
+    <button type="button" data-step="1" aria-label="Następny dokument" aria-controls="car">${svg('chev')}</button>
+   </div><div class="cstat" id="cstat"></div><div class="acts" id="acts"></div>`;
+  const car=$('#car'),cards=[...car.querySelectorAll('.ccard')];
+  const go=i=>{
+   if(i<0||i>=cards.length||i===carIdx)return;
+   const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+   car.scrollTo({left:cards[i].offsetLeft-cards[0].offsetLeft,behavior});
+  };
+  cards.forEach((c,i)=>c.onclick=()=>{if(i!==carIdx){go(i);return}openDoc(c.dataset.id)});
+  ALT.querySelectorAll('.car-nav button').forEach(b=>b.onclick=()=>go(carIdx+Number(b.dataset.step)));
+  car.onkeydown=e=>{
+   const step={ArrowLeft:-1,ArrowRight:1}[e.key];
+   if(!step)return;
+   e.preventDefault();
+   const next=carIdx+step;
+   if(!cards[next])return;
+   cards[next].focus({preventScroll:true});
+   go(next);
+  };
   let t;car.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const w=car.querySelector('.ccard').offsetWidth+12;const i=Math.max(0,Math.min(DOCS.length-1,Math.round(car.scrollLeft/w)));if(i!==carIdx){carIdx=i;renderActs()}},60)});
   renderActs();
  }
@@ -65,6 +84,10 @@ function renderActs(){
  a.innerHTML=docActions(d).map((x,i)=>`<button data-i="${i}"><i>${svg(x[0])}</i><span>${x[1]}</span></button>`).join('');
  const acts=docActions(d);a.querySelectorAll('button').forEach(b=>b.onclick=()=>acts[+b.dataset.i][2]());
  document.querySelectorAll('.alt .dots i').forEach((x,i)=>x.classList.toggle('on',i===carIdx));
+ ALT.querySelectorAll('.car-nav button').forEach(b=>{
+  const next=carIdx+Number(b.dataset.step);
+  b.setAttribute('aria-disabled',String(next<0||next>=DOCS.length));
+ });
  const cs=$('#cstat');if(cs)cs.innerHTML=d.alert?`<span class="bad">${svg('alert')}${d.alert}</span><span class="sep"></span>${d.sub}`:`<span class="good">${svg('check')}Dokument ważny</span><span class="sep"></span>${d.sub}`;
 }
 
@@ -79,13 +102,13 @@ function layoutAlt(top,h,W){
  ALT.style.top=top+'px';
  if(VARIANT==='karuzela'){
   const compact=h<330;ALT.classList.toggle('compact',compact);
-  const actH=0,dotH=10,gaps=12+12+30;
+  const actH=0,dotH=36,gaps=12+12+30;
   const cardW=Math.min(W-40,Math.max(Math.min(W-40,248),(h-actH-dotH-gaps)*1.5)),cardH=cardW/1.5,pad=(W-cardW)/2;
   const car=$('#car');car.style.paddingInline=pad+'px';car.style.scrollPaddingInline=pad+'px';car.style.height=cardH+'px';
   car.querySelectorAll('.ccard').forEach(c=>{c.style.width=cardW+'px';c.style.height=cardH+'px'});
   car.scrollLeft=carIdx*(cardW+12);
   const used=cardH+gaps+dotH+actH,extra=Math.max(0,h-used);
-  $('.alt .dots').style.marginTop='14px';$('#cstat').style.marginTop='12px';
+  $('#cstat').style.marginTop='12px';
   const hh=Math.max(h,used+14+12);ALT.style.height=hh+'px';return hh;
  }
  if(VARIANT==='pion'){

@@ -194,6 +194,12 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 /* karuzela */
 .car{display:flex;gap:12px;overflow-x:auto;overflow-y:visible;padding-bottom:14px;margin-bottom:-14px;box-sizing:content-box;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .car::-webkit-scrollbar{display:none}
+.car-nav{display:flex;align-items:center;justify-content:center;gap:.75rem;margin-top:14px}
+.car-nav .dots{margin:0}
+.car-nav button{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--surface);color:var(--ink)}
+.car-nav button svg{width:20px;height:20px}
+.car-nav button[data-step="-1"] svg{transform:rotate(180deg)}
+.car-nav button[aria-disabled="true"]{opacity:.45;cursor:default}
 .ccard{flex:none;scroll-snap-align:center;border-radius:20px;background:center/cover no-repeat;box-shadow:0 10px 24px -10px rgba(15,25,60,.35)}
 .dots{display:flex;justify-content:center;gap:6px;height:10px;align-items:center;margin-top:12px}
 .dots i{width:6px;height:6px;border-radius:3px;background:#c9ccd6;transition:width .25s var(--ease),background .25s}
