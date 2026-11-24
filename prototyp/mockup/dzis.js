@@ -47,7 +47,7 @@
    const id='kafelek-'+i;ids.push(id);
    const ex=Stan.sprawa(id);
    const d={id,tytul:t.h,termin:t.termin||Stan.izDaty(t.d),opisTerminu:t.d,nastepnyKrok:t.s||'',kategoria:KAT[k]||'inne',dotyczy:dotyczy(t),zrodlo:ZRODLA[k]||'',
-    akcja:Object.assign(rodzajAkcji(t),{q:t.q||t.h,scenariusz:t.k,sprawa:t.sprawa}),pilna:!!t.u,kwota:kwota(t),typ:t.i==='mail'?'pismo':'',ikona:t.i};
+    akcja:Object.assign(rodzajAkcji(t),{q:t.q||t.h,scenariusz:t.k,sprawa:t.sprawa}),pilna:!!t.u,kwota:kwota(t),typ:t.i==='mail'?'pismo':'',ikona:t.i,rodzajTerminu:k,informacyjne:!!t.dane?.informacyjne};
    if(!ex)d.status='do-zalatwienia';
    Stan.dodajSprawe(d);
   });
@@ -65,7 +65,20 @@
   else{tekst='za '+dni(n);ton=n<=3?'red':n<=14?'amber':'gray'}
   return {tekst,data,ton,n};
  }
- const chipH=s=>{const c=chip(s);return c?`<span class="chip ${c.ton}">${h(c.tekst)} · ${c.data}</span>`:''};
+ /* czasownik przy dacie mówi, co trzeba zrobić do tego dnia („za 24 dni · 18.12” wyglądało jak obowiązek także przy decyzji, w której nic nie trzeba robić) */
+ function coDoTerminu(s){
+  const k=s.rodzajTerminu||String(s.akcja?.scenariusz||'').replace(/_\d+$/,'');
+  if(k==='letter')return s.informacyjne?'Odwołanie do':'Odpowiedź do';
+  if(k==='pay')return 'Zapłać do';
+  if(k==='oc')return 'OC ważne do';
+  if(k==='badanie')return 'Badanie ważne do';
+  if(k==='renew')return 'Dowód ważny do';
+  if(k==='recepty')return 'Recepta ważna do';
+  if(k==='punkty'){const p=OS.docs.find(d=>d.id==='pj')?.punkty;return p?'Limit '+p.limit+' pkt do':'Termin'}
+  return 'Termin';
+ }
+ /* dwa osobne teksty (czynność z datą i odległość), żeby każdy miał własne tłumaczenie; wspólne opakowanie trzyma spacje wokół kropki w elastycznym .chip */
+ const chipH=s=>{const c=chip(s);return c?`<span class="chip ${c.ton}"><span><span>${h(coDoTerminu(s))} ${c.data}</span> · <span>${h(c.tekst)}</span></span></span>`:''};
  const aktywne=()=>Stan.sprawy().filter(s=>s.status==='do-zalatwienia'&&!s.ukryta).sort((a,b)=>{
   const x=a.termin?Stan.dniDo(a.termin):1e6,y=b.termin?Stan.dniDo(b.termin):1e6;
   return x-y||(b.pilna?1:0)-(a.pilna?1:0);
@@ -269,6 +282,7 @@
   const c=chipH(s);
   return `<article class="zad" data-id="${h(s.id)}"><div class="zad-h"><span class="ti">${svg(s.ikona||'bell')}</span><b>${h(s.tytul)}</b>${c}</div>
    ${s.dotyczy?`<p class="zad-d">${h(s.dotyczy)}</p>`:''}${s.nastepnyKrok&&opcje.krok&&s.nastepnyKrok!==s.dotyczy?`<p class="zad-k">${h(s.nastepnyKrok)}</p>`:''}
+   ${s.informacyjne&&s.status==='do-zalatwienia'?'<p class="zad-k">Nic nie musisz robić. Odwołanie składasz tylko wtedy, gdy się nie zgadzasz.</p>':''}
    ${typeof s.przypomnienie==='string'?`<p class="zad-k"><span>Przypomnienie:</span> ${h(Stan.pl(s.przypomnienie))}</p>`:''}
    <div class="zad-a"><button type="button" class="btn primary" data-a="go">${h(etykieta(s))}</button>${menuH(s)}</div></article>`;
  }
