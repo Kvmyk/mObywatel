@@ -19,6 +19,7 @@
   {kategoria:'Dziecko i rodzina',tytul:'Urodziło się dziecko',opis:'Zgłoszenie do USC, PESEL, odpis aktu',s:'dziecko',q:'Urodziło nam się dziecko'},
   {kategoria:'Dziecko i rodzina',tytul:'Wniosek o 800 plus',opis:'Złóż wniosek albo wznów świadczenie',s:'wznow800',q:'Wznów 800 plus',slowa:'500 osiemset'},
   {kategoria:'Dziecko i rodzina',tytul:'Karta Dużej Rodziny',opis:'Ulgi i partnerzy w okolicy',s:'kdr',q:'Gdzie mogę użyć Karty Dużej Rodziny?'},
+  {kategoria:'Dziecko i rodzina',tytul:'Legitymacja szkolna dziecka',opis:'Jak dodać dokument dziecka z kodem z ZPE',s:'legitymacjaSzkolna',slowa:'rodzic opiekun mLegitymacja Junior QR UUID'},
   {kategoria:'Przeprowadzka',tytul:'Zameldowanie',opis:'Zameldowanie na pobyt stały lub czasowy',s:'zameldowanie',q:'Chcę się zameldować',slowa:'meldunek zameldowac zameldownie'},
   {kategoria:'Płatności i pisma z urzędu',tytul:'Podatek od nieruchomości',opis:'Sprawdź należność i zapłać',s:'pay',q:'Chcę zapłacić podatek od nieruchomości',platnosc:/^Podatek/},
   {kategoria:'Płatności i pisma z urzędu',tytul:'Mandat do zapłaty',opis:'Sprawdź kwotę i termin',s:'mandat',q:'Chcę zapłacić mandat',platnosc:/^Mandat/,slowa:'mandad grzywna'},
@@ -31,7 +32,7 @@
   {kategoria:'Wybory',tytul:'Głosowanie',opis:'Sprawdź, gdzie głosować i jak zmienić obwód',s:'glosowanie',q:'Gdzie mogę głosować?',slowa:'głos rejestr wyborców głosowac'},
   {kategoria:'Dziecko i rodzina',tytul:'Pomoc bliskiej osobie',opis:'Upoważnienia do wybranych spraw',s:'bliscy',slowa:'upoważnienie pełnomocnictwo pomóc recepta'}
  ];
- const dostepne=()=>window.KatalogSpraw.filter(x=>x.s==='bliscy'?window.Ekrany?.bliscy:typeof S[x.platnosc?'pay':x.s]==='function');
+ const dostepne=()=>window.KatalogSpraw.filter(x=>x.s==='bliscy'?window.Ekrany?.bliscy:x.s==='legitymacjaSzkolna'||typeof S[x.platnosc?'pay':x.s]==='function');
  const danePlatnosci=x=>TILES.find(t=>(t.k0||t.k)==='pay'&&x.platnosc.test(t.dane?.tytul))?.dane;
  function pasujeDoOsoby(x){
   if(x.platnosc)return !!danePlatnosci(x);
@@ -44,9 +45,20 @@
    default: return true;
   }
  }
- /* scenariusz sprawy w bieżącej rozmowie (bez nowego wątku); bliscy to osobny ekran */
+ function pokazLegitymacje(backLabel){
+  openDetail('Legitymacja szkolna dziecka',`<section class="ui direct-detail">
+   <p>Jako rodzic lub opiekun możesz dodać dokument dziecka w swojej aplikacji mObywatel.</p>
+   <ol><li>Znajdź kod legitymacji dziecka na Zintegrowanej Platformie Edukacyjnej (ZPE), gdy szkoła udostępni dokument.</li>
+   <li>W aplikacji wybierz dodanie dokumentu i „Legitymacja szkolna”.</li>
+   <li>Zeskanuj kod QR lub wpisz kod UUID z ZPE.</li></ol>
+   <p>W tym pokazie możesz przeczytać instrukcję. Dodawanie dokumentu jest dostępne w oficjalnej aplikacji.</p>
+   <p><a href="https://info.mobywatel.gov.pl/dokumenty/legitymacja-szkolna" target="_blank" rel="noopener">Oficjalna instrukcja mObywatela</a></p>
+  </section>`,{backLabel});
+ }
+ /* Scenariusze rozmowy i sprawy otwierane w osobnych widokach. */
  function uruchomSprawe(x){
   if(x.s==='bliscy'){window.otworzEkran('bliscy');return}
+  if(x.s==='legitymacjaSzkolna')return pokazLegitymacje('Wróć do asystenta');
   if(!x.platnosc)return S[x.s]();
   const d=danePlatnosci(x);
   if(d)return S.pay(d);
@@ -55,6 +67,8 @@
  }
  function otworzSprawe(x){
   if(x.s==='bliscy'){window.otworzEkran('bliscy');return}
+  if(x.s==='legitymacjaSzkolna')return pokazLegitymacje('Wróć do katalogu spraw');
+  if(x.s==='pesel')return openPesel(undefined,'Wróć do katalogu spraw');
   window.KONTEKST_TEMATU='Katalog spraw w aplikacji. Wybrana sprawa: '+x.tytul+(x.opis?'. '+x.opis:'')+'.';
   startTopic(typeof x.q==='function'?x.q():(x.q||x.tytul),()=>uruchomSprawe(x));
  }
