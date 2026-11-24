@@ -154,3 +154,17 @@ html.tryb-prosty {
 :where(:root[data-theme="dark"]) .tp-help a{background: var(--muted-surface);}
 /* w Widoku prostym nie ma przyjmowania cudzych danych: osoba chce pokazać swój dowód (ux1, P5) */
 .tryb-prosty .quick [data-a="more"],.tryb-prosty .doc-more{display:none}
+/* „Moje terminy (3)” z nowym pismem albo najbliższym terminem pod spodem (tryb-prosty.js, refreshTerms) */
+#trybProstyHome .tp-count{font-weight:650}
+#trybProstyHome .tp-next{display:block;margin-top:.125rem;font-weight:400;font-size:.875em;color:var(--ink2)}
+/* powrót z rozmowy wygląda jak przycisk, nie jak napis */
+.tryb-prosty .phone.chatting .tp-chat-back{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:3.5rem;color:var(--red-dark);background:var(--red-wash);border:2px solid var(--red);border-radius:16px 16px 0 0;font-weight:700}
+.tp-chat-back svg,.tp-home-back svg{flex:none;width:1.25em;height:1.25em}
+/* opis Widoku prostego w ustawieniach */
+.tp-about p{margin:.75rem 0;color:var(--ink2)}
+.tp-about ul{margin:.5rem 0;padding-left:1.25rem;color:var(--ink)}
+.tp-about li{margin:.25rem 0}
+/* sekcje otwarte z Widoku prostego (Ustawienia): przycisk powrotu u dołu zamiast ukrytego dolnego paska */
+.tp-home-back{display:none}
+.tryb-prosty .phone:not(.chatting,.ekran-on,.todo):is([data-tab="dane"],[data-tab="sprawy"],[data-tab="skrzynka"]):not(:has(#detail.on)) .tp-home-back{position:absolute;bottom:0;left:0;right:0;z-index:29;width:100%;display:flex;align-items:center;justify-content:center;gap:.5em;min-height:3.5rem;padding:.5rem .75rem;color:var(--red-dark);background:var(--red-wash);border:2px solid var(--red);border-radius:16px 16px 0 0;font:inherit;font-weight:700}
+.tryb-prosty .phone:is([data-tab="dane"],[data-tab="sprawy"],[data-tab="skrzynka"]) .scrb{padding-bottom:5rem}
