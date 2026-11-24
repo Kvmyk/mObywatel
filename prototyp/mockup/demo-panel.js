@@ -85,3 +85,12 @@
   });
   setExpanded(!!state.expanded);
 })();
+(() => {
+  const skip = document.getElementById('skipApp'), app = document.getElementById('app');
+  if (!skip || !app) return;
+  skip.addEventListener('click', event => {
+    event.preventDefault();
+    app.tabIndex = -1;
+    app.focus({preventScroll: false});
+  });
+})();

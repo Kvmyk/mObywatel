@@ -321,7 +321,7 @@ function emptyState(box=VIS.el){
  const e=el(`<div class="empty"><h2>W czym mogę pomóc, ${OS.wolacz}?</h2><p>Jestem asystentem AI i mogę się pomylić. Sprawdzę dokumenty i terminy, wyjaśnię pismo, przygotuję wniosek. Niczego nie wyślę bez Twojego potwierdzenia.</p><button type="button" class="ai-more">Co potrafię, a czego nie</button><div class="sugg"></div></div>`);
  const mo=e.querySelector('.ai-more');if(window.AsystentInfo)mo.onclick=()=>window.AsystentInfo.pokazInfo();else mo.hidden=true;
  OS.sugg
-  .forEach(([a,b])=>{const x=el(`<button><span>${a}<small>${b}</small></span>${svg('chev')}</button>`);x.onclick=()=>send(a);e.querySelector('.sugg').append(x)});
+  .forEach(([a,b])=>{const x=el(`<button><span>${a}<small>${b}</small></span>${svg('chev')}</button>`);x.onclick=()=>{if(x.matches(':focus-visible'))input.focus();send(a)};e.querySelector('.sugg').append(x)});
  box.append(e);
 }
 function enterChat(){if(!app.classList.contains('chatting')){app.classList.add('chatting');VIS.unread=false;window.Nawigacja?.asystentGotowy?.(false);renderHist();emptyState();layout()}}
@@ -330,7 +330,7 @@ function send(t){if(!t)return;enterChat();queueMessage(()=>{msgs.querySelectorAl
 
 /* ---------- rozmowy: osobne wątki z historią (w pamięci, do odświeżenia) ---------- */
 const CONVS=[];let VIS=null,WR=null,idleQ=[],convSeq=0;
-function mkConv(box){const c={id:++convSeq,el:box||document.createElement('div'),title:'',icon:'doc',last:'',t:Date.now(),pending:null,unread:false};c.el.className='msgs';c.el.removeAttribute('id');CONVS.push(c);return c}
+function mkConv(box){const c={id:++convSeq,el:box||document.createElement('div'),title:'',icon:'doc',last:'',t:Date.now(),pending:null,unread:false};c.el.className='msgs';c.el.removeAttribute('id');c.el.setAttribute('role','log');c.el.setAttribute('aria-label','Wiadomości w rozmowie');c.el.setAttribute('aria-live','off');c.el.setAttribute('aria-relevant','additions');c.el.setAttribute('aria-atomic','false');CONVS.push(c);return c}
 function answerFinished(c){
  if(c===VIS&&app.classList.contains('chatting'))return;
  c.unread=true;renderHist();

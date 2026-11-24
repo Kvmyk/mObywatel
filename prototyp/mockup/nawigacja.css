@@ -312,3 +312,14 @@ h1.title{cursor:default}
 .strip .st .nr .plate b{font-size:max(var(--text-floor,0rem),.8125rem);line-height:1;letter-spacing:.03em;padding:.1875rem .3125rem .125rem;white-space:nowrap}
 /* plakietka terminu w wierszu pojazdów stoi pod tekstem, a nie w osobnej kolumnie (inaczej zabiera miejsce tablicy i nazwie) */
 .strip .st .pill{display:inline-block;max-width:100%;margin-top:.1875rem;padding:.125rem .5rem;white-space:normal;text-align:left}
+
+/* niskie okno (telefon poziomo, powiększenie 400%): dolny pasek zostaje samymi ikonami,
+   etykiety zostają w drzewie dostępności, a treść dostaje więcej miejsca */
+@media (max-height:26.25rem){
+ body.demo-preview > #app.phone{min-height:100dvh}
+ .phone #bnav{min-height:0;padding:3px 8px max(4px,env(safe-area-inset-bottom,0px))}
+ .phone #bnav::before{inset:2px 4px max(3px,env(safe-area-inset-bottom,0px))}
+ .phone #bnav button{padding:2px 0;gap:0}
+ .bnav button>span:not(.ic):not(.bdg){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .bnav .ic{height:2rem}
+}
