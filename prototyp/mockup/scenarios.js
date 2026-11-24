@@ -53,8 +53,49 @@ function openPunkty(back,backLabel){
   <div class="actions">${m?`<button type="button" class="btn primary" data-a="mandat">Zapłać mandat ${m.kwotaKr}</button>`:''}<button type="button" class="btn ghost" data-a="ask">Zapytaj asystenta</button></div>
  </section>`,{back,backLabel});
  const zamknij=()=>det.classList.remove('on');
- det.querySelector('[data-a="mandat"]')?.addEventListener('click',()=>{zamknij();startTopic('Chcę zapłacić mandat',()=>S.pay(m))});
+ det.querySelector('[data-a="mandat"]')?.addEventListener('click',()=>{if(!document.documentElement.classList.contains('tryb-prosty'))zamknij();zaplacNaleznosc(m,'Chcę zapłacić mandat')});
  det.querySelector('[data-a="ask"]').onclick=()=>{zamknij();startTopic('Ile mam punktów karnych?',()=>S.punkty())};
+}
+/* ---------- płatność (ePłatności): ta sama treść w czacie (S.pay) i na ekranie Widoku prostego (openPlatnosc) ----------
+   Najpierw kwota, odbiorca i tytuł (jak w aplikacji banku), potem wybór metody: BLIK, karta, Apple Pay, Google Pay (gov.pl, 03.11.2026). */
+const METODY_PLATNOSCI=['BLIK','Karta płatnicza','Apple Pay','Google Pay'];
+const platnoscH=d=>`<strong>Zapłacisz ${d.kwotaKr}</strong><span class="cc-odb"><span>Odbiorca:</span> <span>${d.organ}</span></span><span class="cc-odb"><span>Za co:</span> <span>${d.tytul}</span></span>`;
+const metodyH=dom=>{const id='metoda-'+ ++SEQ;return `<label class="cc-wybor" for="${id}"><span>Metoda płatności</span><select id="${id}" data-metoda>${METODY_PLATNOSCI.map(m=>`<option value="${m}"${m===dom?' selected':''}>${m}</option>`).join('')}</select></label>`};
+const wierszePlatnosci=d=>[['Za co',d.tytul],...(d.rata?[['Szczegóły',d.rata]]:[]),['Kwota',d.kwota],['Termin',dPlus(d.dni)],['Odbiorca',d.organ]];
+/* zapis wyniku: sprawa z kafelka (jeśli jest) przechodzi do „Zakończone” z numerem potwierdzenia */
+function zaplacono(d,metoda){
+ const s=sprawaKafla(d),nr=nrSpr('EP'),m=metoda||d.metoda||'BLIK';
+ return {nr,rows:[['Kwota',d.kwota],['Odbiorca',d.organ],['Metoda',m],['Potwierdzenie',nr],['Prowizja','brak']],
+  sprawa:{id:s?.id||idSpr('platnosc'),tytul:s?.tytul||d.tytul+': zapłacono',status:'zakonczona',numer:nr,nastepnyKrok:'Zapłacone, nic więcej nie trzeba.',kategoria:s?.kategoria||'platnosci'}};
+}
+/* Widok prosty: płatność jako zwykły ekran, bez czatu i bez wprowadzenia o asystencie AI */
+function openPlatnosc(d,back,backLabel){
+ const det=openDetail('Płatność',`<section class="ui direct-detail cc platnosc">${hd('coin',d.tytul)}
+  <p class="cc-sum">${platnoscH(d)}</p>
+  <div class="rows">${rowsH(wierszePlatnosci(d).filter(r=>!['Za co','Odbiorca','Kwota'].includes(r[0])))}</div>${d.uwaga?`<div class="note">${d.uwaga}</div>`:''}
+  <div class="cc-eff">${svg('alert')}<span>Po zapłacie nie da się jej cofnąć. Zwrot możliwy tylko przez urząd.</span></div>
+  ${metodyH(d.metoda)}
+  <div class="actions"><button type="button" class="btn primary" data-a="zaplac">Zapłać ${d.kwotaKr}</button><button type="button" class="btn ghost" data-a="nie">Nie płać</button></div>
+  ${srcH('ePłatności, stan na '+today())}
+ </section>`,{back,backLabel});
+ const zamknij=det.querySelector('#dclose').onclick;
+ det.querySelector('[data-a="nie"]').onclick=zamknij;
+ const ok=det.querySelector('[data-a="zaplac"]');
+ ok.onclick=async()=>{
+  ok.disabled=true;
+  if(!await faceid({anuluj:true})){ok.disabled=false;ok.focus();return}
+  const p=zaplacono(d,det.querySelector('[data-metoda]').value);
+  window.Stan?.dodajSprawe(p.sprawa);
+  const box=det.querySelector('.platnosc');
+  box.innerHTML=`${hd('check','Zapłacono')}<p class="pesel-status ok" role="status">${svg('check')}<b>Zapłacono ${d.kwotaKr}</b></p><div class="rows">${rowsH(p.rows)}</div>${srcH('ePłatności, godz. '+now())}
+   <div class="actions"><button type="button" class="btn primary" data-a="gotowe">Gotowe</button></div>`;
+  const g=box.querySelector('[data-a="gotowe"]');g.onclick=zamknij;g.focus({preventScroll:true});
+ };
+}
+/* jedno wejście do płatności z kart i ekranów: Widok prosty -> ekran, poza nim -> karta w rozmowie */
+function zaplacNaleznosc(d,q){
+ if(document.documentElement.classList.contains('tryb-prosty'))return openPlatnosc(d);
+ startTopic(q||'Chcę zapłacić: '+d.tytul,()=>S.pay(d));
 }
 /* ekran Zastrzeż PESEL. Stany: niezastrzeżony (Zastrzeż), zastrzeżony (status i „Muszę wziąć kredyt”), cofanie (wybór czasu).
    o.sukces: właśnie się udało, więc główną akcją jest „Gotowe”; o.cofnij: od razu wybór czasu cofnięcia. */
@@ -441,13 +482,12 @@ const S={
  async pay(dane,n){
   const scisle=n==='mandat',d=dane||daneKafla('pay',n,scisle);
   if(!d){await say(scisle?'Nie widzę nieopłaconego mandatu w ePłatnościach.':'Nie widzę teraz żadnych płatności do zrobienia.');return}
-  const id=idSpr('platnosc');
-  await confirmCard({icon:'coin',title:d.tytul,source:'ePłatności, '+d.organ,rows:[['Za',d.rata],['Kwota',d.kwota],['Termin',dPlus(d.dni)],['Płatność',d.metoda]],note:d.uwaga||'',label:'Zapłać '+d.kwotaKr,
-   streszczenie:imieNazw()+' · Zapłacisz '+d.kwotaKr+' dla: '+d.organ+'.',
-   skutek:'Pieniądze zejdą z konta od razu. Potwierdzenie zapłaty zostanie w Moich sprawach.',
-   oplata:'bez prowizji',odwracalne:false,
-   then:()=>{const nr=nrSpr('EP');result({title:'Zapłacono',source:'ePłatności',rows:[['Kwota',d.kwota],['Potwierdzenie',nr],['Prowizja','brak']]});
-    zapiszSprawe({id,tytul:d.tytul+': zapłacono',status:'zakonczona',numer:nr,kategoria:'platnosci'})}});
+  await say('Sprawdziłem należność w ePłatnościach. Wybierz metodę i potwierdź płatność.');
+  await confirmCard({icon:'coin',title:d.tytul,source:'ePłatności, stan na '+today(),rows:wierszePlatnosci(d),note:d.uwaga||'',
+   label:'Zapłać '+d.kwotaKr,labelAnuluj:'Nie płać',streszczenie:platnoscH(d),dodatek:metodyH(d.metoda),
+   skutek:'Po zapłacie nie da się jej cofnąć. Zwrot możliwy tylko przez urząd.',
+   oplata:'prowizja: brak',odwracalne:false,
+   then:c=>{const p=zaplacono(d,c?.querySelector('[data-metoda]')?.value);result({title:'Zapłacono',source:'ePłatności, godz. '+now(),rows:p.rows,sprawa:p.sprawa})}});
  },
  /* ---------- podejrzany SMS ---------- */
  async oszust(){

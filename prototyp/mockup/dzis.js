@@ -56,6 +56,7 @@
 
  /* ---------- terminy ---------- */
  function chip(s){
+  if(s.status==='zakonczona')return null;   // po załatwieniu termin już nie obowiązuje
   const n=Stan.dniDo(s.termin);if(n==null)return null;
   const data=Stan.pl(s.termin).slice(0,5);
   let tekst,ton;
@@ -107,20 +108,11 @@
       sprawa:{id:s.id,status:'w-toku',numer,nastepnyKrok:'Poczekaj na ofertę ubezpieczyciela i potwierdź ją.',cofnijKlucz:'przywroc',nastepnyKrokPrzed:s.nastepnyKrok}})});
    });
   },
+  /* płatność: ta sama karta co w rozmowie (scenarios.js, S.pay), a w Widoku prostym ekran bez czatu (openPlatnosc) */
   zaplac(s){
    const dane=OS.tiles.find(t=>t.k===s.akcja.scenariusz)?.dane;
-   const numer=nr('EP'),kw=dane?.kwotaKr||s.kwota||'kwotę z ePłatności',odb=dane?.organ||'urząd z ePłatności';
-   startTopic(s.akcja.q||'Zapłać',async()=>{
-    await say('Sprawdziłem należność w ePłatnościach. Zanim zapłacę, potwierdź dane.');
-    await confirmCard({icon:'coin',title:s.tytul,source:'ePłatności, stan na '+stanNa(),
-     streszczenie:'Zapłacę '+kw+' z Twojego konta. Płatność wykonam od razu.',
-     skutek:'Po potwierdzeniu płatności nie da się wycofać. Zwrot możliwy tylko przez urząd.',
-     rows:[['Za co',s.tytul],['Kwota',kw],['Termin',s.termin?Stan.pl(s.termin):'brak'],['Odbiorca',odb]],
-     note:dane?.uwaga||'',decyduje:dane?.decyduje||odb,oplata:'prowizja: brak',odwracalne:false,
-     label:'Zapłać '+kw,labelAnuluj:'Nie płać',
-     then:()=>result({title:'Zapłacono',source:'ePłatności, godz. '+now(),rows:[['Kwota',kw],['Potwierdzenie',numer],['Prowizja','brak']],
-      sprawa:{id:s.id,status:'zakonczona',numer,nastepnyKrok:'Zapłacone, nic więcej nie trzeba.'}})});
-   });
+   if(!dane||typeof zaplacNaleznosc!=='function')return AKCJE.jakZaplacic(s);
+   zaplacNaleznosc(dane,s.akcja.q||'Zapłać');
   },
   jakZaplacic(s){
    startTopic(s.akcja.q||'Jak zapłacić',()=>say('Tego nie zapłacę w tej aplikacji. Użyj rachunku i tytułu płatności z dokumentu albo aplikacji instytucji, która wystawiła należność. Mogę Ci przypomnieć o terminie.'));

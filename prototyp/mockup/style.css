@@ -181,6 +181,13 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 .wiek-status svg{flex:none;width:1.75rem;height:1.75rem}
 .wiek-opis{margin:0;color:var(--ink2);font-size:max(var(--text-floor,0rem),.875rem)}
 .wiek+.actions{margin-top:12px}.wiek+.actions .btn{width:100%;background:var(--surface)}
+/* płatność: odbiorca i tytuł w streszczeniu, wybór metody (scenarios.js: platnoscH, metodyH, openPlatnosc) */
+.cc-sum .cc-odb{display:block;margin-top:.25rem;font-weight:400;font-size:max(var(--text-floor,0rem),.9375rem);color:var(--ink)}
+.cc-odb>span:first-child{color:var(--ink2)}
+.cc-wybor{display:flex;flex-direction:column;gap:.375rem;margin:.25rem 1rem .75rem;font-size:max(var(--text-floor,0rem),.875rem);color:var(--ink2)}
+.cc-wybor select{min-height:3rem;padding:0 .75rem;border:1px solid var(--edge);border-radius:.75rem;background:var(--surface);color:var(--ink);font:inherit;font-size:max(var(--text-floor,0rem),1rem)}
+.cc-wybor select:disabled{opacity:.7}
+.platnosc .cc-sum,.platnosc .cc-eff,.platnosc .cc-wybor{margin-inline:0;padding-inline:0}.platnosc .cc-eff{padding-inline:.75rem}
 .quick{display:flex;justify-content:space-between;margin:16px 4px 0}
 .quick button{width:76px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:max(var(--text-floor,0rem),0.8125rem);line-height:1.0rem;text-align:center;color:var(--ink)}
 .quick i{width:56px;height:56px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--red);box-shadow:0 1px 2px rgba(15,25,60,.06)}

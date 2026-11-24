@@ -263,7 +263,8 @@ async function result(o){
 const ANULUJ_ZA={'Zastrzeż':'Nie zastrzegaj','Zablokuj':'Nie blokuj','Zapłać':'Nie płać','Wyślij':'Nie wysyłaj','Podpisz':'Nie podpisuj','Złóż':'Nie składaj','Potwierdź':'Nie potwierdzaj','Przedłuż':'Nie przedłużaj','Odblokuj':'Nie odblokowuj','Unieważnij':'Nie unieważniaj','Zgłoś':'Nie zgłaszaj','Zapisz':'Nie zapisuj','Zmień':'Nie zmieniaj','Przygotuj':'Nie przygotowuj','Zamów':'Nie zamawiaj','Zarezerwuj':'Nie rezerwuj'};
 const nazwaAnulowania=l=>ANULUJ_ZA[String(l||'').split(' ')[0]]||'Nie, wróć';
 let szczegolyPotwierdzenia=0;
-async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0,serwer}){
+/* dodatek: HTML nad przyciskami (np. wybór metody płatności); then(c) dostaje kartę, żeby odczytać ten wybór */
+async function confirmCard({title,source,rows=[],note='',body='',label='Potwierdź',labelAnuluj,streszczenie,skutek,decyduje,oplata,odwracalne,cofnij,then,onCancel,pojazd=null,tl=0,serwer,dodatek=''}){
  const T_=window.T||(s=>s);
  rows=rows.slice();
  const ma=re=>rows.some(r=>re.test(String(r[0])));
@@ -279,7 +280,7 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
  const detId='cc-szczegoly-'+ ++szczegolyPotwierdzenia;
  const tresc=`${sylBanner(pojazd)}${body?`<div class="body">${body}</div>`:''}${rows.length?`<div class="rows">${rowsH(rows)}</div>`:''}${note&&note!==ostrzezenie?`<div class="note">${note}</div>`:''}${srcH(source)}`;
  const szczegoly=tresc?`<button type="button" class="cc-toggle" aria-expanded="false" aria-controls="${detId}">${T_('Pokaż szczegóły')}${svg('chev')}</button><div class="cc-details" id="${detId}" hidden>${tresc}</div>`:'';
- const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1"><p class="cc-sum">${sum}</p>${eff}${warunki?`<p class="cc-terms">${warunki}</p>`:''}<div class="actions cc-actions"><button type="button" class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button type="button" class="btn primary">${label}</button></div>${szczegoly}</div>`);
+ const c=await card(`<div class="ui cc"${tl?' data-t="0"':''} data-trzyma="1"><p class="cc-sum">${sum}</p>${eff}${warunki?`<p class="cc-terms">${warunki}</p>`:''}${dodatek}<div class="actions cc-actions"><button type="button" class="btn ghost">${T_(labelAnuluj||nazwaAnulowania(label))}</button><button type="button" class="btn primary">${label}</button></div>${szczegoly}</div>`);
  const summary=c.querySelector('.cc-sum');summary.setAttribute('role','heading');summary.setAttribute('aria-level','2');focusChatResult(summary);
  const actions=c.querySelector('.cc-actions'),[no,ok]=actions.children;
  const toggle=c.querySelector('.cc-toggle');
@@ -300,7 +301,8 @@ async function confirmCard({title,source,rows=[],note='',body='',label='Potwierd
    if(decyzja.id&&window.Stan?.sprawa(decyzja.id))Stan.usunSprawe(decyzja.id);
   })};
   cofanieWyniku=decyzja;
-  try{decyzja.wykonanie=then?.();decyzja.id=window.__sprawaNowa}
+  c.querySelectorAll('.cc-wybor select').forEach(x=>x.disabled=true);
+  try{decyzja.wykonanie=then?.(c);decyzja.id=window.__sprawaNowa}
   finally{cofanieWyniku=null}
 
  });
