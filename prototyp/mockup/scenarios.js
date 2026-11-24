@@ -56,6 +56,71 @@ function openPunkty(back,backLabel){
  det.querySelector('[data-a="mandat"]')?.addEventListener('click',()=>{if(!document.documentElement.classList.contains('tryb-prosty'))zamknij();zaplacNaleznosc(m,'Chcę zapłacić mandat')});
  det.querySelector('[data-a="ask"]').onclick=()=>{zamknij();startTopic('Ile mam punktów karnych?',()=>S.punkty())};
 }
+/* ---------- pismo z e-Doręczeń: najpierw treść i termin, potem „Odpowiedz” albo „Wyjaśnij z asystentem” ---------- */
+const prosty=()=>document.documentElement.classList.contains('tryb-prosty');
+function oznaczPrzeczytane(d){
+ const s=sprawaKafla(d);if(!s||!window.Stan)return;
+ const p=Stan.get('przeczytane')||[];if(p.indexOf(s.id)<0)Stan.set('przeczytane',p.concat(s.id));
+}
+function openPismo(d){
+ oznaczPrzeczytane(d);
+ const kafel=TILES.find(t=>t.dane===d);
+ const wiersze=[['Nadawca',d.nadawca],...(d.odebrane?[['Odebrane',d.odebrane]]:[]),...(!d.informacyjne&&d.dni?[['Odpowiedź do',terminPisma(d)]]:[])];
+ const pouczenie=d.informacyjne?`<p class="pismo-nic">${svg('check')}<span>${d.odwolanie||'To informacja. Nic nie musisz robić.'}</span></p>`:'';
+ const akcje=(d.informacyjne?'<button type="button" class="btn primary" data-a="gotowe">Gotowe</button>':'<button type="button" class="btn primary" data-a="odpowiedz">Odpowiedz</button>')+
+  (prosty()?'':'<button type="button" class="btn ghost" data-a="wyjasnij">Wyjaśnij z asystentem</button>');
+ const det=openDetail('Pismo',`<section class="ui direct-detail pismo">${hd('mail',d.tytul)}
+  <div class="rows">${rowsH(wiersze)}</div>
+  <div class="body"><p>${d.tresc}</p></div>${pouczenie}
+  <button type="button" class="btn ghost pismo-or" data-a="oryginal">${svg('doc')}Pokaż oryginał pisma</button>
+  <div class="actions">${akcje}</div>
+  ${srcH('e-Doręczenia, skrzynka w mObywatelu')}
+ </section>`);
+ const zamknij=det.querySelector('#dclose').onclick;
+ const doRozmowy=(q,fn)=>{zamknij();window.KONTEKST_TEMATU='Ekran pisma z e-Doręczeń. Nadawca: '+d.nadawca+'. Tytuł: '+d.tytul+(d.odebrane?'. Odebrane: '+d.odebrane:'')+'.';startTopic(q,fn);window.KONTEKST_TEMATU=null};
+ det.querySelector('[data-a="gotowe"]')?.addEventListener('click',zamknij);
+ det.querySelector('[data-a="odpowiedz"]')?.addEventListener('click',()=>doRozmowy('Chcę odpowiedzieć na pismo',()=>S.letter(d,{odpowiedz:true})));
+ det.querySelector('[data-a="wyjasnij"]')?.addEventListener('click',()=>doRozmowy(kafel?.q||'Co jest w tym piśmie?',()=>S.letter(d)));
+ det.querySelector('[data-a="oryginal"]').onclick=()=>pokazOryginal(d);
+}
+/* oryginał: w pokazie odtworzenie treści pisma; w usłudze plik PDF z e-Doręczeń */
+function pokazOryginal(d){
+ openDetail('Oryginał pisma',`<article class="oryginal">
+  <p class="or-nad"><b>${d.nadawca}</b></p>${d.odebrane?`<p class="or-data">${d.odebrane}</p>`:''}
+  <p class="or-adr">${imieNazw()}<br>${OS.moje?.adres||''}</p>
+  <h3>${d.tytul}</h3><p>${d.tresc}</p>${d.odwolanie?`<p><b>Pouczenie</b></p><p>${d.odwolanie}</p>`:''}
+  <p class="or-podp">Dokument podpisany elektronicznie</p></article>
+  <p class="or-uwaga">To prototyp: odtworzenie treści pisma. W usłudze tu otworzy się plik PDF z e-Doręczeń.</p>`,{back:()=>openPismo(d),backLabel:'Wróć do pisma'});
+}
+/* załączniki odpowiedzi: lista plików ze szkicu, każdy z podglądem, możliwość odznaczenia i dodania własnego pliku */
+const zalacznikiZeSzkicu=d=>{const m=/Załączniki:\s*([^<]*?)\.?\s*$/.exec(d.szkic||'');return m?m[1].split(/,\s*/).filter(Boolean):[]};
+function podgladPliku(nazwa){
+ openDetail('Podgląd pliku',`<article class="oryginal"><p class="or-nad"><b>${esc(nazwa)}</b></p>
+  <p><span>Plik:</span> <b>${esc(nazwa)}.pdf</b></p><p><span>Skąd:</span> <b>pliki na telefonie</b></p></article>
+  <p class="or-uwaga">To prototyp: przykładowy podgląd. W usłudze zobaczysz tu cały plik.</p>`,{backLabel:'Wróć do rozmowy'});
+}
+async function wyborZalacznikow(d){
+ const pliki=zalacznikiZeSzkicu(d);
+ const li=(nazwa,i)=>`<li><label><input type="checkbox" checked data-plik="${i}"><span>${esc(nazwa)}</span></label><button type="button" class="zal-pod" data-pod="${i}">Podgląd</button></li>`;
+ const c=await card(`<div class="ui zal" data-bez-oceny>${hd('doc','Załączniki do odpowiedzi')}
+  <p class="zal-z">Pliki z telefonu. Zaznacz te, które chcesz wysłać.</p>
+  <ul class="zal-l">${pliki.map(li).join('')}</ul>
+  <label class="btn ghost zal-dodaj">Dodaj plik z telefonu<input type="file" multiple accept="application/pdf,image/*"></label>
+  <div class="actions"><button type="button" class="btn primary" data-a="dalej">Dalej</button></div></div>`);
+ const lista=c.querySelector('.zal-l'),nazwy=pliki.slice(),url={};
+ const podepnij=()=>lista.querySelectorAll('[data-pod]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pod;if(url[i])window.open(url[i],'_blank','noopener');else podgladPliku(nazwy[i])});
+ podepnij();
+ c.querySelector('input[type=file]').onchange=e=>{
+  [...e.target.files].forEach(f=>{const i=nazwy.length;nazwy.push(f.name);url[i]=URL.createObjectURL(f);lista.insertAdjacentHTML('beforeend',li(f.name,i))});
+  e.target.value='';podepnij();
+ };
+ c.querySelector('[data-a="dalej"]').onclick=()=>{
+  const wybrane=[...lista.querySelectorAll('[data-plik]')].filter(x=>x.checked).map(x=>nazwy[+x.dataset.plik]);
+  lista.querySelectorAll('input').forEach(x=>x.disabled=true);
+  c.querySelector('.zal-dodaj').hidden=true;c.querySelector('.actions').remove();
+  act(()=>S.letterWyslij(d,wybrane));
+ };
+}
 /* ---------- płatność (ePłatności): ta sama treść w czacie (S.pay) i na ekranie Widoku prostego (openPlatnosc) ----------
    Najpierw kwota, odbiorca i tytuł (jak w aplikacji banku), potem wybór metody: BLIK, karta, Apple Pay, Google Pay (gov.pl, 03.11.2026). */
 const METODY_PLATNOSCI=['BLIK','Karta płatnicza','Apple Pay','Google Pay'];
@@ -439,24 +504,31 @@ const S={
   c.querySelectorAll('.it').forEach(b=>b.onclick=()=>act(()=>{const x=TILES[+b.dataset.i];addUser(x.h);S[x.k]()}));
  },
  /* ---------- pisma z urzędu ---------- */
- async letter(dane){
+ /* o.odpowiedz: użytkownik przeczytał już pismo na ekranie (openPismo), więc od razu szkic i załączniki */
+ async letter(dane,o={}){
   const d=dane||daneKafla('letter');
   if(!d){await say('W skrzynce nie masz nowych pism z urzędów.');return}
   window.ZRODLO_ODP=d.nadawca+', skrzynka e-Doręczeń';
-  await info({icon:'mail',title:d.tytul,source:d.nadawca+(d.odebrane?', odebrane '+d.odebrane:''),body:d.tresc+(d.dni&&!d.informacyjne?' Termin: <b>7 dni od odebrania, czyli do '+terminPisma(d)+'</b>.':'')});
+  if(!o.odpowiedz)await info({icon:'mail',title:d.tytul,source:d.nadawca+(d.odebrane?', odebrane '+d.odebrane:''),body:d.tresc+(d.dni&&!d.informacyjne?' Termin: <b>7 dni od odebrania, czyli do '+terminPisma(d)+'</b>.':'')});
   if(d.informacyjne){
    await say(d.odwolanie||'To informacja. Nic nie musisz robić.');
    const n=dniDo((/do (\d{2}\.\d{2}\.\d{4})/.exec(d.odwolanie||'')||[])[1]);
    chips((n&&n>3?[{label:'Przypomnij '+dKr(n-3),go:()=>przypomnienie(dPlus(n-3)+', 9:00')}]:[]).concat([{label:'Dziękuję'}]));
    return;
   }
-   const id=idSpr('pismo');
-   await confirmCard({icon:'mail',title:'Wysyłka przez e-Doręczenia',source:'Do: '+d.nadawca,rows:[['Załączniki',d.zalaczniki],['Podpis','podpis zaufany']],label:'Podpisz i wyślij',
-    streszczenie:'<strong>Szkic odpowiedzi</strong><br><span style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">'+d.szkic+'</span>',body:d.szkic,
-    skutek:'Urząd dostanie pismo od razu, a Ty dowód doręczenia. Termin będzie dotrzymany.',
-    decyduje:d.nadawca,oplata:'bezpłatnie',odwracalne:false,
-    then:()=>{result({title:'Pismo doręczone',source:'e-Doręczenia, dowód otrzymania',rows:[['Dowód otrzymania','godz. '+now()],['Sprawa','w Moich sprawach']]});
-     zapiszSprawe({id,tytul:'Odpowiedź: '+d.tytul,status:'w-toku',numer:nrSpr('ED'),nastepnyKrok:'Czekasz na odpowiedź urzędu',kategoria:'podatki'})}});
+  await say('Przygotowałem szkic odpowiedzi. Najpierw sprawdź, które pliki dołączyć.');
+  await wyborZalacznikow(d);
+ },
+ /* wysyłka po wyborze załączników: szkic z listą wybranych plików */
+ async letterWyslij(d,pliki){
+  const id=idSpr('pismo');
+  const szkic=d.szkic.replace(/<br><br>Załączniki:[^<]*$/,'')+(pliki.length?'<br><br>Załączniki: '+pliki.map(esc).join(', ')+'.':'');
+  await confirmCard({icon:'mail',title:'Wysyłka przez e-Doręczenia',source:'Do: '+d.nadawca,rows:[['Załączniki',pliki.length?pliki.map(esc).join(', '):'brak'],['Podpis','podpis zaufany']],label:'Podpisz i wyślij',
+   streszczenie:'<strong>Szkic odpowiedzi</strong><br><span style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">'+szkic+'</span>',body:szkic,
+   skutek:'Urząd dostanie pismo od razu, a Ty dowód doręczenia. Termin będzie dotrzymany.',
+   oplata:'bezpłatnie',odwracalne:false,
+   then:()=>{result({title:'Pismo doręczone',source:'e-Doręczenia, dowód otrzymania',rows:[['Dowód otrzymania','godz. '+now()],['Sprawa','w Moich sprawach']]});
+    zapiszSprawe({id,tytul:'Odpowiedź: '+d.tytul,status:'w-toku',numer:nrSpr('ED'),nastepnyKrok:'Czekasz na odpowiedź urzędu',kategoria:'podatki'})}});
  },
  /* ---------- pojazdy ---------- */
  async oc(dane){

@@ -31,7 +31,7 @@
   if(k==='badanie')return {rodzaj:'badanie',etykieta:'Sprawdź badanie'};
   if(k==='punkty')return {rodzaj:'punkty',etykieta:'Sprawdź punkty'};
   if(k==='pay')return t.dane?{rodzaj:'zaplac',etykieta:'Zapłać '+(t.dane.kwotaKr||t.dane.kwota||kwota(t))}:{rodzaj:'jakZaplacic',etykieta:'Jak zapłacić'};
-  if(k==='letter'&&!t.dane?.informacyjne)return {rodzaj:'odpowiedz',etykieta:'Odpowiedz'};
+  if(k==='letter'&&!t.dane?.informacyjne)return {rodzaj:'odpowiedz',etykieta:'Przeczytaj pismo'};   // najpierw treść pisma, odpowiedź z jego ekranu
   if(k==='recepty')return {rodzaj:'recepty',etykieta:'Pokaż recepty'};
   if(k==='letter'&&/decyzj/i.test(t.dane?.tytul||t.h))return {rodzaj:'otworz',etykieta:'Przeczytaj decyzję'};
   if(t.i==='mail')return {rodzaj:'otworz',etykieta:'Otwórz'};
@@ -117,7 +117,7 @@
   jakZaplacic(s){
    startTopic(s.akcja.q||'Jak zapłacić',()=>say('Tego nie zapłacę w tej aplikacji. Użyj rachunku i tytułu płatności z dokumentu albo aplikacji instytucji, która wystawiła należność. Mogę Ci przypomnieć o terminie.'));
   },
-  odpowiedz(s){startTopic(s.akcja.q||'Odpowiedz na pismo',()=>S.letter())},
+  odpowiedz(s){if(pismo(s))return;startTopic(s.akcja.q||'Odpowiedz na pismo',()=>S.letter())},
   recepty(s){startTopic(s.tytul,()=>S.recepty())},
   'wniosek-dowod'(s){startTopic(s.akcja.q||'Złóż wniosek o dowód',()=>{if(typeof S!=='undefined'&&S.renew)return S.renew('waznosc');return say('Wniosek o dowód złożysz tutaj, a odciski palców oddasz w urzędzie.')})},
   punkty(s){startTopic(s.akcja.q||'Punkty karne',()=>{if(typeof S!=='undefined'&&S.punkty)return S.punkty();return route(s.akcja.q)})},
@@ -125,10 +125,18 @@
   'odblokuj-dowod'(){startTopic(rodz('Znalazłam portfel','Znalazłem portfel'),()=>{if(typeof S!=='undefined'&&S.znaleziony)return S.znaleziony();return say('Dowód odblokujesz tutaj po potwierdzeniu.')})},
   przywroc(s){przywroc(s);startTopic('Cofnij: '+s.tytul,()=>say('Cofnąłem zlecenie. Sprawa wróciła do „Do załatwienia”.'))},
   otworz(s){
+   if(pismo(s))return;
    const k=s.akcja?.scenariusz;
    startTopic(s.akcja?.q||s.tytul,typeof S[k]==='function'?()=>S[k]():undefined);
   }
  };
+ /* pismo z kafelka otwiera się jako ekran z treścią, terminem i oryginałem (scenarios.js, openPismo), także w Widoku prostym bez czatu */
+ function pismo(s){
+  if(s.typ!=='pismo'||typeof openPismo!=='function')return false;
+  const d=OS.tiles.find(t=>t.k===s.akcja?.scenariusz)?.dane;
+  if(!d||!d.tresc)return false;
+  openPismo(d);return true;
+ }
  /* ukryty kontekst dla asystenta AI (agent.js, startTopic): co dokładnie stuknął użytkownik, bez zgadywania z samego tytułu */
  function kontekstSprawy(s){
   const c=['Kafel „Do załatwienia” w aplikacji. Tytuł: '+s.tytul];
