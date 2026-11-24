@@ -72,7 +72,7 @@ Można też samemu upoważnić bliską osobę. Podpowiedź „Jakie recepty ma m
 
 ## Prywatność i kontrola danych
 
-**11. Moje dane i dostęp.** Infolinia jest pierwszym wierszem ekranu „Moje dane”. Ekran „kto, kiedy i jakie dane sprawdzał” z możliwością reakcji, zgodnie z panelem transakcji z eIDAS 2, art. 5a ust. 4 lit. d [01 §2.3, 04].
+**11. Ustawienia i „Kto sprawdzał moje dane”.** Zakładka „Moje dane” nazywa się teraz „Ustawienia” i ma grupy: Wygląd i dostępność (motyw, Widok prosty jako przełącznik, język z aktualną wartością), Powiadomienia, Prywatność i bezpieczeństwo, Pomoc i kontakt (infolinia) oraz O aplikacji. U góry jest klikalna karta osoby i dwa skróty: „Kto sprawdzał moje dane” i „Pomoc bliskiej osobie”. Ekran „kto, kiedy i jakie dane sprawdzał” z możliwością reakcji, zgodnie z panelem transakcji z eIDAS 2, art. 5a ust. 4 lit. d [01 §2.3, 04].
 *Komu pomaga:* każdemu, kto zastrzegł PESEL (ponad 8 mln osób [01 §2.1]) albo boi się wyłudzeń.
 
 **12. Znak mObywatela z wpisaniem kodu i minimalnym zakresem danych.** Dane można przekazać także przez wpisanie kodu, bez skanowania, i tylko w potrzebnym zakresie (np. sama pełnoletność). Wzór: Singpass Myinfo [01 §6.4, 04].
