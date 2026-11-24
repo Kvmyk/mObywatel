@@ -96,16 +96,22 @@
   if(w.length>=5&&haslo.length>=5&&w.slice(0,5)===haslo.slice(0,5))return true;
   return w.length>=5&&jednaLitera(w,haslo);
  }
- function szukajSpraw(tekst,n=3){
+ /* wspólne dla asystenta i katalogu: liczba pasujących słów, tylko najlepiej pasujące sprawy.
+    wpisywane: pole wyszukiwania katalogu, gdzie ostatnie słowo bywa niedokończone (3 litery wystarczą jako początek). */
+ function najlepsze(tekst,pozycje,{kategoria=false,wpisywane=false}={}){
   const slowa=t=>plain(t).match(/[\p{L}\p{N}]+/gu)||[];
   const q=[...new Set(slowa(tekst).filter(w=>(w.length>2||w==='oc')&&!POMIJANE.has(w)))];
   if(!q.length)return [];
   const T_=window.T||(s=>s);
-  return dostepne().filter(pasujeDoOsoby).map((x,i)=>{
-   const hasla=slowa([x.tytul,T_(x.tytul),x.opis,x.slowa,typeof x.q==='string'?x.q:''].join(' '));
-   return {x,i,pkt:q.filter(w=>hasla.some(haslo=>pasujeSlowo(w,haslo))).length};
-  }).filter(r=>r.pkt>0).sort((a,b)=>b.pkt-a.pkt||a.i-b.i).filter((r,_,l)=>r.pkt===l[0].pkt).slice(0,n)   // tylko najlepiej pasujące
-   .map(({x})=>({tytul:x.tytul,opis:x.opis,s:x.s,uruchom:()=>uruchomSprawe(x)}));
+  const pasuje=(w,haslo)=>pasujeSlowo(w,haslo)||(wpisywane&&w.length>2&&haslo.startsWith(w));
+  return pozycje.map((x,i)=>{
+   const hasla=slowa([x.tytul,T_(x.tytul),x.opis,kategoria?x.kategoria:'',x.slowa,typeof x.q==='string'?x.q:''].join(' '));
+   return {x,i,pkt:q.filter(w=>hasla.some(haslo=>pasuje(w,haslo))).length};
+  }).filter(r=>r.pkt>0).sort((a,b)=>b.pkt-a.pkt||a.i-b.i).filter((r,_,l)=>r.pkt===l[0].pkt).map(r=>r.x);
+ }
+ function szukajSpraw(tekst,n=3){
+  return najlepsze(tekst,dostepne().filter(pasujeDoOsoby)).slice(0,n)
+   .map(x=>({tytul:x.tytul,opis:x.opis,s:x.s,uruchom:()=>uruchomSprawe(x)}));
  }
  window.SzukajSpraw=szukajSpraw;
 
@@ -119,15 +125,9 @@
   return [...grupy].map(([k,l])=>`<section class="kat" aria-labelledby="k-${h(Stan.slug(k))}"><h2 class="kat-h" id="k-${h(Stan.slug(k))}">${h(k)}</h2>${listaKatalogu(l)}</section>`).join('');
  }
  function katalogH(zapytanie,pozycje){
-  const slowa=t=>plain(t).match(/[\p{L}\p{N}]+/gu)||[];
-  const q=slowa(zapytanie).filter(w=>!['a','i','o','w','z','ze','na','do','od','po'].includes(w));
   const dlaOsoby=pozycje.filter(pasujeDoOsoby);
   if(zapytanie.trim()){
-   const T_=window.T||(s=>s);
-   const pasujace=dlaOsoby.filter(x=>{
-    const hasla=slowa([x.tytul,T_(x.tytul),x.opis,x.kategoria,x.slowa].join(' '));
-    return q.some(w=>hasla.some(haslo=>haslo.startsWith(w)));
-   });
+   const pasujace=najlepsze(zapytanie,dlaOsoby,{kategoria:true,wpisywane:true});
    return pasujace.length?grupyKatalogu(pasujace):`<p class="spr-pusto">Nie ma takiej sprawy w katalogu.</p><button type="button" class="btn primary spr-pytaj" data-q="${h(zapytanie)}">Zapytaj asystenta</button>`;
   }
   const glowne=POPULARNE.map(s=>dlaOsoby.find(x=>x.s===s)).filter(Boolean);
