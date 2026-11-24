@@ -183,7 +183,7 @@
  }
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(opisz))).observe(chat,{childList:true,subtree:true});
 
- /* ---------- rejestr ekranów (ux1 pokazuje je w zakładce Moje dane) ---------- */
+ /* ---------- rejestr ekranów (pokazuje je zakładka Ustawienia) ---------- */
  window.Ekrany=window.Ekrany||{};
  window.Ekrany['asystent-info']={tytul:'Co potrafi asystent AI',opis:'Co załatwi, czego nie zrobi i dokąd idą dane rozmowy',render(el){el.innerHTML='<div class="ai-info">'+htmlInfo()+'</div>'}};
 

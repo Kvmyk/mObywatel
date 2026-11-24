@@ -24,8 +24,8 @@
 
   window.Ekrany = window.Ekrany || {};
   window.Ekrany.dostep = {
-    tytul: 'Moje dane i dostęp',
-    opis: 'Sprawdź historię dostępu, blokady i zgody',
+    tytul: 'Kto sprawdzał moje dane',
+    opis: 'Historia dostępu, blokady i zgody',
     render(el) {
       const state = load(key, {});
       const saved = load('mob.udostepnienia', []);
@@ -114,13 +114,13 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ico';
-    button.setAttribute('aria-label', 'Moje dane i dostęp');
+    button.setAttribute('aria-label', 'Kto sprawdzał moje dane');
     button.innerHTML = svg('shield');
     qr.before(button);
     const dialog = document.createElement('dialog');
     dialog.className = 'dostep-fallback';
-    dialog.setAttribute('aria-label', 'Moje dane i dostęp');
-    dialog.innerHTML = pTop('Moje dane i dostęp') + '<div></div>';
+    dialog.setAttribute('aria-label', 'Kto sprawdzał moje dane');
+    dialog.innerHTML = pTop('Kto sprawdzał moje dane') + '<div></div>';
     app.append(dialog);
     dialog.querySelector('[data-close]').onclick = () => dialog.close();
     button.onclick = () => {

@@ -621,6 +621,9 @@ function route(t){
  if(/recept/.test(n))return /mam[aey]\b|mamy|matk|tat|ojc|bliski|podopieczn/.test(n)?S.receptyMamy():S.recepty();
  if(/pomoc blisk|upowazn|pelnomocn|bliskiej osob/.test(n))return ekran('bliscy')||S.receptyMamy();
  if(/kto.*(sprawdzal|weryfikowal)|moje dane|udostepni/.test(n))return ekran('dostep')||S.fallback();
+ if(/ustawieni|motyw|ciemn\w* (tryb|motyw)|tryb ciemny|tryb nocny/.test(n))return ekran('wyglad')||S.fallback();
+ if(/(zmien|zmiana|ustaw)\w* jezyk|jezyk aplikacji|zmien language/.test(n))return ekran('jezyk')||S.fallback();
+ if(/powiadomieni/.test(n))return ekran('powiadomienia')||S.fallback();
  if(/emerytur/.test(n))return S.emerytura();
  if(/glosow|wybor|obwod/.test(n))return S.glosowanie();
  if(/egipt|wyjazd|wakacj|paszport|za granic/.test(n))return S.wyjazd();
