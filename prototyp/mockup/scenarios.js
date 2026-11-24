@@ -40,6 +40,22 @@ function zapiszSprawePesel(id,dni=0){
  if(dni)zapiszSprawe({id,tytul:peselCofniecieTytul,status:'w-toku',termin:dIso(dni),nastepnyKrok:'PESEL zastrzeże się znowu sam '+dPlus(dni),kategoria:'bezpieczenstwo'});
  else zapiszSprawe({id,tytul:peselTytul,status:'zakonczona',nastepnyKrok:'Przed kredytem cofnij zastrzeżenie na kilka dni',kategoria:'bezpieczenstwo'});
 }
+/* punkty karne: te same dane w czacie (S.punkty) i na ekranie z karty prawa jazdy (openPunkty) */
+function punktyKarta(p){
+ return {rows:[['Ostatnie wykroczenie',p.wykroczenie],['Wygasają',mandatDoZaplaty()?'rok po opłaceniu mandatu':p.wygasaja],['Limit',p.limit+' pkt'+(p.limitDo?' do '+p.limitDo:'')]],
+  note:(p.proba?p.proba+' ':'')+'Punkty wygasają po roku od opłacenia mandatu.'};
+}
+function openPunkty(back,backLabel){
+ const p=DOC('pj')?.punkty;if(!p)return;
+ const k=punktyKarta(p),m=p.ile?mandatDoZaplaty():null;
+ const det=openDetail('Punkty karne',`<section class="ui direct-detail">${hd('clock',p.ile?'Punkty karne: '+p.ile+' z '+p.limit:'Nie masz punktów karnych')}
+  <div class="rows">${rowsH(p.ile?k.rows:[['Limit',p.limit+' pkt']])}</div>${p.ile?`<div class="note">${k.note}</div>`:''}${srcH('CEPiK, stan na '+today())}
+  <div class="actions">${m?`<button type="button" class="btn primary" data-a="mandat">Zapłać mandat ${m.kwotaKr}</button>`:''}<button type="button" class="btn ghost" data-a="ask">Zapytaj asystenta</button></div>
+ </section>`,{back,backLabel});
+ const zamknij=()=>det.classList.remove('on');
+ det.querySelector('[data-a="mandat"]')?.addEventListener('click',()=>{zamknij();startTopic('Chcę zapłacić mandat',()=>S.pay(m))});
+ det.querySelector('[data-a="ask"]').onclick=()=>{zamknij();startTopic('Ile mam punktów karnych?',()=>S.punkty())};
+}
 /* ekran Zastrzeż PESEL. Stany: niezastrzeżony (Zastrzeż), zastrzeżony (status i „Muszę wziąć kredyt”), cofanie (wybór czasu).
    o.sukces: właśnie się udało, więc główną akcją jest „Gotowe”; o.cofnij: od razu wybór czasu cofnięcia. */
 function openPesel(back,backLabel,feedback='',o={}){
@@ -457,12 +473,16 @@ const S={
     await say('Zgłosiłem stronę do CERT Polska. Prześlij jeszcze tego SMS-a na bezpłatny numer <b>8080</b>, wtedy operatorzy szybciej zablokują nadawcę.')}});
  },
  /* ---------- kierowca ---------- */
+ async wiek(){
+  await say('Pokaż ekran „Tylko wiek (18+)”: zdjęcie, imię i informację, że masz ukończone 18 lat. Bez PESEL-u, daty urodzenia i numeru dowodu.');
+  chips([{label:'Pokaż tylko wiek (18+)',go:()=>{exitChat();openWiek()}}]);
+ },
  async punkty(){
   const pj=DOC('pj'),p=pj&&pj.punkty;
   if(!p){await say('Nie masz prawa jazdy w mObywatelu, więc nie widzę punktów karnych.');return}
   if(!p.ile){await info({icon:'clock',tone:'ok',title:'Nie masz punktów karnych',source:'CEPiK, stan na '+today(),rows:[['Limit',p.limit+' pkt']]});return}
-  await info({icon:'clock',title:'Punkty karne: '+p.ile+' z '+p.limit,source:'CEPiK, stan na '+today(),rows:[['Ostatnie wykroczenie',p.wykroczenie],['Wygasają',mandatDoZaplaty()?'rok po opłaceniu mandatu':p.wygasaja],['Limit',p.limit+' pkt'+(p.limitDo?' do '+p.limitDo:'')]],
-   note:(p.proba?p.proba+' ':'')+'Punkty wygasają po roku od opłacenia mandatu.'});
+  const k=punktyKarta(p);
+  await info({icon:'clock',title:'Punkty karne: '+p.ile+' z '+p.limit,source:'CEPiK, stan na '+today(),rows:k.rows,note:k.note});
   if(mandatDoZaplaty()){
    await say('Punkty są już wpisane. Mandat jest jeszcze nieopłacony. Zapłacić go teraz?');
    chips([{label:'Zapłać mandat',go:()=>S.pay(null,'mandat')},{label:'Nie teraz'}]);
@@ -630,6 +650,7 @@ function route(t){
  if(/pokaz.*(auto|pojazd|samoch)/.test(n)&&POJ())return S.docShow('auto');
  if(/pokaz.*(kdr|duzej rodziny)/.test(n)&&DOC('kdr'))return S.docShow('kdr');
  if(/legitymacj/.test(n))return S.legitymacja();
+ if(/18 lat|pelnolet|osiemnast|\bwiek\b/.test(n)&&!/klient|kogos|czyj|przyjm/.test(n))return S.wiek();
  if(/dowod.*(waz|traci)|waznosc dowodu/.test(n))return S.dowodWaz();
  if(/odblok\w*.*pesel|pesel.*(odblok|na chwil)|cofn\w* zastrz/.test(n))return S.peselOdblokuj();
  if(/zastrz.*pesel/.test(n))return S.pesel();

@@ -152,3 +152,5 @@ html.tryb-prosty {
   :where(:root:not([data-theme="light"])) .tp-help a{background: var(--muted-surface);}
 }
 :where(:root[data-theme="dark"]) .tp-help a{background: var(--muted-surface);}
+/* w Widoku prostym nie ma przyjmowania cudzych danych: osoba chce pokazać swój dowód (ux1, P5) */
+.tryb-prosty .quick [data-a="more"],.tryb-prosty .doc-more{display:none}
