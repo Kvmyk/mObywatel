@@ -90,6 +90,7 @@
 
  /* ---------- zakładki ---------- */
  function pokazEkrany(){
+  if(tab!=='dokumenty')app.classList.add('ukryte');
   Object.keys(EKRAN_ID).forEach(t=>{const e=document.getElementById(EKRAN_ID[t]);if(e)e.hidden=(t!==tab)});
   app.dataset.tab=tab;
  }
@@ -349,7 +350,9 @@
  const rowne=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
  function sync(){
   if(zastosowuje||wraca)return;
-  const teraz=obecne(),st=(history.state&&history.state.mob)?history.state:stan('dokumenty',[]);
+  const teraz=obecne();
+  if((teraz.length||prosty())&&!app.classList.contains('ukryte'))app.classList.add('ukryte');
+  const st=(history.state&&history.state.mob)?history.state:stan('dokumenty',[]);
   const cur=st.w,zmianaZakladki=st.tab!==tab;
   try{
    if(zmianaZakladki){
