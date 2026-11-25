@@ -109,14 +109,14 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (window.otworzEkran || typeof pTop !== 'function') return;
-    const header = document.querySelector('#top');
-    if (!header) return;
+    const qr = document.querySelector('#qrBtn');
+    if (!qr) return;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ico';
     button.setAttribute('aria-label', 'Kto sprawdzał moje dane');
     button.innerHTML = svg('shield');
-    header.append(button);
+    qr.before(button);
     const dialog = document.createElement('dialog');
     dialog.className = 'dostep-fallback';
     dialog.setAttribute('aria-label', 'Kto sprawdzał moje dane');

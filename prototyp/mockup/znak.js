@@ -146,21 +146,8 @@ function qrFlow(opt = {}) {
   if (PS) pFinish({ok:false});
   return new Promise(resolve => {
     PS = {resolve, opt, run:true};
-    if (opt.wybor) pMenu();
-    else pScan();
+    pScan();
   });
-}
-function pMenu() {
-  const o = pScreen(`${pTop('Kod QR')}<div class="qbody">
-    <button type="button" class="qopt" id="qrScan"><span class="qi" aria-hidden="true">${svg('scan')}</span><span class="qt"><b>Zeskanuj kod</b><small>Przekaż swoje dane</small></span></button>
-    <button type="button" class="qopt" id="qrReceive"><span class="qi" aria-hidden="true">${svg('qr')}</span><span class="qt"><b>Pokaż mój kod</b><small>Przyjmij dane od innej osoby</small></span></button>
-  </div>`, 'light');
-  o.querySelector('#qrScan').onclick = () => pScan();
-  o.querySelector('#qrReceive').onclick = async () => {
-    pFinish({ok:false});
-    await przyjmijFlow();
-    window.AppFocus?.afterTransition(qrButton);
-  };
 }
 async function pScan() {
   const st = PS;
@@ -430,15 +417,10 @@ document.addEventListener('visibilitychange', () => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' || e.key === ' ') odkryjDane(e);
-  if (e.key === 'Escape' && (PS || ZS)) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
+  if (e.key === 'Escape') {
     if (PS) pFinish({ok:false});
-    else zFinish({ok:false});
+    else if (ZS) zFinish({ok:false});
   }
 }, true);
 const qrButton = $('#qrBtn');
-if (qrButton) qrButton.onclick = async () => {
-  await qrFlow({wybor:true});
-  window.AppFocus?.afterTransition(qrButton);
-};
+if (qrButton) qrButton.onclick = () => qrFlow();
