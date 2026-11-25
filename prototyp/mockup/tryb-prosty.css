@@ -1,21 +1,13 @@
-.tp-switch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .375em;
-  padding: .25em .5em;
+.tp-mode-button {
+  padding: .25em .625em;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--edge);
   border-radius: 12px;
   font-weight: 600;
+  line-height: 1.2;
 }
 .tp-label, #trybProstyHome {display: none}
-.tp-toggle[aria-checked="false"] {justify-content: center; text-align: center}
-.tp-toggle-icon {line-height: 1}
-.tp-toggle .tp-switch-track,
-.tryb-prosty .tp-toggle-icon {display: none}
-.tryb-prosty .tp-toggle .tp-switch-track {display: flex}
 
 html.tryb-prosty {
   font-size: 112.5%;
@@ -46,13 +38,10 @@ html.tryb-prosty {
   flex-wrap: wrap;
   padding-block: 2px;
 }
-.tryb-prosty .top .tp-toggle {flex: 1 1 0; max-width: max-content}
-.tryb-prosty .tp-switch > span:not(.tp-switch-track) {min-width: 0}
+.tryb-prosty .top .tp-mode-button {flex: 1 1 0; max-width: max-content}
 @media (max-width: 360px), (max-height: 480px), (min-width: 521px) and (max-height: 680px) {
   .tryb-prosty .top {padding-inline: .625rem}
   .tryb-prosty #homeBtn .tp-label {display: none}
-  .tryb-prosty .tp-toggle {gap: .5em}
-  .tryb-prosty .tp-toggle .tp-switch-track {width: 2.25rem}
 }
 .tryb-prosty :is(.home, .ico, .ib, .send) {
   width: auto;
@@ -173,37 +162,6 @@ html.tryb-prosty {
   border-radius: 10px;
 }
 .tp-help p {color: var(--ink2); margin: .375rem 0 1rem}
-.tp-switch {
-  min-height: 48px;
-  justify-content: space-between;
-  gap: .75em;
-  text-align: left;
-}
-.tp-switch-track {
-  flex: none;
-  display: flex;
-  align-items: center;
-  width: 2.75rem;
-  height: 1.5rem;
-  padding: .15rem;
-  border: 2px solid var(--edge);
-  border-radius: 1rem;
-  color: var(--ink);
-  background: var(--bg);
-}
-.tp-switch-track::before {
-  content: "";
-  width: .875rem;
-  height: .875rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-.tp-switch[aria-checked="true"] .tp-switch-track {
-  justify-content: flex-end;
-  background: var(--red);
-  border-color: var(--red);
-  color: var(--on-red);
-}
 /* ciemny motyw: z systemu (chyba że w Wyglądzie wybrano „Jasny”) albo wybrany ręcznie: [data-theme="dark"] na <html>, ustawia motyw.js */
 @media (prefers-color-scheme:dark){
   :where(:root:not([data-theme="light"])) .tp-help a{background: var(--muted-surface);}
@@ -217,10 +175,7 @@ html.tryb-prosty {
 /* powrót z rozmowy wygląda jak przycisk, nie jak napis */
 .tryb-prosty .phone.chatting .tp-chat-back{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:3.5rem;color:var(--red-dark);background:var(--red-wash);border:2px solid var(--red);border-radius:16px 16px 0 0;font-weight:700}
 .tp-chat-back svg,.tp-home-back svg{flex:none;width:1.25em;height:1.25em}
-/* opis Widoku prostego w ustawieniach */
-.tp-about p{margin:.75rem 0;color:var(--ink2)}
-.tp-about ul{margin:.5rem 0;padding-left:1.25rem;color:var(--ink)}
-.tp-about li{margin:.25rem 0}
+.tp-about{margin:.75rem 0;color:var(--ink2)}
 /* sekcje otwarte z Widoku prostego (Ustawienia): przycisk powrotu u dołu zamiast ukrytego dolnego paska */
 .tp-home-back{display:none}
 .tryb-prosty .phone:not(.chatting,.ekran-on,.todo):is([data-tab="dane"],[data-tab="sprawy"],[data-tab="skrzynka"]):not(:has(#detail.on)) {

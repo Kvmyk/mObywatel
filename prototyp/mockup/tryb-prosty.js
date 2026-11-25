@@ -5,13 +5,10 @@
   const header = document.getElementById('top');
   if (!app || !header) return;
 
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'tp-switch tp-toggle';
-  toggle.setAttribute('role', 'switch');
-  toggle.innerHTML = '<span class="tp-toggle-icon" aria-hidden="true">Aa</span><span class="tp-label">Widok prosty</span><span class="tp-switch-track" aria-hidden="true"></span>';
-  toggle.setAttribute('aria-label', 'Widok prosty');
-  toggle.title = 'Widok prosty';
+  const modeButton = document.createElement('button');
+  modeButton.type = 'button';
+  modeButton.className = 'tp-mode-button';
+  const modeDescription = 'Większe napisy i pięć dużych przycisków na ekranie głównym.';
 
   const home = document.createElement('section');
   home.id = 'trybProstyHome';
@@ -27,9 +24,15 @@
   const iconLabel = (image, label) => '<span class="tp-icon" aria-hidden="true">' + image + '</span><span>' + label + '</span>';
   const enabled = () => root.classList.contains('tryb-prosty');
 
+  function updateModeButton() {
+    modeButton.textContent = enabled() ? 'Wyłącz Widok prosty' : 'Widok prosty';
+    if (enabled()) modeButton.removeAttribute('aria-haspopup');
+    else modeButton.setAttribute('aria-haspopup', 'dialog');
+  }
+
   function setEnabled(value) {
     root.classList.toggle('tryb-prosty', value);
-    app.querySelectorAll('.tp-switch').forEach(button => button.setAttribute('aria-checked', String(value)));
+    updateModeButton();
     try { localStorage.setItem(key, value ? '1' : '0'); } catch {}
     if (typeof layout === 'function') layout();
     if (value) documentHome.scrollTop = 0;
@@ -130,33 +133,35 @@
     button.append(text);
   }
   composer?.querySelector('.send')?.insertAdjacentHTML('beforeend', '<span class="tp-label">Wyślij</span>');
-  const spacer = header.querySelector('.sp');
-  header.insertBefore(toggle, spacer);
+  header.insertBefore(modeButton, header.querySelector('.sp'));
   let initial = false;
   try { initial = localStorage.getItem(key) === '1'; } catch {}
-  toggle.setAttribute('aria-checked', String(initial));
   root.classList.toggle('tryb-prosty', initial);
-  toggle.onclick = () => setEnabled(!enabled());
+  updateModeButton();
+  modeButton.onclick = () => {
+    if (enabled()) setEnabled(false);
+    else window.otworzEkran('tryb-prosty');
+  };
 
   window.Ekrany = window.Ekrany || {};
   window.Ekrany['tryb-prosty'] = {
     tytul: 'Widok prosty',
-    opis: 'Większe napisy i pięć dużych przycisków na ekranie głównym.',
+    opis: modeDescription,
     ustaw: setEnabled,
     render(element) {
+      const about = document.createElement('p');
+      about.className = 'tp-about';
+      about.textContent = modeDescription;
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'tp-switch';
-      button.setAttribute('role', 'switch');
-      button.setAttribute('aria-checked', String(enabled()));
-      button.innerHTML = '<span>Widok prosty</span><span class="tp-switch-track" aria-hidden="true"></span>';
-      button.onclick = () => setEnabled(!enabled());
-      const about = document.createElement('div');
-      about.className = 'tp-about';
-      about.innerHTML = '<p>Widok prosty powiększa napisy i przyciski, chowa dolny pasek i zostawia na ekranie głównym pięć dużych przycisków:</p>' +
-        '<ul><li>Pokaż dowód</li><li>Moje terminy</li><li>Zadzwoń po pomoc</li><li>Zapytaj</li><li>Ustawienia</li></ul>' +
-        '<p>Pisma i płatności otwierają się jako zwykłe ekrany, bez rozmowy z asystentem. Widok prosty wyłączysz tutaj albo przełącznikiem u góry ekranu głównego.</p>';
-      element.replaceChildren(button, about);
+      button.className = 'btn primary';
+      button.textContent = 'Włącz Widok prosty';
+      button.onclick = () => {
+        window.zamknijEkran();
+        setEnabled(true);
+        requestAnimationFrame(() => home.querySelector('button')?.focus({preventScroll: true}));
+      };
+      element.replaceChildren(about, button);
     }
   };
 })();
