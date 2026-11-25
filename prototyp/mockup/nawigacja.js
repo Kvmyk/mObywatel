@@ -23,33 +23,6 @@
   hd.classList.add('sheethd');
   const help=hd.querySelector('.ai-pomoc');
   hd.insertAdjacentHTML('afterbegin','<span class="grab" aria-hidden="true"></span>');
-  /* cały pasek nagłówka (poza przyciskami) jest uchwytem: przeciągnięcie w dół zamyka arkusz */
-  let drag=null;
-  hd.addEventListener('pointerdown',e=>{
-   if(drag||!e.isPrimary||e.button!==0||e.target.closest?.('button,a,input,select,textarea,[role="button"]'))return;
-   hd.setPointerCapture(e.pointerId);
-   drag={id:e.pointerId,start:e.clientY,y:e.clientY,time:e.timeStamp,speed:0};
-   chat.classList.add('sheet-dragging');
-  });
-  hd.addEventListener('pointermove',e=>{
-   if(drag?.id!==e.pointerId)return;
-   const dt=e.timeStamp-drag.time;
-   if(dt>0)drag.speed=(e.clientY-drag.y)/dt;
-   drag.time=e.timeStamp;drag.y=e.clientY;
-   chat.style.translate='0 '+Math.max(0,e.clientY-drag.start)+'px';
-  });
-  function endDrag(e){
-   if(drag?.id!==e.pointerId)return;
-   const dy=e.clientY-drag.start;
-   const close=e.type==='pointerup'&&(dy>chat.offsetHeight/4||
-    (dy>20&&e.timeStamp-drag.time<100&&drag.speed>.6));
-   drag=null;
-   if(hd.hasPointerCapture(e.pointerId))hd.releasePointerCapture(e.pointerId);
-   chat.classList.remove('sheet-dragging');
-   chat.style.removeProperty('translate');
-   if(close)exitChat();
-  }
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>hd.addEventListener(t,endDrag));
   const tools=document.createElement('div');tools.className='sheet-tools';
   tools.append(document.getElementById('histBtn'),document.getElementById('newBtn'));
   hd.prepend(tools);
@@ -86,6 +59,57 @@
    enter();
    if(opening)window.AppFocus.afterTransition(heading);
   };
+ }
+
+ /* ---------- przeciągnięcie za nagłówek zamyka arkusz tak jak jego przycisk Wróć ---------- */
+ {
+  const naglowki='.sheethd,#detail > .nav,#ekran > .ekran-nav,.tpanel > :is(.th,.grab),.qrx > .qtop,.ai-panel > .ai-ph,.tp-help > :is(header,h2),#hmenu .hh';
+  const arkusze='.chat,#detail,#ekran,.tpanel,.qrx,.ai-panel,.tp-help,#hmenu .panel';
+  const powroty='#sheetX,#dclose,#ekranBack,#todoClose,[data-close],.ai-x,#hclose';
+  let gest=null,animacja=null;
+  app.addEventListener('pointerdown',e=>{
+   if(gest||animacja||!e.isPrimary||e.button!==0||e.target.closest?.('button,a,input,select,textarea,[role="button"],[contenteditable="true"]'))return;
+   const naglowek=e.target.closest?.(naglowki),arkusz=naglowek?.closest(arkusze);
+   const powrot=arkusz?.querySelector(powroty);
+   if(!powrot||powrot.disabled)return;
+   naglowek.setPointerCapture(e.pointerId);
+   gest={id:e.pointerId,arkusz,powrot,naglowek,ekran:ekranId,x:e.clientX,y:e.clientY,start:e.clientY,czas:e.timeStamp,predkosc:0,odsuniecie:0,ruch:ruch()};
+   arkusz.classList.add('sheet-pull');
+  });
+  app.addEventListener('pointermove',e=>{
+   if(gest?.id!==e.pointerId)return;
+   const dt=e.timeStamp-gest.czas;
+   if(dt>0)gest.predkosc=(e.clientY-gest.y)/dt;
+   gest.czas=e.timeStamp;gest.y=e.clientY;
+   const dy=e.clientY-gest.start,dx=e.clientX-gest.x;
+   gest.odsuniecie=dy>Math.abs(dx)?dy:0;
+   if(gest.ruch)gest.arkusz.style.translate='0 '+gest.odsuniecie+'px';
+  });
+  function zakonczGest(e){
+   if(gest?.id!==e.pointerId)return;
+   const {arkusz,powrot,naglowek,ekran,x,start,czas,predkosc,odsuniecie,ruch}=gest;
+   gest=null;
+   const dy=e.clientY-start;
+   const zamknac=e.type==='pointerup'&&dy>Math.abs(e.clientX-x)&&
+    (dy>=Math.min(120,arkusz.offsetHeight/4)||(dy>20&&e.timeStamp-czas<100&&predkosc>.6));
+   function zakoncz(zamknij){
+    if(zamknij&&powrot.isConnected&&naglowek.isConnected&&ekran===ekranId&&
+     !naglowek.closest('[hidden],[inert],[aria-hidden="true"]')&&getComputedStyle(naglowek).visibility==='visible'){
+     powrot.click();
+     void arkusz.offsetHeight;
+    }
+    arkusz.style.removeProperty('translate');
+    arkusz.classList.remove('sheet-pull');
+    animacja?.cancel();
+    animacja=null;
+   }
+   if(!ruch||(!zamknac&&!odsuniecie)){zakoncz(zamknac);return}
+   const dol=Math.max(odsuniecie,app.getBoundingClientRect().bottom-arkusz.getBoundingClientRect().top+odsuniecie);
+   animacja=arkusz.animate({translate:['0 '+odsuniecie+'px','0 '+(zamknac?dol:0)+'px']},
+    {duration:zamknac?220:180,easing:'ease-out',fill:'forwards'});
+   animacja.finished.then(()=>zakoncz(zamknac),()=>zakoncz(false));
+  }
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>document.addEventListener(t,zakonczGest));
  }
 
  /* ---------- zakładki ---------- */

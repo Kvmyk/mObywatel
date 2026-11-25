@@ -122,7 +122,7 @@
 
   const labels = {
     homeBtn: 'Start', histBtn: 'Rozmowy', newBtn: 'Nowa rozmowa',
-    qrBtn: 'Potwierdź dane', mic: 'Mów'
+    mic: 'Mów'
   };
   for (const [id, label] of Object.entries(labels)) {
     const button = document.getElementById(id);
