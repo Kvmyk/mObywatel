@@ -223,5 +223,29 @@ html.tryb-prosty {
 .tp-about li{margin:.25rem 0}
 /* sekcje otwarte z Widoku prostego (Ustawienia): przycisk powrotu u dołu zamiast ukrytego dolnego paska */
 .tp-home-back{display:none}
-.tryb-prosty .phone:not(.chatting,.ekran-on,.todo):is([data-tab="dane"],[data-tab="sprawy"],[data-tab="skrzynka"]):not(:has(#detail.on)) .tp-home-back{position:absolute;bottom:0;left:0;right:0;z-index:29;width:100%;display:flex;align-items:center;justify-content:center;gap:.5em;min-height:3.5rem;padding:.5rem .75rem;color:var(--red-dark);background:var(--red-wash);border:2px solid var(--red);border-radius:16px 16px 0 0;font:inherit;font-weight:700}
-.tryb-prosty .phone:is([data-tab="dane"],[data-tab="sprawy"],[data-tab="skrzynka"]) .scrb{padding-bottom:5rem}
+.tryb-prosty .phone:not(.chatting,.ekran-on,.todo):is([data-tab="dane"],[data-tab="sprawy"],[data-tab="skrzynka"]):not(:has(#detail.on)) {
+  --tp-home-back-inset: max(.75rem, env(safe-area-inset-bottom, 0px));
+  --tp-home-back-space: calc(var(--tp-home-back-height, 3.5rem) + var(--tp-home-back-inset) + .5rem);
+}
+.tryb-prosty .scr[data-tab] {bottom: var(--tp-home-back-space, var(--navH))}
+.tryb-prosty .phone:not(.chatting,.ekran-on,.todo):is([data-tab="dane"],[data-tab="sprawy"],[data-tab="skrzynka"]):not(:has(#detail.on)) .tp-home-back {
+  position: absolute;
+  bottom: var(--tp-home-back-inset);
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  z-index: 29;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 3.5rem;
+  padding: .5rem 12px;
+  color: var(--red-dark);
+  background: var(--red-wash);
+  border: 2px solid var(--red);
+  border-radius: 16px;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tp-home-back svg {max-width: 24px; max-height: 24px}

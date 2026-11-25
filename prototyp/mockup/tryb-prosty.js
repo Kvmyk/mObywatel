@@ -58,6 +58,9 @@
   /* sekcje bez dolnego paska (np. Ustawienia z piątego kafla): ten sam przycisk powrotu na ekran z dużymi przyciskami */
   const backHome=document.createElement('button');backHome.type='button';backHome.className='tp-home-back';backHome.innerHTML=back.innerHTML;
   backHome.onclick=()=>{window.Nawigacja?.idz('dokumenty');requestAnimationFrame(()=>home.querySelector('button')?.focus())};app.append(backHome);
+  new ResizeObserver(() => {
+    if (backHome.offsetHeight) app.style.setProperty('--tp-home-back-height', backHome.offsetHeight + 'px');
+  }).observe(backHome);
 
   function openHelp() {
     const sheet = document.createElement('section');

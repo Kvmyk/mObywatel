@@ -161,6 +161,7 @@ function openDoc(id,vehicle){
  const selected=vehicle>0?d.more[vehicle-1]:d;
  const face=hasVehicles?{...d,...selected,more:[]}:d;
  const isDowod=id==='dowod';
+ if(isDowod)app.classList.add('ukryte');
  const visual=isDowod&&d.screen
   ?`<div class="idcard" aria-hidden="true"><div class="crop"><img src="${d.screen}" alt=""></div></div>`
   :`<div class="bigcard" style="background-image:url(${d.img})">${faceHTML(face)}</div>`;
