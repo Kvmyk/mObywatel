@@ -162,7 +162,7 @@ function openDoc(id,vehicle){
  const face=hasVehicles?{...d,...selected,more:[]}:d;
  const isDowod=id==='dowod';
  const visual=isDowod&&d.screen
-  ?`<div class="idcard" aria-hidden="true"><div class="crop"><img src="${d.screen}" alt="">${window.LANG&&window.LANG!=='pl'?`<div class="valid idv">${svg('check')}Dokument ważny</div>`:''}</div></div>`
+  ?`<div class="idcard" aria-hidden="true"><div class="crop"><img src="${d.screen}" alt=""></div></div>`
   :`<div class="bigcard" style="background-image:url(${d.img})">${faceHTML(face)}</div>`;
  const fields=isDowod?[
   ['Imię i nazwisko',OS.moje?.imie_nazwisko||d.holder],

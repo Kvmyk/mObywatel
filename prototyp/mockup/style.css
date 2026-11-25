@@ -158,8 +158,8 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 .sheet .body{flex:1;overflow-y:auto;padding:0 16px 30px;scrollbar-width:none}
 .sheet .body::-webkit-scrollbar{display:none}
 .idcard{border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(15,25,60,.06)}
-.idcard .crop{position:relative;width:100%;aspect-ratio:560/740;overflow:hidden}
-.idcard .crop img{position:absolute;width:108.93%;left:-4.46%;top:-29.05%}
+.idcard .crop{position:relative;width:100%;aspect-ratio:560/620;overflow:hidden}
+.idcard .crop img{position:absolute;width:108.93%;left:-4.46%;top:-34.68%}
 .bigcard{width:100%;aspect-ratio:3/2;border-radius:18px;background:center/cover no-repeat;box-shadow:0 8px 24px -8px rgba(15,25,60,.3)}
 .valid{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:18px;padding:14px 16px;margin-top:12px;color:var(--ok);font-weight:600;font-size:max(var(--text-floor,0rem),1rem)}
 .valid svg{width:28px;height:28px}
@@ -665,9 +665,6 @@ button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visibl
 
 /* języki bez obsługi mowy: bez mikrofonu i trybu głosowego */
 html.bezglosu #mic,html.bezglosu .voice{display:none!important}
-/* pasek "Dokument ważny" na zrzucie mDowodu w innych językach (zakrywa polski napis z obrazka) */
-.idcard .crop .idv{position:absolute;left:0;right:0;top:84%;bottom:0;margin:0;border-radius:0;padding:0 0 0 4.7%;gap:3.4%;font-size:clamp(0.875rem,4.4vw,1.0625rem)}
-.idcard .crop .idv svg{width:9.4%;height:auto;flex:none}
 /* inne języki bywają dłuższe niż polski: podpisy mogą zająć dwie linie zamiast urywać się wielokropkiem */
 html:not([lang="pl"]) .rsum small,html:not([lang="pl"]) .tl em,html:not([lang="pl"]) .lmenu .mt small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* długie nazwy w innych językach: tytuł w nagłówku dokumentu skraca się zamiast nachodzić na "Wróć", a długie słowa w przyciskach się łamią */

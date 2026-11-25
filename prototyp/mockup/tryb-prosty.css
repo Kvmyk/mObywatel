@@ -11,6 +11,8 @@
   font-weight: 600;
 }
 .tp-label, #trybProstyHome {display: none}
+.tp-toggle[aria-checked="false"] {justify-content: center; text-align: center}
+.tp-toggle-icon {line-height: 1}
 .tp-toggle .tp-switch-track,
 .tryb-prosty .tp-toggle-icon {display: none}
 .tryb-prosty .tp-toggle .tp-switch-track {display: flex}
@@ -21,10 +23,21 @@ html.tryb-prosty {
 }
 .tryb-prosty body {font-size: 1rem}
 .tryb-prosty .phone {--navH:0px}
+.tryb-prosty body.demo-preview > #app.phone {min-height: 0}
+@media (min-width: 521px) {
+  .tryb-prosty body.demo-preview > #app.phone {
+    height: min(var(--ph), calc(100dvh - 48px));
+  }
+}
 .tryb-prosty :is(button, input, .tp-help a) {
   min-width: 48px;
   min-height: 48px;
   font-size: max(1rem, 1em);
+}
+.tryb-prosty .phone :is(button, .tp-help a) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .tryb-prosty .tp-label {display: inline}
 .tryb-prosty .top {
@@ -32,6 +45,14 @@ html.tryb-prosty {
   min-height: 52px;
   flex-wrap: wrap;
   padding-block: 2px;
+}
+.tryb-prosty .top .tp-toggle {flex: 1 1 0; max-width: max-content}
+.tryb-prosty .tp-switch > span:not(.tp-switch-track) {min-width: 0}
+@media (max-width: 360px), (max-height: 480px), (min-width: 521px) and (max-height: 680px) {
+  .tryb-prosty .top {padding-inline: .625rem}
+  .tryb-prosty #homeBtn .tp-label {display: none}
+  .tryb-prosty .tp-toggle {gap: .5em}
+  .tryb-prosty .tp-toggle .tp-switch-track {width: 2.25rem}
 }
 .tryb-prosty :is(.home, .ico, .ib, .send) {
   width: auto;
@@ -47,16 +68,35 @@ html.tryb-prosty {
 .tryb-prosty #cam {
   display: none;
 }
+.tryb-prosty .phone[data-tab="dokumenty"]:not(.chatting) .document-home {
+  display: flex;
+  flex-direction: column;
+}
+.tryb-prosty .document-home .top {flex: none}
 .tryb-prosty .phone[data-tab="dokumenty"]:not(.chatting,.todo,.ekran-on):not(:has(#detail.on,.qrx.on,.tp-help)) #trybProstyHome {
   display: grid;
-  gap: .75rem;
-  padding: .75rem 1rem 1.5rem;
+}
+#trybProstyHome {
+  flex: 1 1 0;
+  min-height: min-content;
+  max-height: 27rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(4px, 1.25dvh, .75rem);
+  padding: clamp(4px, 1.25dvh, .75rem) 1rem;
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .tryb-prosty body.demo-preview {padding-block: 0}
+  .tryb-prosty body.demo-preview > #app.phone {height: 100dvh; width: 100%}
+  .tryb-prosty .phone :is(.status, .island, .homebar) {display: none}
+  #trybProstyHome {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 16rem;
+  }
 }
 .tryb-prosty .sheetx {width:auto;padding-inline:.375rem}
 .tryb-prosty .composer .bar {flex-wrap: wrap; justify-content: flex-end}
 .tryb-prosty .composer #prompt {flex: 1 0 100%; min-width: 0}
 .tryb-prosty .composer .send {padding-inline: .75em}
-.tryb-prosty .phone.chatting {min-height: max(100dvh, 26rem)}
 .tryb-prosty .face .reveal {min-height: 48px; min-width: 48px; font-size: 1rem}
 
 #trybProstyHome button, .tp-help a {
@@ -72,6 +112,25 @@ html.tryb-prosty {
   color: var(--ink);
   font-weight: 650;
   text-decoration: none;
+}
+#trybProstyHome button {
+  min-height: 48px;
+  padding-block: clamp(.125em, 1dvh, .75em);
+  line-height: 1.25;
+}
+#trybProstyHome button > span:last-child, .tp-help a > span:last-child {min-width: 0}
+@media (max-height: 480px) {
+  #trybProstyHome {gap: 4px}
+  #trybProstyHome button {
+    gap: .5em;
+    padding-block: .125em;
+    padding-inline: .375em;
+    line-height: 1.15;
+  }
+  #trybProstyHome .tp-icon {
+    width: 1.75em;
+    height: 1.75em;
+  }
 }
 #trybProstyHome button:first-child {
   background: var(--red-wash);
