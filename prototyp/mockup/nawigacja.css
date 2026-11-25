@@ -31,11 +31,10 @@ h1.title{cursor:default}
 .phone #bnav button:focus-visible{outline-offset:-3px}
 html[lang="uk"] .bnav [data-tab="dane"]>span:not(.ic){hyphens:manual;font-size:.6875rem}   /* „Нала­штування” (miękki łącznik w słowniku) to najdłuższa etykieta paska: łamie się zamiast się ucinać */
 .bnav button>span:not(.ic){max-width:100%;overflow-wrap:normal;hyphens:none;text-wrap:balance;text-align:center}   /* słowo „Dokumenty” nie może pękać w środku */
-.bnav .ic{position:relative;flex:none;display:grid;place-items:center;width:calc(1.5rem + 32px);max-width:100%;height:calc(1.5rem + 10px);border-radius:calc(.75rem + 5px)}
-.bnav .ic svg{width:1.5rem;height:1.5rem;transition:transform .25s var(--ease)}
+.bnav .ic{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:calc(1.5rem + 32px);max-width:100%;height:calc(1.5rem + 10px);border-radius:calc(.75rem + 5px)}
+.bnav .ic svg{flex:none;width:1.5rem;height:1.5rem}
 @media (max-width:22.5rem){.phone #bnav{padding-inline:4px}.phone #bnav::before{inset-inline:2px}.phone #bnav button{letter-spacing:-.02em}}
 .phone #bnav button.on{color:var(--red-dark);font-weight:700}
-.bnav button.on:not(.mid) .ic svg{transform:translateY(-.0625rem)}
 /* przesuwane podświetlenie: pozycję i szerokość ustawia nawigacja.js (--ind-x, --ind-y, --ind-w, --ind-h, --ind-r) */
 .bnav-ind{position:absolute;z-index:0;left:0;top:0;width:var(--ind-w,3.5rem);height:var(--ind-h,34px);border-radius:var(--ind-r,calc(.75rem + 5px));background:var(--red-wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 40%,transparent);transform:translate(var(--ind-x,0),var(--ind-y,0));opacity:0;pointer-events:none;transition:transform .36s cubic-bezier(.2,.85,.25,1.05),width .36s var(--ease),height .36s var(--ease),border-radius .36s var(--ease),opacity .2s}
 .bnav.ind-on .bnav-ind{opacity:1}
@@ -70,7 +69,7 @@ html[lang="uk"] .bnav [data-tab="dane"]>span:not(.ic){hyphens:manual;font-size:.
 .bnav .mid.zacheta .ic{animation:zacheta .8s var(--ease) 2}
 @keyframes zacheta{0%,60%,100%{transform:none}25%{transform:translateY(-.25rem)}}
 @media (prefers-reduced-motion:reduce){
-  .bnav-ind,.bnav .ic svg{transition:none}
+  .bnav-ind{transition:none}
   .bnav .mid.gotowe .ic svg,.bnav .mid.zacheta .ic,.wjazd-p,.wjazd-l{animation:none}
 }
 /* ciemny motyw: z systemu (chyba że w Wyglądzie wybrano „Jasny”) albo wybrany ręcznie: [data-theme="dark"] na <html>, ustawia motyw.js */
